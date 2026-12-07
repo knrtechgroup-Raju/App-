@@ -1,0 +1,59 @@
+<resources>
+    <string name="app_name">Walk &amp; Suraksha - RevInsure</string>
+
+    <!-- Header -->
+    <string name="greeting_namaste">Namaste</string>
+    <string name="brand_title">Walk &amp; Suraksha</string>
+    <string name="brand_partner">RevInsure</string>
+    <string name="header_tagline">Daily walk cheyandi • Suraksha &amp; rewards pondandi</string>
+    <string name="streak_badge">%1$d Day Streak</string>
+
+    <!-- Today Steps Card -->
+    <string name="today_steps_title">Today Steps</string>
+    <string name="today_steps_subtitle">Ee roju nadichina adugulu</string>
+    <string name="steps_fraction">%1$s / %2$s</string>
+    <string name="steps_goal_reached">Super! Ee roju 10,000 target complete aindi!</string>
+    <string name="steps_remaining">Target ki inka %1$s steps kavali</string>
+    <string name="btn_add_steps">+500 Steps</string>
+    <string name="btn_sync_sensor">Sync Sensor</string>
+    <string name="btn_sensor_active">Sensor Live</string>
+
+    <!-- Coins Card -->
+    <string name="coins_headline">Coins %1$d = Rs %1$d Voucher FREE</string>
+    <string name="coins_subtitle">1 Coin = ₹1 Free Voucher • Mee walk reward ready ga undi</string>
+    <string name="btn_redeem_voucher">Redeem FREE</string>
+
+    <!-- Health Score Card -->
+    <string name="health_score_title">Health Score</string>
+    <string name="health_score_subtitle">Mee arogya sthiti (Wellness Index)</string>
+    <string name="health_score_good">Good</string>
+    <string name="health_score_excellent">Excellent</string>
+    <string name="health_score_fair">Improving</string>
+    <string name="health_score_tip_good">Baagundi! Daily walk + Quiz tho 85+ ki vellandi.</string>
+    <string name="health_score_tip_excellent">Adbutham! Mee fitness &amp; suraksha score top lo undi.</string>
+
+    <!-- Primary Action Buttons -->
+    <string name="actions_section_title">Quick Actions • Mee kosam</string>
+    <string name="btn_daily_quiz">Daily Quiz</string>
+    <string name="btn_daily_quiz_sub">Aadandi • +15 Coins</string>
+    <string name="btn_daily_quiz_done">Completed Today</string>
+    <string name="btn_insurance_plans">Insurance Plans</string>
+    <string name="btn_insurance_plans_sub">RevInsure Suraksha</string>
+    <string name="btn_refer_earn">Refer &amp; Earn</string>
+    <string name="btn_refer_earn_sub">Friends tho +50 Coins</string>
+
+    <!-- Wellness Banner -->
+    <string name="banner_title">Family Suraksha with Every Step</string>
+    <string name="banner_subtitle">Meeru nadiche prati adugu, mee kutumba arogyaniki raksha.</string>
+
+    <!-- Sub-screens -->
+    <string name="cd_back">Go back</string>
+    <string name="quiz_title">Daily Health Quiz</string>
+    <string name="quiz_subtitle">Prashnalaki answer chesi FREE Coins gelavandi</string>
+    <string name="plans_title">RevInsure Plans</string>
+    <string name="plans_subtitle">Mee steps &amp; coin voucher tho special discount</string>
+    <string name="refer_title">Refer &amp; Earn</string>
+    <string name="refer_subtitle">Friends ni invite cheste iddariki ₹50 FREE Voucher</string>
+    <string name="voucher_title">FREE Coin Vouchers</string>
+    <string name="voucher_subtitle">Mee %1$d Coins tho instant vouchers claim cheyandi</string>
+</resources>

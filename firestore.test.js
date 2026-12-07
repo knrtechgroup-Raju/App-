@@ -1,0 +1,300 @@
+const {
+  initializeTestEnvironment,
+  assertFails,
+  assertSucceeds,
+} = require("@firebase/rules-unit-testing");
+const { test, before, after, beforeEach } = require("node:test");
+const fs = require("node:fs");
+
+let testEnv;
+const PROJECT_ID = process.env.GCP_PROJECT || "demo-no-project";
+const ALICE_UID = "alice_123";
+const BOB_UID = "bob_456";
+const ADMIN_UID = "admin_knr";
+
+const [emulatorHost, emulatorPortStr] = (
+  process.env.FIRESTORE_EMULATOR_HOST || "127.0.0.1:8085"
+).split(":");
+const emulatorPort = parseInt(emulatorPortStr, 10);
+
+before(async () => {
+  const rules = fs.readFileSync("./firestore.rules", "utf8");
+  testEnv = await initializeTestEnvironment({
+    projectId: PROJECT_ID,
+    firestore: {
+      rules,
+      host: emulatorHost,
+      port: emulatorPort,
+    },
+  });
+});
+
+after(async () => {
+  if (testEnv) {
+    await testEnv.cleanup();
+  }
+});
+
+beforeEach(async () => {
+  if (testEnv) {
+    await testEnv.clearFirestore();
+  }
+});
+
+test("Unauthenticated users cannot read or write any Walk & Suraksha collection", async () => {
+  const unauthDb = testEnv.unauthenticatedContext().firestore();
+  await assertFails(unauthDb.collection("leads").get());
+  await assertFails(unauthDb.collection("walk_users").get());
+  await assertFails(unauthDb.collection("walk_leads").get());
+  await assertFails(unauthDb.collection("redeem_requests").get());
+  await assertFails(unauthDb.collection("sos_alerts").get());
+  await assertFails(unauthDb.collection("family_groups").get());
+  await assertFails(unauthDb.collection("health_tips").get());
+  await assertFails(unauthDb.collection("walk_routes").get());
+});
+
+test("Walk Users, Leads, Redeem Requests, SOS Alerts & Quiz Results: owner CRUD + CRM admin management", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+  const adminDb = testEnv
+    .authenticatedContext(ADMIN_UID, {
+      email: "knrtechgroup@gmail.com",
+      email_verified: true,
+    })
+    .firestore();
+  const ts = new Date(Date.now() - 2000);
+
+  // 1. walk_users & users Premium = true
+  await assertSucceeds(
+    aliceDb.collection("walk_users").doc(ALICE_UID).set({
+      userId: ALICE_UID,
+      name: "Ramesh Kumar",
+      mobile: "9876543210",
+      steps: 6200,
+      coins: 155,
+      heartRateBpm: 74,
+      sleepHours: 7.5,
+      premium: true,
+      doubleCoinsEnabled: true,
+      lastActiveDate: "2026-11-29",
+      createdAt: ts,
+      updatedAt: ts,
+    })
+  );
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).set({
+      userId: ALICE_UID,
+      name: "Ramesh Kumar",
+      mobileNumber: "9876543210",
+      languageCode: "mix",
+      notificationsEnabled: true,
+      premiumZeroAds: true,
+      premium: true,
+      doubleCoinsEnabled: true,
+      lastPaymentMethod: "UPI",
+      lastPaymentMode: "TEST",
+      razorpayPaymentId: "pay_test_123456",
+      createdAt: ts,
+      updatedAt: ts,
+    })
+  );
+  await assertSucceeds(
+    aliceDb.collection("walk_users").where("userId", "==", ALICE_UID).get()
+  );
+  await assertFails(bobDb.collection("walk_users").doc(ALICE_UID).get());
+  await assertFails(bobDb.collection("users").doc(ALICE_UID).get());
+
+  // 2. walk_leads & status Call Done update by CRM Admin
+  await assertSucceeds(
+    aliceDb.collection("walk_leads").doc("wlead_1").set({
+      userId: ALICE_UID,
+      name: "Ramesh Kumar",
+      mobileNumber: "9876543210",
+      planId: "parama_raksha_life",
+      planName: "Parama Raksha Life",
+      rewardCoins: 155,
+      status: "Pending",
+      createdAt: ts,
+    })
+  );
+  await assertSucceeds(
+    adminDb.collection("walk_leads").doc("wlead_1").update({
+      status: "Call Done",
+    })
+  );
+
+  // 3. redeem_requests & Approve -> Done + Voucher Code by CRM Admin
+  await assertSucceeds(
+    aliceDb.collection("redeem_requests").doc("req_1").set({
+      userId: ALICE_UID,
+      userName: "Ramesh Kumar",
+      coins: 100,
+      voucherType: "Amazon Voucher",
+      status: "Pending",
+      createdAt: ts,
+      updatedAt: ts,
+    })
+  );
+  await assertFails(
+    bobDb.collection("redeem_requests").doc("req_1").update({
+      status: "Done",
+      voucherCode: "HACK-123",
+      updatedAt: new Date(Date.now() - 500),
+    })
+  );
+  await assertSucceeds(
+    adminDb.collection("redeem_requests").doc("req_1").update({
+      status: "Done",
+      voucherCode: "WS-AMZ-4821",
+      updatedAt: new Date(Date.now() - 500),
+    })
+  );
+
+  // 4. sos_alerts & CRM Admin Resolve
+  await assertSucceeds(
+    aliceDb.collection("sos_alerts").doc("sos_1").set({
+      userId: ALICE_UID,
+      userName: "Ramesh Kumar",
+      locationMapLink: "https://maps.google.com/?q=17.385,78.486",
+      timeLabel: "08:15 AM",
+      source: "Red SOS Button",
+      status: "Pending",
+      createdAt: ts,
+      updatedAt: ts,
+    })
+  );
+  await assertSucceeds(
+    adminDb.collection("sos_alerts").doc("sos_1").update({
+      status: "Resolved",
+      updatedAt: new Date(Date.now() - 500),
+    })
+  );
+
+  // 5. quiz_results & health_tips
+  await assertSucceeds(
+    aliceDb.collection("quiz_results").doc("qr_1").set({
+      userId: ALICE_UID,
+      questionTitle: "Parama Raksha Life minimum entha?",
+      selectedOption: "B) Rs 2000",
+      correct: true,
+      coinsAwarded: 5,
+      createdAt: ts,
+    })
+  );
+  await assertSucceeds(
+    aliceDb.collection("health_tips").doc("tip_1").set({
+      userId: ALICE_UID,
+      date: "2026-11-29",
+      tipText: "Udayam 6 AM ki 20 nimishalu brisk walk cheyandi.\nRoju 8 glasses neellu thagandi, heart strong ga untundi.",
+      titleTenglish: "Morning Brisk Walk",
+      bodyTenglish: "Udayam 6 AM ki 20 nimishalu brisk walk cheyandi.\nRoju 8 glasses neellu thagandi, heart strong ga untundi.",
+      category: "Walk",
+      quizQuestion: "Sampoorna Raksha Promise cover entha?",
+      quizOptions: ["Rs 10L", "Rs 25L", "Rs 50 Lakhs", "Rs 1Cr"],
+      correctIndex: 2,
+      explanation: "Sampoorna Raksha Promise offers Rs 50 Lakhs pure protection cover.",
+      createdAt: ts,
+    })
+  );
+  await assertFails(
+    aliceDb.collection("health_tips").doc("tip_bad_date").set({
+      userId: ALICE_UID,
+      date: "29/11/2026",
+      tipText: "Invalid date format tip test.",
+      titleTenglish: "Bad Date",
+      bodyTenglish: "Invalid date format tip test.",
+      category: "Walk",
+      createdAt: ts,
+    })
+  );
+  await assertSucceeds(bobDb.collection("health_tips").get());
+
+  // 6. walk_routes save + cross-user denial
+  await assertSucceeds(
+    aliceDb.collection("walk_routes").doc("route_1").set({
+      userId: ALICE_UID,
+      date: "2026-11-29",
+      mode: "WALK",
+      distanceKm: 2.5,
+      durationMinutes: 25,
+      caloriesKcal: 180,
+      steps: 3500,
+      coins: 10,
+      routePoints: [
+        { lat: 17.385, lng: 78.4867 },
+        { lat: 17.389, lng: 78.4901 },
+      ],
+      createdAt: ts,
+    })
+  );
+  await assertFails(bobDb.collection("walk_routes").doc("route_1").get());
+
+  // 7. CRM Admin can list all collections
+  await assertSucceeds(adminDb.collection("walk_users").get());
+  await assertSucceeds(adminDb.collection("walk_leads").get());
+  await assertSucceeds(adminDb.collection("redeem_requests").get());
+  await assertSucceeds(adminDb.collection("sos_alerts").get());
+  await assertSucceeds(adminDb.collection("walk_routes").get());
+});
+
+test("FamilyGroup & Members: owner can create group, add/update members; cross-user and invalid count fail", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+  const ts = new Date(Date.now() - 2000);
+
+  await assertSucceeds(
+    aliceDb.collection("familyGroups").doc("FAM1234").set({
+      ownerId: ALICE_UID,
+      groupCode: "FAM1234",
+      groupName: "Nanna Family Circle",
+      memberCount: 1,
+      createdAt: ts,
+      updatedAt: ts,
+    })
+  );
+
+  await assertSucceeds(
+    aliceDb.collection("family_groups").doc("FAM1234").set({
+      ownerId: ALICE_UID,
+      groupCode: "FAM1234",
+      groupName: "Nanna Family Circle",
+      memberCount: 1,
+      emergencyContactsSummary: "Nanna (9848012345)",
+      createdAt: ts,
+      updatedAt: ts,
+    })
+  );
+
+  await assertSucceeds(
+    aliceDb
+      .collection("familyGroups")
+      .doc("FAM1234")
+      .collection("members")
+      .doc("mem_1")
+      .set({
+        ownerId: ALICE_UID,
+        groupCode: "FAM1234",
+        name: "Nanna",
+        phone: "9848012345",
+        relation: "Father",
+        safetyStatus: "SAFE",
+        latitude: 17.385,
+        longitude: 78.4867,
+        lastUpdatedText: "Just now",
+        createdAt: ts,
+        updatedAt: ts,
+      })
+  );
+
+  await assertFails(bobDb.collection("familyGroups").doc("FAM1234").get());
+  await assertFails(
+    aliceDb.collection("family_groups").doc("FAM9999").set({
+      ownerId: ALICE_UID,
+      groupCode: "FAM9999",
+      groupName: "Too Big Group",
+      memberCount: 7,
+      createdAt: ts,
+      updatedAt: ts,
+    })
+  );
+});

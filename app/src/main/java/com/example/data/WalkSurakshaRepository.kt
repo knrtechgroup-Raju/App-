@@ -1,0 +1,525 @@
+package com.example.data
+
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.floatPreferencesKey
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+
+private val Context.walkSurakshaDataStore: DataStore<Preferences> by preferencesDataStore(
+    name = "walk_suraksha_prefs"
+)
+
+data class StoredProgress(
+    val todaySteps: Int = 4500,
+    val weeklyStepGoal: Int = 50000,
+    val coins: Int = 145,
+    val waterGlasses: Int = 5,
+    val waterRewardClaimed: Boolean = false,
+    val sleepHours: Float = 7.0f,
+    val sleepTimeRange: String = "10 PM - 6 AM",
+    val sleepRewardClaimed: Boolean = false,
+    val emergencyContacts: List<EmergencyContact> = listOf(
+        EmergencyContact(1, "", ""),
+        EmergencyContact(2, "", ""),
+        EmergencyContact(3, "", "")
+    ),
+    val familyGroupCode: String = "FAM1234",
+    val familyGroupName: String = "Suraksha Family",
+    val familyMembers: List<FamilyMemberUi> = defaultFamilyMembers(),
+    val fallDetectionEnabled: Boolean = true,
+    val lastMovementTimestampMs: Long = System.currentTimeMillis(),
+    val userName: String = "Walk Hero",
+    val userMobile: String = "",
+    val birthdayMmDd: String = "",
+    val birthdayClaimedYear: Int = 0,
+    val language: AppLanguage = AppLanguage.MIX,
+    val notificationsEnabled: Boolean = false,
+    val isPremiumZeroAds: Boolean = false,
+    val quizCompletedToday: Boolean = false,
+    val redeemedVoucherCodes: Map<String, String> = emptyMap(),
+    val voucherShareRewardedIds: Set<String> = emptySet(),
+    val readHealthTipIds: Set<String> = emptySet(),
+    val sharedHealthTipIds: Set<String> = emptySet(),
+    val last7DaysMetrics: List<DailyFitnessMetric> = emptyList()
+)
+
+fun defaultFamilyMembers(): List<FamilyMemberUi> = listOf(
+    FamilyMemberUi(
+        id = "fam_nanna",
+        name = "Nanna (Srinivas)",
+        phone = "9848012345",
+        relation = "Father",
+        status = FamilySafetyStatus.SAFE,
+        latitude = 17.3850,
+        longitude = 78.4867,
+        lastUpdatedText = "2m ago • Banjara Hills"
+    ),
+    FamilyMemberUi(
+        id = "fam_amma",
+        name = "Amma (Lakshmi)",
+        phone = "9848054321",
+        relation = "Mother",
+        status = FamilySafetyStatus.SAFE,
+        latitude = 17.3924,
+        longitude = 78.4712,
+        lastUpdatedText = "5m ago • Home"
+    )
+)
+
+class WalkSurakshaRepository(private val context: Context) {
+
+    private object Keys {
+        val TODAY_STEPS = intPreferencesKey("today_steps")
+        val WEEKLY_STEP_GOAL = intPreferencesKey("weekly_step_goal")
+        val COINS = intPreferencesKey("coins")
+        val WATER_GLASSES = intPreferencesKey("water_glasses")
+        val WATER_REWARD_CLAIMED = booleanPreferencesKey("water_reward_claimed")
+        val SLEEP_HOURS = floatPreferencesKey("sleep_hours")
+        val SLEEP_TIME_RANGE = stringPreferencesKey("sleep_time_range")
+        val SLEEP_REWARD_CLAIMED = booleanPreferencesKey("sleep_reward_claimed")
+        val EMERGENCY_CONTACTS = stringPreferencesKey("emergency_contacts_serialized")
+        val FAMILY_GROUP_CODE = stringPreferencesKey("family_group_code")
+        val FAMILY_GROUP_NAME = stringPreferencesKey("family_group_name")
+        val FAMILY_MEMBERS = stringPreferencesKey("family_members_serialized")
+        val FALL_DETECTION_ENABLED = booleanPreferencesKey("fall_detection_enabled")
+        val LAST_MOVEMENT_MS = longPreferencesKey("last_movement_timestamp_ms")
+        val USER_NAME = stringPreferencesKey("user_profile_name")
+        val USER_MOBILE = stringPreferencesKey("user_profile_mobile")
+        val BIRTHDAY_MM_DD = stringPreferencesKey("birthday_mm_dd")
+        val BIRTHDAY_CLAIMED_YEAR = intPreferencesKey("birthday_claimed_year")
+        val LANGUAGE_CODE = stringPreferencesKey("app_language_code")
+        val NOTIFICATIONS_ENABLED = booleanPreferencesKey("notifications_enabled")
+        val PREMIUM_ZERO_ADS = booleanPreferencesKey("premium_zero_ads")
+        val QUIZ_COMPLETED = booleanPreferencesKey("quiz_completed_today")
+        val REDEEMED_VOUCHERS = stringPreferencesKey("redeemed_vouchers_serialized")
+        val VOUCHER_SHARE_REWARDED = stringPreferencesKey("voucher_share_rewarded_ids")
+        val READ_HEALTH_TIP_IDS = stringPreferencesKey("read_health_tip_ids")
+        val SHARED_HEALTH_TIP_IDS = stringPreferencesKey("shared_health_tip_ids")
+        val WEEKLY_DAILY_STEPS = stringPreferencesKey("weekly_daily_steps_map")
+    }
+
+    val progressFlow: Flow<StoredProgress> = context.walkSurakshaDataStore.data.map { prefs ->
+        val rawRedeemed = prefs[Keys.REDEEMED_VOUCHERS].orEmpty()
+        val parsedRedeemed = rawRedeemed
+            .split(";")
+            .mapNotNull { entry ->
+                val parts = entry.split("=")
+                if (parts.size == 2 && parts[0].isNotBlank()) parts[0] to parts[1] else null
+            }
+            .toMap()
+
+        val parsedShareIds = prefs[Keys.VOUCHER_SHARE_REWARDED].orEmpty()
+            .split(",")
+            .filter { it.isNotBlank() }
+            .toSet()
+
+        val parsedContacts = parseContacts(prefs[Keys.EMERGENCY_CONTACTS])
+        val parsedMembers = if (prefs.contains(Keys.FAMILY_MEMBERS)) {
+            parseFamilyMembers(prefs[Keys.FAMILY_MEMBERS])
+        } else {
+            defaultFamilyMembers()
+        }
+
+        val parsedReadTips = prefs[Keys.READ_HEALTH_TIP_IDS].orEmpty()
+            .split(",")
+            .filter { it.isNotBlank() }
+            .toSet()
+
+        val parsedSharedTips = prefs[Keys.SHARED_HEALTH_TIP_IDS].orEmpty()
+            .split(",")
+            .filter { it.isNotBlank() }
+            .toSet()
+
+        val parsedDailySteps = parseDailyStepsMap(prefs[Keys.WEEKLY_DAILY_STEPS])
+        val todayStepsVal = prefs[Keys.TODAY_STEPS] ?: 4500
+        val defaultPrior6 = listOf(4200, 5600, 3900, 6400, 5100, 3300) // Sums to 28,500
+        val last7Days = (6 downTo 0).map { daysAgo ->
+            val isoDate = WalkSurakshaCatalog.istDateDaysAgo(daysAgo)
+            val steps = if (daysAgo == 0) {
+                todayStepsVal
+            } else {
+                parsedDailySteps[isoDate] ?: defaultPrior6[6 - daysAgo]
+            }
+            DailyFitnessMetric(
+                isoDate = isoDate,
+                dayShortLabel = WalkSurakshaCatalog.dayShortLabelForIstDaysAgo(daysAgo),
+                steps = steps,
+                distanceKm = steps * 0.00075f,
+                caloriesKcal = (steps * 0.04f).toInt()
+            )
+        }
+
+        StoredProgress(
+            todaySteps = todayStepsVal,
+            weeklyStepGoal = prefs[Keys.WEEKLY_STEP_GOAL] ?: 50000,
+            coins = prefs[Keys.COINS] ?: 145,
+            waterGlasses = prefs[Keys.WATER_GLASSES] ?: 5,
+            waterRewardClaimed = prefs[Keys.WATER_REWARD_CLAIMED] ?: false,
+            sleepHours = prefs[Keys.SLEEP_HOURS] ?: 7.0f,
+            sleepTimeRange = prefs[Keys.SLEEP_TIME_RANGE] ?: "10 PM - 6 AM",
+            sleepRewardClaimed = prefs[Keys.SLEEP_REWARD_CLAIMED] ?: false,
+            emergencyContacts = parsedContacts,
+            familyGroupCode = prefs[Keys.FAMILY_GROUP_CODE] ?: "FAM1234",
+            familyGroupName = prefs[Keys.FAMILY_GROUP_NAME] ?: "Suraksha Family",
+            familyMembers = parsedMembers,
+            fallDetectionEnabled = prefs[Keys.FALL_DETECTION_ENABLED] ?: true,
+            lastMovementTimestampMs = prefs[Keys.LAST_MOVEMENT_MS] ?: System.currentTimeMillis(),
+            userName = prefs[Keys.USER_NAME] ?: "Walk Hero",
+            userMobile = prefs[Keys.USER_MOBILE] ?: "",
+            birthdayMmDd = prefs[Keys.BIRTHDAY_MM_DD] ?: "",
+            birthdayClaimedYear = prefs[Keys.BIRTHDAY_CLAIMED_YEAR] ?: 0,
+            language = AppLanguage.fromCode(prefs[Keys.LANGUAGE_CODE]),
+            notificationsEnabled = prefs[Keys.NOTIFICATIONS_ENABLED] ?: false,
+            isPremiumZeroAds = prefs[Keys.PREMIUM_ZERO_ADS] ?: false,
+            quizCompletedToday = prefs[Keys.QUIZ_COMPLETED] ?: false,
+            redeemedVoucherCodes = parsedRedeemed,
+            voucherShareRewardedIds = parsedShareIds,
+            readHealthTipIds = parsedReadTips,
+            sharedHealthTipIds = parsedSharedTips,
+            last7DaysMetrics = last7Days
+        )
+    }
+
+    suspend fun incrementSteps(delta: Int): Int {
+        if (delta <= 0) return 0
+        var creditedCoins = 0
+        context.walkSurakshaDataStore.edit { prefs ->
+            val currentSteps = prefs[Keys.TODAY_STEPS] ?: 4500
+            val newSteps = currentSteps + delta
+            val prevCoinBuckets = currentSteps / 100
+            val newCoinBuckets = newSteps / 100
+            val baseCoins = (newCoinBuckets - prevCoinBuckets).coerceAtLeast(0)
+            val multiplier = if (prefs[Keys.PREMIUM_ZERO_ADS] == true) 2 else 1
+            val earnedCoins = baseCoins * multiplier
+
+            prefs[Keys.TODAY_STEPS] = newSteps
+            val todayIso = WalkSurakshaCatalog.istDateDaysAgo(0)
+            val dailyMap = parseDailyStepsMap(prefs[Keys.WEEKLY_DAILY_STEPS]).toMutableMap()
+            dailyMap[todayIso] = newSteps
+            val recentKeys = (0..6).map { WalkSurakshaCatalog.istDateDaysAgo(it) }.toSet()
+            prefs[Keys.WEEKLY_DAILY_STEPS] = dailyMap
+                .filterKeys { it in recentKeys }
+                .entries
+                .joinToString(";") { "${it.key}=${it.value}" }
+            prefs[Keys.LAST_MOVEMENT_MS] = System.currentTimeMillis()
+            if (earnedCoins > 0) {
+                val currentCoins = prefs[Keys.COINS] ?: 145
+                prefs[Keys.COINS] = currentCoins + earnedCoins
+                creditedCoins = earnedCoins
+            }
+        }
+        return creditedCoins
+    }
+
+    private fun parseDailyStepsMap(raw: String?): Map<String, Int> {
+        if (raw.isNullOrBlank()) return emptyMap()
+        return raw.split(";")
+            .mapNotNull { entry ->
+                val parts = entry.split("=")
+                val steps = parts.getOrNull(1)?.toIntOrNull()
+                if (parts.size == 2 && parts[0].isNotBlank() && steps != null) {
+                    parts[0] to steps
+                } else {
+                    null
+                }
+            }
+            .toMap()
+    }
+
+    suspend fun recordMovementTimestamp(timestampMs: Long = System.currentTimeMillis()) {
+        context.walkSurakshaDataStore.edit { prefs ->
+            prefs[Keys.LAST_MOVEMENT_MS] = timestampMs
+        }
+    }
+
+    suspend fun setWeeklyStepGoal(goal: Int) {
+        val clamped = goal.coerceIn(10000, 150000)
+        context.walkSurakshaDataStore.edit { prefs ->
+            prefs[Keys.WEEKLY_STEP_GOAL] = clamped
+        }
+    }
+
+    suspend fun updateWaterGlasses(delta: Int): Int {
+        var awardedCoins = 0
+        context.walkSurakshaDataStore.edit { prefs ->
+            val current = prefs[Keys.WATER_GLASSES] ?: 5
+            val next = (current + delta).coerceIn(0, 16)
+            prefs[Keys.WATER_GLASSES] = next
+            val alreadyClaimed = prefs[Keys.WATER_REWARD_CLAIMED] ?: false
+            if (next >= 8 && !alreadyClaimed) {
+                prefs[Keys.WATER_REWARD_CLAIMED] = true
+                val multiplier = if (prefs[Keys.PREMIUM_ZERO_ADS] == true) 2 else 1
+                val reward = 5 * multiplier
+                val currentCoins = prefs[Keys.COINS] ?: 145
+                prefs[Keys.COINS] = currentCoins + reward
+                awardedCoins = reward
+            }
+        }
+        return awardedCoins
+    }
+
+    suspend fun logSleep(hours: Float, timeRange: String): Int {
+        var awardedCoins = 0
+        context.walkSurakshaDataStore.edit { prefs ->
+            val clamped = hours.coerceIn(2.0f, 12.0f)
+            prefs[Keys.SLEEP_HOURS] = clamped
+            prefs[Keys.SLEEP_TIME_RANGE] = timeRange
+            val alreadyClaimed = prefs[Keys.SLEEP_REWARD_CLAIMED] ?: false
+            if (clamped in 7.0f..8.5f && !alreadyClaimed) {
+                prefs[Keys.SLEEP_REWARD_CLAIMED] = true
+                val multiplier = if (prefs[Keys.PREMIUM_ZERO_ADS] == true) 2 else 1
+                val reward = 5 * multiplier
+                val currentCoins = prefs[Keys.COINS] ?: 145
+                prefs[Keys.COINS] = currentCoins + reward
+                awardedCoins = reward
+            }
+        }
+        return awardedCoins
+    }
+
+    suspend fun addBonusCoins(amount: Int, applyDoubleMultiplier: Boolean = true): Int {
+        if (amount <= 0) return 0
+        var finalCredit = amount
+        context.walkSurakshaDataStore.edit { prefs ->
+            val multiplier = if (applyDoubleMultiplier && prefs[Keys.PREMIUM_ZERO_ADS] == true) 2 else 1
+            finalCredit = amount * multiplier
+            val currentCoins = prefs[Keys.COINS] ?: 145
+            prefs[Keys.COINS] = currentCoins + finalCredit
+        }
+        return finalCredit
+    }
+
+    suspend fun saveEmergencyContacts(contacts: List<EmergencyContact>) {
+        val normalized = (1..3).map { slot ->
+            val found = contacts.firstOrNull { it.slotIndex == slot }
+            EmergencyContact(
+                slotIndex = slot,
+                name = sanitize(found?.name.orEmpty()),
+                phone = found?.phone?.filter { it.isDigit() || it == '+' }?.trim().orEmpty()
+            )
+        }
+        val serialized = normalized.joinToString(";") { "${it.slotIndex}|${it.name}|${it.phone}" }
+        context.walkSurakshaDataStore.edit { prefs ->
+            prefs[Keys.EMERGENCY_CONTACTS] = serialized
+        }
+    }
+
+    suspend fun setFamilyGroup(code: String, groupName: String) {
+        val cleanCode = code.uppercase().filter { it.isLetterOrDigit() || it == '_' || it == '-' }.take(16)
+        val cleanName = sanitize(groupName).ifBlank { "Suraksha Family" }.take(60)
+        context.walkSurakshaDataStore.edit { prefs ->
+            prefs[Keys.FAMILY_GROUP_CODE] = cleanCode.ifBlank { "FAM1234" }
+            prefs[Keys.FAMILY_GROUP_NAME] = cleanName
+        }
+    }
+
+    suspend fun saveFamilyMembers(members: List<FamilyMemberUi>) {
+        val capped = members.take(6)
+        context.walkSurakshaDataStore.edit { prefs ->
+            prefs[Keys.FAMILY_MEMBERS] = serializeFamilyMembers(capped)
+        }
+    }
+
+    suspend fun setFallDetectionEnabled(enabled: Boolean) {
+        context.walkSurakshaDataStore.edit { prefs ->
+            prefs[Keys.FALL_DETECTION_ENABLED] = enabled
+        }
+    }
+
+    suspend fun setLanguage(language: AppLanguage) {
+        context.walkSurakshaDataStore.edit { prefs ->
+            prefs[Keys.LANGUAGE_CODE] = language.code
+        }
+    }
+
+    suspend fun saveUserProfile(name: String, mobile: String, birthdayMmDd: String) {
+        context.walkSurakshaDataStore.edit { prefs ->
+            prefs[Keys.USER_NAME] = name.trim().ifBlank { "Walk Hero" }.take(60)
+            prefs[Keys.USER_MOBILE] = mobile.filter { it.isDigit() }.take(10)
+            prefs[Keys.BIRTHDAY_MM_DD] = birthdayMmDd.trim().take(10)
+        }
+    }
+
+    suspend fun setNotificationsEnabled(enabled: Boolean) {
+        context.walkSurakshaDataStore.edit { prefs ->
+            prefs[Keys.NOTIFICATIONS_ENABLED] = enabled
+        }
+    }
+
+    suspend fun setPremiumZeroAds(enabled: Boolean) {
+        context.walkSurakshaDataStore.edit { prefs ->
+            prefs[Keys.PREMIUM_ZERO_ADS] = enabled
+        }
+    }
+
+    suspend fun claimBirthdayGift(year: Int, bonusCoins: Int): Boolean {
+        var granted = false
+        context.walkSurakshaDataStore.edit { prefs ->
+            val claimedYear = prefs[Keys.BIRTHDAY_CLAIMED_YEAR] ?: 0
+            if (claimedYear != year) {
+                prefs[Keys.BIRTHDAY_CLAIMED_YEAR] = year
+                val currentCoins = prefs[Keys.COINS] ?: 145
+                prefs[Keys.COINS] = currentCoins + bonusCoins
+                granted = true
+            }
+        }
+        return granted
+    }
+
+    suspend fun completeQuizWithCoins(bonusCoins: Int): Int {
+        var credited = 0
+        context.walkSurakshaDataStore.edit { prefs ->
+            val alreadyDone = prefs[Keys.QUIZ_COMPLETED] ?: false
+            if (!alreadyDone) {
+                val multiplier = if (prefs[Keys.PREMIUM_ZERO_ADS] == true) 2 else 1
+                credited = bonusCoins * multiplier
+                val currentCoins = prefs[Keys.COINS] ?: 145
+                prefs[Keys.COINS] = currentCoins + credited
+                prefs[Keys.QUIZ_COMPLETED] = true
+            }
+        }
+        return credited
+    }
+
+    suspend fun redeemVoucher(voucher: VoucherItem): Boolean {
+        var success = false
+        context.walkSurakshaDataStore.edit { prefs ->
+            val currentCoins = prefs[Keys.COINS] ?: 145
+            if (currentCoins >= voucher.costCoins) {
+                prefs[Keys.COINS] = currentCoins - voucher.costCoins
+                val existing = prefs[Keys.REDEEMED_VOUCHERS].orEmpty()
+                    .split(";")
+                    .filter { it.isNotBlank() }
+                    .toMutableList()
+                existing.removeAll { it.startsWith("${voucher.id}=") }
+                existing.add("${voucher.id}=${voucher.code}")
+                prefs[Keys.REDEEMED_VOUCHERS] = existing.joinToString(";")
+                success = true
+            }
+        }
+        return success
+    }
+
+    suspend fun claimVoucherShareBonus(voucherId: String, bonusCoins: Int = 5): Int {
+        var rewardedCoins = 0
+        context.walkSurakshaDataStore.edit { prefs ->
+            val existing = prefs[Keys.VOUCHER_SHARE_REWARDED].orEmpty()
+                .split(",")
+                .filter { it.isNotBlank() }
+                .toMutableSet()
+            if (!existing.contains(voucherId)) {
+                existing.add(voucherId)
+                prefs[Keys.VOUCHER_SHARE_REWARDED] = existing.joinToString(",")
+                val multiplier = if (prefs[Keys.PREMIUM_ZERO_ADS] == true) 2 else 1
+                rewardedCoins = bonusCoins * multiplier
+                val currentCoins = prefs[Keys.COINS] ?: 145
+                prefs[Keys.COINS] = currentCoins + rewardedCoins
+            }
+        }
+        return rewardedCoins
+    }
+
+    suspend fun claimHealthTipReadReward(tipKey: String, baseCoins: Int = 2): Int {
+        var rewardedCoins = 0
+        context.walkSurakshaDataStore.edit { prefs ->
+            val existing = prefs[Keys.READ_HEALTH_TIP_IDS].orEmpty()
+                .split(",")
+                .filter { it.isNotBlank() }
+                .toMutableSet()
+            if (!existing.contains(tipKey)) {
+                existing.add(tipKey)
+                prefs[Keys.READ_HEALTH_TIP_IDS] = existing.toList().takeLast(60).joinToString(",")
+                val multiplier = if (prefs[Keys.PREMIUM_ZERO_ADS] == true) 2 else 1
+                rewardedCoins = baseCoins * multiplier
+                val currentCoins = prefs[Keys.COINS] ?: 145
+                prefs[Keys.COINS] = currentCoins + rewardedCoins
+            }
+        }
+        return rewardedCoins
+    }
+
+    suspend fun claimHealthTipShareBonus(tipKey: String, baseCoins: Int = 2): Int {
+        var rewardedCoins = 0
+        context.walkSurakshaDataStore.edit { prefs ->
+            val existing = prefs[Keys.SHARED_HEALTH_TIP_IDS].orEmpty()
+                .split(",")
+                .filter { it.isNotBlank() }
+                .toMutableSet()
+            if (!existing.contains(tipKey)) {
+                existing.add(tipKey)
+                prefs[Keys.SHARED_HEALTH_TIP_IDS] = existing.toList().takeLast(60).joinToString(",")
+                val multiplier = if (prefs[Keys.PREMIUM_ZERO_ADS] == true) 2 else 1
+                rewardedCoins = baseCoins * multiplier
+                val currentCoins = prefs[Keys.COINS] ?: 145
+                prefs[Keys.COINS] = currentCoins + rewardedCoins
+            }
+        }
+        return rewardedCoins
+    }
+
+    private fun sanitize(value: String): String =
+        value.replace("|", "").replace(";", "").trim()
+
+    private fun parseContacts(raw: String?): List<EmergencyContact> {
+        val defaults = listOf(
+            EmergencyContact(1, "", ""),
+            EmergencyContact(2, "", ""),
+            EmergencyContact(3, "", "")
+        )
+        if (raw.isNullOrBlank()) return defaults
+        val map = raw.split(";").mapNotNull { entry ->
+            val parts = entry.split("|")
+            if (parts.size == 3) {
+                val idx = parts[0].toIntOrNull() ?: return@mapNotNull null
+                idx to EmergencyContact(idx, parts[1], parts[2])
+            } else {
+                null
+            }
+        }.toMap()
+        return (1..3).map { slot -> map[slot] ?: EmergencyContact(slot, "", "") }
+    }
+
+    private fun serializeFamilyMembers(members: List<FamilyMemberUi>): String {
+        return members.joinToString(";") { m ->
+            listOf(
+                sanitize(m.id),
+                sanitize(m.name),
+                sanitize(m.phone),
+                sanitize(m.relation),
+                m.status.name,
+                m.latitude.toString(),
+                m.longitude.toString(),
+                sanitize(m.lastUpdatedText)
+            ).joinToString("|")
+        }
+    }
+
+    private fun parseFamilyMembers(raw: String?): List<FamilyMemberUi> {
+        if (raw.isNullOrBlank()) return emptyList()
+        return raw.split(";").mapNotNull { entry ->
+            val parts = entry.split("|")
+            if (parts.size >= 8) {
+                FamilyMemberUi(
+                    id = parts[0],
+                    name = parts[1],
+                    phone = parts[2],
+                    relation = parts[3],
+                    status = FamilySafetyStatus.fromRaw(parts[4]),
+                    latitude = parts[5].toDoubleOrNull() ?: 17.3850,
+                    longitude = parts[6].toDoubleOrNull() ?: 78.4867,
+                    lastUpdatedText = parts[7]
+                )
+            } else {
+                null
+            }
+        }.take(6)
+    }
+}

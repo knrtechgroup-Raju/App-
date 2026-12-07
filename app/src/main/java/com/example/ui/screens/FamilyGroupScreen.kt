@@ -1,0 +1,700 @@
+package com.example.ui.screens
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Cake
+import androidx.compose.material.icons.rounded.Call
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.FamilyRestroom
+import androidx.compose.material.icons.rounded.LocationOn
+import androidx.compose.material.icons.rounded.Menu
+import androidx.compose.material.icons.rounded.NotificationsActive
+import androidx.compose.material.icons.rounded.PersonAdd
+import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.rounded.Warning
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import com.example.R
+import com.example.data.FamilySafetyStatus
+import com.example.data.LocalizedStrings
+import com.example.data.SafetyLocationHelper
+import com.example.data.WalkSurakshaUiState
+import com.example.ui.theme.PureWhite
+import com.example.ui.theme.SurakshaGreen
+import com.example.ui.theme.SurakshaGreenBorder
+import com.example.ui.theme.SurakshaGreenDark
+import com.example.ui.theme.SurakshaGreenSoft
+import com.example.ui.theme.SurakshaOrange
+import com.example.ui.theme.SurakshaOrangeBorder
+import com.example.ui.theme.SurakshaOrangeSoft
+import kotlinx.coroutines.launch
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun FamilyGroupScreen(
+    uiState: WalkSurakshaUiState,
+    strings: LocalizedStrings,
+    onCreateOrUpdateGroup: (String, String) -> Unit,
+    onAddMember: (String, String, String) -> Unit,
+    onRemoveMember: (String) -> Unit,
+    onToggleFallDetection: (Boolean) -> Unit,
+    onTestFallDetection: () -> Unit,
+    onTestMissingDetection: () -> Unit,
+    onTriggerEmergencyAlertPreview: () -> Unit,
+    onMarkAllSafe: () -> Unit,
+    onPreviewBirthday: () -> Unit,
+    onDismissBanner: () -> Unit,
+    onOpenDrawer: () -> Unit,
+    onBack: () -> Unit
+) {
+    BackHandler(onBack = onBack)
+
+    val context = LocalContext.current
+    val clipboard = LocalClipboardManager.current
+    val scope = rememberCoroutineScope()
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    var groupCodeInput by remember(uiState.familyGroupCode) { mutableStateOf(uiState.familyGroupCode) }
+    var groupNameInput by remember(uiState.familyGroupName) { mutableStateOf(uiState.familyGroupName) }
+    var memberNameInput by remember { mutableStateOf("") }
+    var memberPhoneInput by remember { mutableStateOf("") }
+    var memberRelationInput by remember { mutableStateOf("Family") }
+
+    LaunchedEffect(uiState.statusBannerMessage) {
+        val msg = uiState.statusBannerMessage
+        if (!msg.isNullOrBlank()) {
+            snackbarHostState.showSnackbar(msg)
+            onDismissBanner()
+        }
+    }
+
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        snackbarHost = { SnackbarHost(snackbarHostState, modifier = Modifier.navigationBarsPadding()) },
+        topBar = {
+            TopAppBar(
+                title = {
+                    Column {
+                        Text(strings.familyGroupTitle, style = MaterialTheme.typography.titleLarge, color = PureWhite)
+                        Text(strings.familyGroupSubtitle, style = MaterialTheme.typography.labelSmall, color = PureWhite.copy(alpha = 0.9f))
+                    }
+                },
+                navigationIcon = {
+                    Row {
+                        IconButton(onClick = onOpenDrawer) {
+                            Icon(Icons.Rounded.Menu, contentDescription = "Open menu", tint = PureWhite)
+                        }
+                        IconButton(onClick = onBack) {
+                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.cd_back), tint = PureWhite)
+                        }
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = SurakshaGreen)
+            )
+        }
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .verticalScroll(rememberScrollState())
+                .navigationBarsPadding()
+                .padding(16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Column(
+                modifier = Modifier
+                    .widthIn(max = 600.dp)
+                    .fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                // 1. Family Live Tracking Map & 30-Min Inactivity Auto-Alert ("Meeru ok na?")
+                FamilyLiveTrackingMapCard(
+                    members = uiState.familyMembers,
+                    onTest30MinInactivity = onTestMissingDetection
+                )
+
+                // 2. Group Code Card (Create / Share Code Ex FAM1234)
+                Card(
+                    shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(containerColor = PureWhite),
+                    border = BorderStroke(1.dp, SurakshaGreenBorder)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Icon(Icons.Rounded.FamilyRestroom, contentDescription = null, tint = SurakshaGreen)
+                                Text(
+                                    text = "Create Family Group",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = SurakshaGreenDark
+                                )
+                            }
+                            Surface(color = SurakshaOrangeSoft, shape = RoundedCornerShape(50)) {
+                                Text(
+                                    text = "${uiState.familyMembers.size} / 6 Members",
+                                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                    color = SurakshaOrange,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                )
+                            }
+                        }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            OutlinedTextField(
+                                value = groupCodeInput,
+                                onValueChange = { groupCodeInput = it.uppercase().take(12) },
+                                label = { Text("Group Code (Ex: FAM1234)") },
+                                singleLine = true,
+                                modifier = Modifier.weight(1f)
+                            )
+                            OutlinedTextField(
+                                value = groupNameInput,
+                                onValueChange = { groupNameInput = it.take(40) },
+                                label = { Text("Group Name") },
+                                singleLine = true,
+                                modifier = Modifier.weight(1.2f)
+                            )
+                        }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Button(
+                                onClick = { onCreateOrUpdateGroup(groupCodeInput, groupNameInput) },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(48.dp)
+                                    .testTag("save_family_group_button"),
+                                shape = RoundedCornerShape(14.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = SurakshaGreen, contentColor = PureWhite)
+                            ) {
+                                Text("Create / Save Group")
+                            }
+                            OutlinedButton(
+                                onClick = {
+                                    clipboard.setText(AnnotatedString(uiState.familyGroupCode))
+                                    scope.launch {
+                                        snackbarHostState.showSnackbar("Group Code ${uiState.familyGroupCode} copied!")
+                                    }
+                                    SafetyLocationHelper.launchWhatsAppOrShare(
+                                        context = context,
+                                        message = "Join my Walk & Suraksha Family Safety Group! Code: ${uiState.familyGroupCode}",
+                                        chooserTitle = "Share Group Code"
+                                    )
+                                },
+                                modifier = Modifier.height(48.dp),
+                                shape = RoundedCornerShape(14.dp),
+                                border = BorderStroke(1.dp, SurakshaOrange)
+                            ) {
+                                Icon(Icons.Rounded.ContentCopy, contentDescription = null, tint = SurakshaOrange, modifier = Modifier.size(16.dp))
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text("Share", color = SurakshaOrange)
+                            }
+                        }
+                    }
+                }
+
+                // 2. Add Members by Mobile (Max 6)
+                Card(
+                    shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(containerColor = PureWhite),
+                    border = BorderStroke(1.dp, SurakshaOrangeBorder)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(Icons.Rounded.PersonAdd, contentDescription = null, tint = SurakshaOrange)
+                            Text(
+                                text = "Add Family Member by Mobile (Max 6)",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            OutlinedTextField(
+                                value = memberNameInput,
+                                onValueChange = { memberNameInput = it },
+                                label = { Text("Name (Ex: Nanna)") },
+                                singleLine = true,
+                                modifier = Modifier.weight(1.1f)
+                            )
+                            OutlinedTextField(
+                                value = memberRelationInput,
+                                onValueChange = { memberRelationInput = it },
+                                label = { Text("Relation") },
+                                singleLine = true,
+                                modifier = Modifier.weight(0.9f)
+                            )
+                        }
+
+                        OutlinedTextField(
+                            value = memberPhoneInput,
+                            onValueChange = { memberPhoneInput = it.filter { ch -> ch.isDigit() }.take(10) },
+                            label = { Text("10-Digit Mobile Number") },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+
+                        Button(
+                            onClick = {
+                                onAddMember(memberNameInput, memberPhoneInput, memberRelationInput)
+                                if (memberNameInput.trim().length >= 2 && memberPhoneInput.length == 10 && uiState.familyMembers.size < 6) {
+                                    memberNameInput = ""
+                                    memberPhoneInput = ""
+                                }
+                            },
+                            enabled = uiState.familyMembers.size < 6,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(48.dp)
+                                .testTag("add_family_member_button"),
+                            shape = RoundedCornerShape(14.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = SurakshaOrange, contentColor = PureWhite)
+                        ) {
+                            Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                if (uiState.familyMembers.size >= 6) "Max 6 Members Reached" else "Add Member (${uiState.familyMembers.size}/6)"
+                            )
+                        }
+                    }
+                }
+
+                // 3. Family Members Live Status List (Green Dot = Safe, Red Dot = Emergency)
+                Card(
+                    shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(containerColor = PureWhite),
+                    border = BorderStroke(1.dp, SurakshaGreenBorder)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Family Live Location & Status",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = SurakshaGreenDark
+                            )
+                            Text(
+                                text = "🟢 Safe  🔴 Emergency",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+
+                        if (uiState.familyMembers.isEmpty()) {
+                            Text(
+                                text = "Inka members leru. Paina form tho family members add cheyandi.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        } else {
+                            uiState.familyMembers.forEach { member ->
+                                val isSafe = member.status == FamilySafetyStatus.SAFE
+                                val dotColor = if (isSafe) SurakshaGreen else Color(0xFFD32F2F)
+                                Surface(
+                                    color = if (isSafe) SurakshaGreenSoft else Color(0xFFFFEBEE),
+                                    shape = RoundedCornerShape(14.dp),
+                                    border = BorderStroke(1.dp, dotColor.copy(alpha = 0.35f)),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(12.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(14.dp)
+                                                .clip(CircleShape)
+                                                .background(dotColor)
+                                        )
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = "${member.name} • ${member.relation}",
+                                                style = MaterialTheme.typography.titleSmall,
+                                                color = MaterialTheme.colorScheme.onSurface
+                                            )
+                                            Text(
+                                                text = "${if (isSafe) "SAFE" else "EMERGENCY"} • ${member.lastUpdatedText}",
+                                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                                color = dotColor
+                                            )
+                                            Text(
+                                                text = "📱 ${member.phone} • GPS: ${String.format("%.4f", member.latitude)}, ${String.format("%.4f", member.longitude)}",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                        IconButton(onClick = { SafetyLocationHelper.launchDialIntent(context, member.phone) }) {
+                                            Icon(Icons.Rounded.Call, contentDescription = "Call ${member.name}", tint = SurakshaGreenDark)
+                                        }
+                                        IconButton(
+                                            onClick = {
+                                                SafetyLocationHelper.launchWhatsAppOrShare(
+                                                    context,
+                                                    "${member.name} Live Location: ${member.mapLink}",
+                                                    "Member Location"
+                                                )
+                                            }
+                                        ) {
+                                            Icon(Icons.Rounded.LocationOn, contentDescription = "Share Location", tint = SurakshaOrange)
+                                        }
+                                        IconButton(onClick = { onRemoveMember(member.id) }) {
+                                            Icon(Icons.Rounded.Delete, contentDescription = "Remove", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        }
+                                    }
+                                }
+                            }
+
+                            if (uiState.familyMembers.any { it.status == FamilySafetyStatus.EMERGENCY }) {
+                                OutlinedButton(
+                                    onClick = onMarkAllSafe,
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = RoundedCornerShape(12.dp),
+                                    border = BorderStroke(1.dp, SurakshaGreen)
+                                ) {
+                                    Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = SurakshaGreen, modifier = Modifier.size(16.dp))
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text("Reset All to Safe (Green Dot)", color = SurakshaGreenDark)
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // 4. Fall Detection, Missing Detection, Loud Siren Alert & Birthday Special
+                Card(
+                    shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(containerColor = PureWhite),
+                    border = BorderStroke(1.dp, SurakshaGreenBorder)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Icon(Icons.Rounded.Shield, contentDescription = null, tint = SurakshaGreen)
+                                Column {
+                                    Text("Fall Detection (10s Timer)", style = MaterialTheme.typography.titleSmall)
+                                    Text("Sudden fall detect ayithe 10s tarvata Auto SOS", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            }
+                            Switch(
+                                checked = uiState.fallDetectionEnabled,
+                                onCheckedChange = onToggleFallDetection,
+                                colors = SwitchDefaults.colors(checkedTrackColor = SurakshaGreen)
+                            )
+                        }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            OutlinedButton(
+                                onClick = onTestFallDetection,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(48.dp)
+                                    .testTag("test_fall_detection_button"),
+                                shape = RoundedCornerShape(12.dp),
+                                border = BorderStroke(1.dp, SurakshaOrange)
+                            ) {
+                                Text("Test Fall 10s", color = SurakshaOrange, style = MaterialTheme.typography.labelMedium)
+                            }
+                            OutlinedButton(
+                                onClick = onTestMissingDetection,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(48.dp)
+                                    .testTag("test_missing_detection_button"),
+                                shape = RoundedCornerShape(12.dp),
+                                border = BorderStroke(1.dp, SurakshaGreen)
+                            ) {
+                                Text("2h Missing Check", color = SurakshaGreenDark, style = MaterialTheme.typography.labelMedium)
+                            }
+                        }
+
+                        Button(
+                            onClick = onTriggerEmergencyAlertPreview,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(48.dp)
+                                .testTag("test_full_screen_siren_button"),
+                            shape = RoundedCornerShape(14.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD32F2F), contentColor = PureWhite)
+                        ) {
+                            Icon(Icons.Rounded.Warning, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Test Loud Siren + Red Alert")
+                        }
+
+                        Button(
+                            onClick = onPreviewBirthday,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(48.dp)
+                                .testTag("preview_birthday_gift_button"),
+                            shape = RoundedCornerShape(14.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = SurakshaOrange, contentColor = PureWhite)
+                        ) {
+                            Icon(Icons.Rounded.Cake, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Birthday Special: 500 Coins Gift 🎂")
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FamilyLiveTrackingMapCard(
+    members: List<com.example.data.FamilyMemberUi>,
+    onTest30MinInactivity: () -> Unit
+) {
+    Card(
+        shape = RoundedCornerShape(22.dp),
+        colors = CardDefaults.cardColors(containerColor = PureWhite),
+        border = BorderStroke(1.5.dp, SurakshaGreen)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(Icons.Rounded.LocationOn, contentDescription = null, tint = SurakshaGreen)
+                    Text(
+                        text = "Family Live Tracking Map",
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        color = SurakshaGreenDark
+                    )
+                }
+                Surface(color = SurakshaGreenSoft, shape = RoundedCornerShape(50)) {
+                    Text(
+                        text = "LIVE 🟢",
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                        color = SurakshaGreenDark,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                    )
+                }
+            }
+
+            Text(
+                text = "Family members andarni okate map lo chudachu. Pillalu School ki vellara, peddalu Intlo unnara live ga kanipistundi!",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            // Live Map Canvas representing family member locations (Home, School, Park)
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(180.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(Color(0xFFF1F8E9)),
+                contentAlignment = Alignment.Center
+            ) {
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    val step = 40.dp.toPx()
+                    var x = step
+                    while (x < size.width) {
+                        drawLine(Color(0xFFDCE7D2), Offset(x, 0f), Offset(x, size.height), strokeWidth = 2f)
+                        x += step
+                    }
+                    var y = step
+                    while (y < size.height) {
+                        drawLine(Color(0xFFDCE7D2), Offset(0f, y), Offset(size.width, y), strokeWidth = 2f)
+                        y += step
+                    }
+
+                    // Home Base (Intlo)
+                    drawCircle(SurakshaGreen, radius = 10.dp.toPx(), center = Offset(size.width * 0.25f, size.height * 0.3f))
+                    // School (Pillalu)
+                    drawCircle(SurakshaOrange, radius = 10.dp.toPx(), center = Offset(size.width * 0.75f, size.height * 0.7f))
+                }
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(12.dp),
+                    verticalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Surface(color = PureWhite, shape = RoundedCornerShape(8.dp), shadowElevation = 2.dp) {
+                            Text(text = "🏠 Intlo (Safe)", style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(6.dp), color = SurakshaGreenDark)
+                        }
+                        Surface(color = PureWhite, shape = RoundedCornerShape(8.dp), shadowElevation = 2.dp) {
+                            Text(text = "🏫 School (Pillalu)", style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(6.dp), color = SurakshaOrange)
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        Surface(color = PureWhite, shape = RoundedCornerShape(10.dp), shadowElevation = 3.dp) {
+                            Text(
+                                text = "🟢 ${members.size} Family Members Live on Map",
+                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                color = SurakshaGreenDark,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                            )
+                        }
+                    }
+                }
+            }
+
+            // 30-Min Inactivity Auto-Alert Guard
+            Surface(
+                color = SurakshaOrangeSoft,
+                shape = RoundedCornerShape(14.dp),
+                border = BorderStroke(1.dp, SurakshaOrangeBorder),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier.padding(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Icon(Icons.Rounded.Warning, contentDescription = null, tint = SurakshaOrange)
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "30-Min Inactivity Guard",
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                            color = SurakshaOrange
+                        )
+                        Text(
+                            text = "30 min move avvakapothe auto alert: \"Meeru ok na?\"",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Button(
+                        onClick = onTest30MinInactivity,
+                        colors = ButtonDefaults.buttonColors(containerColor = SurakshaOrange, contentColor = PureWhite),
+                        shape = RoundedCornerShape(10.dp)
+                    ) {
+                        Text("Test 30m", style = MaterialTheme.typography.labelSmall)
+                    }
+                }
+            }
+        }
+    }
+}

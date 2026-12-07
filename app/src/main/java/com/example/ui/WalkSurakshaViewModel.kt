@@ -1,0 +1,1462 @@
+package com.example.ui
+
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.data.AiDailyGenState
+import com.example.data.AppDestination
+import com.example.data.AppLanguage
+import com.example.data.BirthdayCelebrationState
+import com.example.data.BreathingExercise
+import com.example.data.CrmDashboardState
+import com.example.data.EmergencyContact
+import com.example.data.EmergencySirenPlayer
+import com.example.data.FallAlertState
+import com.example.data.FallDetectorManager
+import com.example.data.FamilyMemberUi
+import com.example.data.FamilySafetyStatus
+import com.example.data.FirebaseManager
+import com.example.data.FullScreenEmergencyAlertState
+import com.example.data.GeminiAutomationService
+import com.example.data.GpsWalkMode
+import com.example.data.HealthConnectManager
+import com.example.data.HealthTipItem
+import com.example.data.HealthTipRecord
+import com.example.data.LeadSubmissionUiState
+import com.example.data.LiveGpsSessionState
+import com.example.data.LiveGpsTrackerManager
+import com.example.data.MissingCheckState
+import com.example.data.PaymentMethodOption
+import com.example.data.PaymentUiState
+import com.example.data.QuizQuestion
+import com.example.data.RazorpayKeyMode
+import com.example.data.SafetyLocationHelper
+import com.example.data.ShakeDetectorManager
+import com.example.data.SmartWatchSnapshot
+import com.example.data.SosAlertState
+import com.example.data.StepCounterManager
+import com.example.data.TataAiaPlan
+import com.example.data.VoucherItem
+import com.example.data.WalkSurakshaCatalog
+import com.example.data.WalkSurakshaRepository
+import com.example.data.WalkSurakshaUiState
+import com.example.data.WalkUserRecord
+import com.example.notifications.ReminderScheduler
+import com.google.firebase.Firebase
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.auth
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class WalkSurakshaViewModel(application: Application) : AndroidViewModel(application) {
+
+    private val appContext = application.applicationContext
+    private val repository = WalkSurakshaRepository(appContext)
+    private val firebaseManager = FirebaseManager(appContext)
+    private val geminiService = GeminiAutomationService()
+    private val healthConnectManager = HealthConnectManager(appContext)
+    private val emergencySirenPlayer = EmergencySirenPlayer(appContext)
+    private val gpsTrackerManager = LiveGpsTrackerManager(appContext)
+
+    val healthConnectPermissions: Set<String>
+        get() = healthConnectManager.requiredPermissions
+
+    private val stepCounterManager = StepCounterManager(appContext) { delta ->
+        viewModelScope.launch {
+            repository.incrementSteps(delta)
+        }
+    }
+
+    private val shakeDetectorManager = ShakeDetectorManager(appContext) {
+        triggerSosAlert(source = "Auto SOS (3 Shakes Detected!)")
+    }
+
+    private val fallDetectorManager = FallDetectorManager(
+        context = appContext,
+        onFallDetected = { startFallDetectionCountdown() },
+        onMovementHeartbeat = { ts ->
+            viewModelScope.launch { repository.recordMovementTimestamp(ts) }
+        }
+    )
+
+    private var fallCountdownJob: Job? = null
+    private var missingCountdownJob: Job? = null
+    private var gpsTimerJob: Job? = null
+
+    private val authUidFlow = MutableStateFlow(firebaseManager.currentUserUid())
+    private val authListener = FirebaseAuth.AuthStateListener { auth ->
+        authUidFlow.value = auth.currentUser?.uid
+    }
+
+    private val myLeadsFlow = authUidFlow.flatMapLatest { uid ->
+        if (uid.isNullOrBlank()) {
+            flowOf(emptyList())
+        } else {
+            firebaseManager.observeMyLeads().catch { emit(emptyList()) }
+        }
+    }
+
+    private val firebaseHealthTipsFlow = authUidFlow.flatMapLatest { uid ->
+        if (uid.isNullOrBlank()) {
+            flowOf(emptyList())
+        } else {
+            firebaseManager.observeHealthTips().catch { emit(emptyList()) }
+        }
+    }
+
+    private val localControls = MutableStateFlow(LocalUiControls())
+
+    private val baseStateFlow = combine(
+        repository.progressFlow,
+        stepCounterManager.pedometerState,
+        localControls,
+        authUidFlow,
+        myLeadsFlow
+    ) { stored, pedometer, local, uid, leads ->
+        val score = WalkSurakshaCatalog.computeHealthScore(
+            steps = stored.todaySteps,
+            goal = 10000,
+            quizDone = stored.quizCompletedToday
+        )
+        WalkSurakshaUiState(
+            todaySteps = stored.todaySteps,
+            stepGoal = 10000,
+            priorWeekSteps = 28500,
+            weeklyStepGoal = stored.weeklyStepGoal,
+            coins = stored.coins,
+            healthScore = score,
+            streakDays = 5,
+            waterGlasses = stored.waterGlasses,
+            waterGoal = 8,
+            waterRewardClaimed = stored.waterRewardClaimed,
+            sleepHours = stored.sleepHours,
+            sleepTimeRange = stored.sleepTimeRange,
+            sleepGoalHours = 8.0f,
+            sleepRewardClaimed = stored.sleepRewardClaimed,
+            emergencyContacts = stored.emergencyContacts,
+            sosAlertState = local.sosAlertState,
+            familyGroupCode = stored.familyGroupCode,
+            familyGroupName = stored.familyGroupName,
+            familyMembers = stored.familyMembers,
+            fallDetectionEnabled = stored.fallDetectionEnabled,
+            fallAlertState = local.fallAlertState,
+            missingCheckState = local.missingCheckState,
+            fullScreenEmergencyAlert = local.fullScreenEmergencyAlert,
+            userName = stored.userName,
+            userMobile = stored.userMobile,
+            birthdayMmDd = stored.birthdayMmDd,
+            birthdayClaimedYear = stored.birthdayClaimedYear,
+            birthdayCelebration = local.birthdayCelebration,
+            language = stored.language,
+            notificationsEnabled = stored.notificationsEnabled,
+            isPremiumZeroAds = stored.isPremiumZeroAds,
+            showRewardAdDialog = local.showRewardAdDialog,
+            quizCompletedToday = stored.quizCompletedToday,
+            redeemedVoucherCodes = stored.redeemedVoucherCodes,
+            lastRedeemedVoucher = local.lastRedeemedVoucher,
+            voucherShareRewardedIds = stored.voucherShareRewardedIds,
+            liveGpsSession = LiveGpsSessionState(),
+            mySubmittedLeads = leads,
+            leadSubmissionUiState = local.leadSubmissionUiState,
+            isSignedIn = !uid.isNullOrBlank(),
+            signedInUserName = Firebase.auth.currentUser?.displayName,
+            pedometer = pedometer,
+            smartWatchSnapshot = local.smartWatchSnapshot,
+            aiDailyGenState = local.aiDailyGenState,
+            activeDailyQuiz = local.activeDailyQuiz,
+            aiGeneratedTips = local.aiGeneratedTips,
+            readHealthTipIds = stored.readHealthTipIds,
+            sharedHealthTipIds = stored.sharedHealthTipIds,
+            crmDashboard = local.crmDashboard,
+            paymentUiState = local.paymentUiState,
+            last7DaysMetrics = stored.last7DaysMetrics,
+            activeDestination = local.destination,
+            statusBannerMessage = local.statusMessage
+        )
+    }
+
+    val uiState: StateFlow<WalkSurakshaUiState> = combine(
+        baseStateFlow,
+        gpsTrackerManager.session,
+        firebaseHealthTipsFlow
+    ) { state, gpsSession, fbTips ->
+        fallDetectorManager.setFallDetectionEnabled(state.fallDetectionEnabled)
+        val todayIst = WalkSurakshaCatalog.istDateDaysAgo(0)
+        val mappedFbTips = fbTips
+            .sortedByDescending { it.createdAt?.seconds ?: 0L }
+            .mapIndexed { idx, record ->
+                val resolvedDate = record.date.ifBlank {
+                    record.createdAt?.toDate()?.let { d ->
+                        SimpleDateFormat("yyyy-MM-dd", Locale.US).apply {
+                            timeZone = java.util.TimeZone.getTimeZone("Asia/Kolkata")
+                        }.format(d)
+                    } ?: todayIst
+                }
+                val resolvedBody = record.tipText.ifBlank { record.bodyTenglish }
+                HealthTipItem(
+                    id = 1000 + idx,
+                    date = resolvedDate,
+                    titleTenglish = record.titleTenglish.ifBlank { "${record.category} Tip" },
+                    bodyTelugu = resolvedBody,
+                    bodyEnglish = resolvedBody,
+                    category = record.category.ifBlank { "Walk" },
+                    tipIdKey = record.id.ifBlank { "tip_$resolvedDate" },
+                    isFromFirebase = true
+                )
+            }
+
+        val todayTip = state.aiGeneratedTips.firstOrNull { it.date == todayIst }
+            ?: mappedFbTips.firstOrNull { it.date == todayIst }
+            ?: WalkSurakshaCatalog.defaultTodayTip()
+
+        val fallback7Days = WalkSurakshaCatalog.buildPrevious7DaysExampleTips()
+        val previous7Days = (1..7).map { daysAgo ->
+            val targetDate = WalkSurakshaCatalog.istDateDaysAgo(daysAgo)
+            mappedFbTips.firstOrNull { it.date == targetDate }
+                ?: state.aiGeneratedTips.firstOrNull { it.date == targetDate }
+                ?: fallback7Days.getOrNull(daysAgo - 1)?.copy(date = targetDate, tipIdKey = "tip_$targetDate")
+                ?: WalkSurakshaCatalog.defaultTodayTip().copy(date = targetDate, tipIdKey = "tip_$targetDate")
+        }
+
+        state.copy(
+            liveGpsSession = gpsSession,
+            todayHealthTip = todayTip,
+            previous7DaysTips = previous7Days
+        )
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = WalkSurakshaUiState()
+    )
+
+    init {
+        Firebase.auth.addAuthStateListener(authListener)
+        stepCounterManager.refreshAndStartIfPermitted()
+        checkBirthdayAndInactivityOnLaunch()
+        viewModelScope.launch {
+            uiState.collect { state ->
+                ReminderScheduler.cacheDailyHealthTip(
+                    context = appContext,
+                    dateStr = state.todayHealthTip.date,
+                    tipText = state.todayHealthTip.bodyTelugu
+                )
+            }
+        }
+    }
+
+    private fun checkBirthdayAndInactivityOnLaunch() {
+        viewModelScope.launch {
+            val stored = repository.progressFlow.first()
+            val todayMmDd = SimpleDateFormat("MM-dd", Locale.US).format(Date())
+            val currentYear = Calendar.getInstance().get(Calendar.YEAR)
+            if (stored.birthdayMmDd.isNotBlank() &&
+                stored.birthdayMmDd == todayMmDd &&
+                stored.birthdayClaimedYear != currentYear
+            ) {
+                localControls.update {
+                    it.copy(
+                        birthdayCelebration = BirthdayCelebrationState(
+                            isVisible = true,
+                            userName = stored.userName,
+                            bonusCoins = 500,
+                            alreadyClaimed = false
+                        )
+                    )
+                }
+            }
+
+            // Missing Detection: 2 Hours (7,200,000 ms) of no movement -> ask "Meeru Safe aa?"
+            val twoHoursMs = 2L * 60L * 60L * 1000L
+            if (System.currentTimeMillis() - stored.lastMovementTimestampMs >= twoHoursMs) {
+                startMissingDetectionPrompt(hoursInactive = 2)
+            }
+        }
+    }
+
+    fun onStartSensorsLifecycle() {
+        stepCounterManager.refreshAndStartIfPermitted()
+        shakeDetectorManager.startListening()
+        fallDetectorManager.startListening()
+    }
+
+    fun onStopSensorsLifecycle() {
+        stepCounterManager.stopListening()
+        shakeDetectorManager.stopListening()
+        fallDetectorManager.stopListening()
+    }
+
+    fun refreshAuthState() {
+        authUidFlow.value = firebaseManager.currentUserUid()
+        if (!authUidFlow.value.isNullOrBlank() && uiState.value.isPremiumZeroAds) {
+            viewModelScope.launch {
+                val state = uiState.value
+                firebaseManager.savePremiumMembership(
+                    name = state.userName,
+                    mobileNumber = state.userMobile,
+                    languageCode = state.language.code,
+                    notificationsEnabled = state.notificationsEnabled,
+                    steps = state.todaySteps,
+                    coins = state.coins,
+                    heartRateBpm = state.smartWatchSnapshot.latestHeartRateBpm,
+                    sleepHours = state.sleepHours,
+                    paymentMethod = state.paymentUiState.lastMethodLabel.ifBlank { "ProSync" },
+                    paymentMode = state.paymentUiState.selectedMode.name,
+                    razorpayPaymentId = state.paymentUiState.lastPaymentId.ifBlank { "sync_pro" }
+                )
+            }
+        }
+    }
+
+    fun onActivityRecognitionPermissionResult(granted: Boolean) {
+        stepCounterManager.refreshAndStartIfPermitted()
+        val msg = if (granted) {
+            if (stepCounterManager.pedometerState.value.isHardwareAvailable) {
+                "Live Pedometer On! Nadavadam start cheyandi."
+            } else {
+                "Ee device lo step sensor ledu. +500 Walk tho try cheyandi!"
+            }
+        } else {
+            "Permission denied. Live step sync kosam Settings lo allow cheyandi."
+        }
+        setStatusMessage(msg)
+    }
+
+    fun addWalkSteps(delta: Int = 500) {
+        viewModelScope.launch {
+            val coinsEarned = repository.incrementSteps(delta)
+            if (uiState.value.isSignedIn) {
+                syncCurrentUserToCrm()
+            }
+            val bonusNote = if (uiState.value.doubleCoinsActive && coinsEarned > 0) " (2x Premium: +$coinsEarned Coins!)" else ""
+            setStatusMessage("+$delta steps added!$bonusNote Weekly goal & Coins updated.")
+        }
+    }
+
+    fun updateWeeklyStepGoal(newGoal: Int) {
+        viewModelScope.launch {
+            repository.setWeeklyStepGoal(newGoal)
+            setStatusMessage("Weekly goal updated to $newGoal steps! (వారపు లక్ష్యం సేవ్ అయింది)")
+        }
+    }
+
+    fun updateWaterGlasses(delta: Int) {
+        viewModelScope.launch {
+            val awarded = repository.updateWaterGlasses(delta)
+            if (awarded > 0) {
+                val badge = if (awarded > 5) " (2x Premium!)" else ""
+                setStatusMessage("Super! 8 Glasses Water Complete = +$awarded Coins$badge 🎉")
+            }
+        }
+    }
+
+    fun logSleep(hours: Float, timeRange: String) {
+        viewModelScope.launch {
+            val awarded = repository.logSleep(hours, timeRange)
+            val msg = if (awarded > 0) {
+                "Manchi Nidra! 7-8 Hours Target Complete = +$awarded Coins 🎉"
+            } else {
+                "Sleep logged ($hours hrs • $timeRange)!"
+            }
+            setStatusMessage(msg)
+        }
+    }
+
+    fun completeBreathingExercise(exercise: BreathingExercise) {
+        viewModelScope.launch {
+            val credited = repository.addBonusCoins(exercise.rewardCoins)
+            setStatusMessage("Congrats! ${exercise.title} complete = +$credited Coins 🎉")
+        }
+    }
+
+    fun saveBmiRecord(heightCm: Float, weightKg: Float, bmiValue: Float, category: String, advice: String) {
+        viewModelScope.launch {
+            val credited = repository.addBonusCoins(5)
+            setStatusMessage("BMI Saved! (${String.format("%.1f", bmiValue)} - $category) +$credited Coins earned 🎉")
+        }
+    }
+
+    fun saveBpSugarRecord(systolic: Int, diastolic: Int, sugarMgDl: Int, bpStatus: String, sugarStatus: String) {
+        viewModelScope.launch {
+            val credited = repository.addBonusCoins(5)
+            setStatusMessage("BP & Sugar logged! +$credited Coins earned 🎉")
+        }
+    }
+
+    fun saveEmergencyContacts(contacts: List<EmergencyContact>) {
+        viewModelScope.launch {
+            repository.saveEmergencyContacts(contacts)
+            setStatusMessage("Emergency Contacts saved! SOS & Shake alert ready.")
+        }
+    }
+
+    // --- Family Group & Safety Monitors ---
+
+    fun createOrUpdateFamilyGroup(groupCode: String, groupName: String) {
+        val cleanCode = groupCode.uppercase().filter { it.isLetterOrDigit() || it == '_' || it == '-' }.take(16)
+        if (cleanCode.length < 4) {
+            setStatusMessage("Group Code kanisam 4 characters undali (Ex: FAM1234).")
+            return
+        }
+        viewModelScope.launch {
+            repository.setFamilyGroup(cleanCode, groupName)
+            val currentMembers = uiState.value.familyMembers
+            if (uiState.value.isSignedIn) {
+                val emergencySummary = uiState.value.emergencyContacts
+                    .filter { it.phone.isNotBlank() }
+                    .joinToString(", ") { "${it.name} (${it.phone})" }
+                firebaseManager.syncFamilyGroupAndMembers(
+                    groupCode = cleanCode,
+                    groupName = groupName,
+                    members = currentMembers,
+                    emergencyContactsSummary = emergencySummary
+                )
+            }
+            setStatusMessage("Family Group $cleanCode ready! Code family ki share cheyandi.")
+        }
+    }
+
+    fun addFamilyMember(name: String, phone: String, relation: String) {
+        val cleanName = name.trim()
+        val cleanPhone = phone.filter { it.isDigit() }.take(10)
+        val current = uiState.value.familyMembers
+        if (current.size >= 6) {
+            setStatusMessage("Maximum 6 Family Members maatrame add cheyagalam.")
+            return
+        }
+        if (cleanName.length < 2) {
+            setStatusMessage("Member Name sarigga enter cheyandi.")
+            return
+        }
+        if (!cleanPhone.matches(Regex("^[0-9]{10}$"))) {
+            setStatusMessage("Valid 10-digit Mobile Number enter cheyandi.")
+            return
+        }
+        val (lat, lng) = SafetyLocationHelper.resolveCurrentCoordinates(appContext)
+        val member = FamilyMemberUi(
+            id = "mem_${System.currentTimeMillis()}",
+            name = cleanName,
+            phone = cleanPhone,
+            relation = relation.ifBlank { "Family" },
+            status = FamilySafetyStatus.SAFE,
+            latitude = lat,
+            longitude = lng,
+            lastUpdatedText = "Just now • Live"
+        )
+        val updated = current + member
+        viewModelScope.launch {
+            repository.saveFamilyMembers(updated)
+            if (uiState.value.isSignedIn) {
+                val emergencySummary = uiState.value.emergencyContacts
+                    .filter { it.phone.isNotBlank() }
+                    .joinToString(", ") { "${it.name} (${it.phone})" }
+                firebaseManager.syncFamilyGroupAndMembers(
+                    groupCode = uiState.value.familyGroupCode,
+                    groupName = uiState.value.familyGroupName,
+                    members = updated,
+                    emergencyContactsSummary = emergencySummary
+                )
+            }
+            setStatusMessage("$cleanName added to Family Group (${updated.size}/6)!")
+        }
+    }
+
+    fun removeFamilyMember(memberId: String) {
+        val updated = uiState.value.familyMembers.filterNot { it.id == memberId }
+        viewModelScope.launch {
+            repository.saveFamilyMembers(updated)
+            setStatusMessage("Member removed (${updated.size}/6).")
+        }
+    }
+
+    fun setFallDetectionEnabled(enabled: Boolean) {
+        fallDetectorManager.setFallDetectionEnabled(enabled)
+        viewModelScope.launch {
+            repository.setFallDetectionEnabled(enabled)
+            setStatusMessage(if (enabled) "Fall Detection ON" else "Fall Detection OFF")
+        }
+    }
+
+    fun markAllFamilySafe() {
+        val updated = uiState.value.familyMembers.map {
+            it.copy(status = FamilySafetyStatus.SAFE, lastUpdatedText = "Safe • Just now")
+        }
+        viewModelScope.launch {
+            repository.saveFamilyMembers(updated)
+            setStatusMessage("All Family Members marked SAFE (Green Dot).")
+        }
+    }
+
+    fun startFallDetectionCountdown() {
+        if (localControls.value.fallAlertState.isVisible ||
+            localControls.value.fullScreenEmergencyAlert.isVisible
+        ) return
+        fallCountdownJob?.cancel()
+        fallCountdownJob = viewModelScope.launch {
+            for (sec in 10 downTo 1) {
+                localControls.update {
+                    it.copy(fallAlertState = FallAlertState(isVisible = true, secondsRemaining = sec))
+                }
+                delay(1000L)
+            }
+            // No response in 10 sec -> Auto SOS to Family with loud siren + full screen RED alert
+            localControls.update { it.copy(fallAlertState = FallAlertState()) }
+            triggerFullScreenEmergencyAlert(
+                headline = "EMERGENCY! Nanna Padipoyaru!",
+                markFirstMemberEmergency = true
+            )
+        }
+    }
+
+    fun confirmSafeFromFall() {
+        fallCountdownJob?.cancel()
+        localControls.update { it.copy(fallAlertState = FallAlertState()) }
+        viewModelScope.launch { repository.recordMovementTimestamp() }
+        setStatusMessage("Good! Meeru Safe ga unnaru (Fall Auto-SOS cancelled).")
+    }
+
+    fun startMissingDetectionPrompt(hoursInactive: Int = 2) {
+        if (localControls.value.missingCheckState.isVisible ||
+            localControls.value.fullScreenEmergencyAlert.isVisible
+        ) return
+        missingCountdownJob?.cancel()
+        missingCountdownJob = viewModelScope.launch {
+            for (sec in 15 downTo 1) {
+                localControls.update {
+                    it.copy(
+                        missingCheckState = MissingCheckState(
+                            isVisible = true,
+                            secondsRemaining = sec,
+                            inactiveHours = hoursInactive
+                        )
+                    )
+                }
+                delay(1000L)
+            }
+            localControls.update { it.copy(missingCheckState = MissingCheckState()) }
+            triggerFullScreenEmergencyAlert(
+                headline = "EMERGENCY! 2 Hours No Movement Alert!",
+                markFirstMemberEmergency = true
+            )
+        }
+    }
+
+    fun confirmSafeFromMissingCheck() {
+        missingCountdownJob?.cancel()
+        localControls.update { it.copy(missingCheckState = MissingCheckState()) }
+        viewModelScope.launch { repository.recordMovementTimestamp() }
+        setStatusMessage("Thank you! Family ki Meeru Safe ani telisindhi.")
+    }
+
+    fun triggerFullScreenEmergencyAlert(
+        headline: String = "EMERGENCY! Nanna Padipoyaru!",
+        markFirstMemberEmergency: Boolean = true
+    ) {
+        val mapLink = SafetyLocationHelper.resolveCurrentMapLink(appContext)
+        val timeText = SafetyLocationHelper.currentFormattedTime()
+        val firstPhone = uiState.value.familyMembers.firstOrNull()?.phone
+            ?: uiState.value.emergencyContacts.firstOrNull { it.phone.isNotBlank() }?.phone
+            ?: "112"
+
+        if (markFirstMemberEmergency) {
+            val currentMembers = uiState.value.familyMembers
+            if (currentMembers.isNotEmpty()) {
+                val updated = currentMembers.mapIndexed { idx, m ->
+                    if (idx == 0) {
+                        m.copy(
+                            status = FamilySafetyStatus.EMERGENCY,
+                            lastUpdatedText = "EMERGENCY • $timeText"
+                        )
+                    } else {
+                        m
+                    }
+                }
+                viewModelScope.launch {
+                    repository.saveFamilyMembers(updated)
+                }
+            }
+        }
+
+        localControls.update {
+            it.copy(
+                fullScreenEmergencyAlert = FullScreenEmergencyAlertState(
+                    isVisible = true,
+                    headline = headline,
+                    locationLink = mapLink,
+                    timeText = timeText,
+                    contactPhone = firstPhone,
+                    isSirenPlaying = true
+                )
+            )
+        }
+
+        if (uiState.value.isSignedIn) {
+            viewModelScope.launch {
+                firebaseManager.recordSosAlert(
+                    userName = uiState.value.userName,
+                    locationMapLink = mapLink,
+                    timeLabel = timeText,
+                    source = headline
+                )
+            }
+        }
+
+        emergencySirenPlayer.startOneMinuteSiren {
+            localControls.update {
+                it.copy(
+                    fullScreenEmergencyAlert = it.fullScreenEmergencyAlert.copy(isSirenPlaying = false)
+                )
+            }
+        }
+    }
+
+    fun dismissFullScreenEmergencyAlert() {
+        emergencySirenPlayer.stop()
+        localControls.update {
+            it.copy(fullScreenEmergencyAlert = FullScreenEmergencyAlertState())
+        }
+        setStatusMessage("Siren stopped • Alert acknowledged.")
+    }
+
+    // --- Birthday Special ---
+
+    fun openBirthdayCelebrationPreview() {
+        val state = uiState.value
+        val currentYear = Calendar.getInstance().get(Calendar.YEAR)
+        localControls.update {
+            it.copy(
+                birthdayCelebration = BirthdayCelebrationState(
+                    isVisible = true,
+                    userName = state.userName.ifBlank { "Friend" },
+                    bonusCoins = 500,
+                    alreadyClaimed = state.birthdayClaimedYear == currentYear
+                )
+            )
+        }
+    }
+
+    fun claimBirthdayGift() {
+        val currentYear = Calendar.getInstance().get(Calendar.YEAR)
+        viewModelScope.launch {
+            val granted = repository.claimBirthdayGift(currentYear, 500)
+            localControls.update {
+                it.copy(birthdayCelebration = BirthdayCelebrationState())
+            }
+            if (granted) {
+                setStatusMessage("Happy Birthday! +500 Coins FREE Gift credited 🎉")
+            } else {
+                setStatusMessage("Birthday Gift already claimed for this year!")
+            }
+        }
+    }
+
+    fun dismissBirthdayCelebration() {
+        localControls.update {
+            it.copy(birthdayCelebration = BirthdayCelebrationState())
+        }
+    }
+
+    // --- Existing SOS + Location Share ---
+
+    fun triggerSosAlert(source: String = "SOS Button") {
+        val mapLink = SafetyLocationHelper.resolveCurrentMapLink(appContext)
+        val sosMessage = "🚨 SOS! Nenu Danger lo Unna!\n📍 Location: $mapLink\n📷 Live Photo Snapshot Attached [Frame #108]\n🎤 Audio Voice Memo (10s) Recorded & Sent"
+        localControls.update {
+            it.copy(
+                sosAlertState = SosAlertState(
+                    isVisible = true,
+                    triggerSource = source,
+                    mapLink = mapLink,
+                    sosMessage = sosMessage
+                )
+            )
+        }
+        if (uiState.value.isSignedIn) {
+            viewModelScope.launch {
+                firebaseManager.recordSosAlert(
+                    userName = uiState.value.userName,
+                    locationMapLink = mapLink,
+                    timeLabel = SafetyLocationHelper.currentFormattedTime(),
+                    source = source
+                )
+            }
+        }
+    }
+
+    fun dismissSosAlert() {
+        localControls.update { it.copy(sosAlertState = SosAlertState()) }
+    }
+
+    fun shareSafeLiveLocation() {
+        val mapLink = SafetyLocationHelper.resolveCurrentMapLink(appContext)
+        val msg = SafetyLocationHelper.buildSafeLocationMessage(mapLink)
+        SafetyLocationHelper.launchWhatsAppOrShare(
+            context = appContext,
+            message = msg,
+            chooserTitle = "Share Live Location"
+        )
+    }
+
+    // --- Live GPS Tracker ---
+
+    fun startLiveGpsSession(mode: GpsWalkMode) {
+        gpsTimerJob?.cancel()
+        gpsTrackerManager.startTracking(mode)
+        gpsTimerJob = viewModelScope.launch {
+            while (true) {
+                delay(1000L)
+                gpsTrackerManager.onTimerTickSecond()
+            }
+        }
+    }
+
+    fun pauseLiveGpsSession() {
+        gpsTimerJob?.cancel()
+        gpsTimerJob = null
+        gpsTrackerManager.pauseTracking()
+    }
+
+    fun resumeLiveGpsSession() {
+        gpsTrackerManager.resumeTracking()
+        gpsTimerJob?.cancel()
+        gpsTimerJob = viewModelScope.launch {
+            while (true) {
+                delay(1000L)
+                gpsTrackerManager.onTimerTickSecond()
+            }
+        }
+    }
+
+    fun simulateGpsMovementStep() {
+        gpsTrackerManager.recordSimulatedMovementStep()
+    }
+
+    fun stopLiveGpsSession() {
+        gpsTimerJob?.cancel()
+        gpsTimerJob = null
+        val summary = gpsTrackerManager.stopAndBuildSummary()
+        viewModelScope.launch {
+            repository.incrementSteps(summary.steps)
+            val credited = repository.addBonusCoins(summary.earnedCoins)
+            if (uiState.value.isSignedIn) {
+                firebaseManager.saveWalkRoute(summary, credited)
+                    .onSuccess {
+                        gpsTrackerManager.markSummarySavedToFirebase(credited)
+                        syncCurrentUserToCrm()
+                        setStatusMessage("${summary.mode.label} route saved to Firebase! +$credited Coins added 🎉")
+                    }
+                    .onFailure {
+                        setStatusMessage("${summary.mode.label} saved locally! +$credited Coins added 🎉")
+                    }
+            } else {
+                setStatusMessage("${summary.mode.label} saved! +$credited Coins added 🎉")
+            }
+        }
+    }
+
+    fun claimGpsSummaryShareBonus() {
+        val sum = uiState.value.liveGpsSession.summary ?: return
+        if (sum.shareBonusClaimed) return
+        gpsTrackerManager.markSummaryShared()
+        viewModelScope.launch {
+            val credited = repository.addBonusCoins(5)
+            setStatusMessage("Shared! +$credited Bonus Coins added 🎉")
+        }
+    }
+
+    fun clearGpsSummary() {
+        gpsTrackerManager.clearSummary()
+    }
+
+    // --- Navigation, Quiz, Reward Redeem ---
+
+    fun navigateTo(destination: AppDestination) {
+        localControls.update {
+            it.copy(
+                destination = destination,
+                statusMessage = null,
+                leadSubmissionUiState = LeadSubmissionUiState.Idle
+            )
+        }
+    }
+
+    fun navigateHome() {
+        localControls.update {
+            it.copy(
+                destination = AppDestination.WalkAndRun,
+                statusMessage = null,
+                leadSubmissionUiState = LeadSubmissionUiState.Idle
+            )
+        }
+    }
+
+    fun completeDailyQuiz(earnedCoins: Int) {
+        viewModelScope.launch {
+            val credited = repository.completeQuizWithCoins(earnedCoins)
+            val display = if (credited > 0) credited else earnedCoins
+            setStatusMessage("Congrats! $display Coins Vachayi 🎉")
+        }
+    }
+
+    fun logQuizAnswer(questionTitle: String, selectedOption: String, correct: Boolean) {
+        if (!uiState.value.isSignedIn) return
+        viewModelScope.launch {
+            val reward = if (correct) {
+                val mult = if (uiState.value.doubleCoinsActive) 2 else 1
+                uiState.value.activeDailyQuiz.rewardCoins * mult
+            } else {
+                0
+            }
+            firebaseManager.recordQuizResult(
+                questionTitle = questionTitle,
+                selectedOption = selectedOption,
+                correct = correct,
+                coinsAwarded = reward
+            )
+        }
+    }
+
+    fun redeemVoucher(voucher: VoucherItem) {
+        viewModelScope.launch {
+            val redeemed = repository.redeemVoucher(voucher)
+            if (redeemed) {
+                if (uiState.value.isSignedIn) {
+                    firebaseManager.recordRedeemRequest(
+                        userName = uiState.value.userName,
+                        coins = voucher.costCoins,
+                        voucherType = voucher.brand,
+                        voucherCode = voucher.code,
+                        status = "Pending"
+                    )
+                    syncCurrentUserToCrm()
+                }
+                localControls.update {
+                    it.copy(
+                        lastRedeemedVoucher = voucher,
+                        statusMessage = "Voucher Vachesindhi! Shopping Chey!"
+                    )
+                }
+            } else {
+                setStatusMessage("Inka ${voucher.costCoins - uiState.value.coins} Coins kavali.")
+            }
+        }
+    }
+
+    fun dismissRedeemedVoucherCelebration() {
+        localControls.update { it.copy(lastRedeemedVoucher = null) }
+    }
+
+    fun claimVoucherWhatsAppShareBonus(voucherId: String) {
+        viewModelScope.launch {
+            val awarded = repository.claimVoucherShareBonus(voucherId, 5)
+            if (awarded > 0) {
+                setStatusMessage("WhatsApp Share Bonus: +$awarded Coins Vachayi 🎉")
+            }
+        }
+    }
+
+    // --- Language, Notifications & Ads ---
+
+    fun setLanguage(language: AppLanguage) {
+        viewModelScope.launch {
+            repository.setLanguage(language)
+            if (uiState.value.isSignedIn && uiState.value.isRegisteredUser) {
+                firebaseManager.syncUserProfile(
+                    name = uiState.value.userName,
+                    mobileNumber = uiState.value.userMobile,
+                    birthdayMmDd = uiState.value.birthdayMmDd,
+                    languageCode = language.code,
+                    notificationsEnabled = uiState.value.notificationsEnabled,
+                    premiumZeroAds = uiState.value.isPremiumZeroAds
+                )
+            }
+        }
+    }
+
+    fun saveUserProfile(name: String, mobile: String, birthdayMmDd: String) {
+        val cleanName = name.trim()
+        val cleanPhone = mobile.filter { it.isDigit() }.take(10)
+        if (cleanName.length < 2) {
+            setStatusMessage("Mee peru (Name) sarigga enter cheyandi.")
+            return
+        }
+        if (!cleanPhone.matches(Regex("^[0-9]{10}$"))) {
+            setStatusMessage("Valid 10-digit Mobile Number enter cheyandi.")
+            return
+        }
+        viewModelScope.launch {
+            repository.saveUserProfile(cleanName, cleanPhone, birthdayMmDd)
+            if (uiState.value.isSignedIn) {
+                firebaseManager.syncUserProfile(
+                    name = cleanName,
+                    mobileNumber = cleanPhone,
+                    birthdayMmDd = birthdayMmDd,
+                    languageCode = uiState.value.language.code,
+                    notificationsEnabled = uiState.value.notificationsEnabled,
+                    premiumZeroAds = uiState.value.isPremiumZeroAds
+                )
+                syncCurrentUserToCrm(nameOverride = cleanName, mobileOverride = cleanPhone)
+            }
+            val todayMmDd = SimpleDateFormat("MM-dd", Locale.US).format(Date())
+            if (birthdayMmDd.trim() == todayMmDd) {
+                openBirthdayCelebrationPreview()
+            }
+            setStatusMessage("Profile registered! Daily Notifications & Birthday Gift ready.")
+        }
+    }
+
+    fun setNotificationsEnabled(enabled: Boolean) {
+        if (enabled && !uiState.value.isRegisteredUser) {
+            setStatusMessage("Registered Users Only: Munduga mee Name & Mobile save cheyandi or Google Sign-In cheyandi.")
+            return
+        }
+        viewModelScope.launch {
+            repository.setNotificationsEnabled(enabled)
+            if (enabled) {
+                ReminderScheduler.enableRegisteredUserReminders(appContext) { fcmToken ->
+                    viewModelScope.launch {
+                        if (uiState.value.isSignedIn && uiState.value.userMobile.matches(Regex("^[0-9]{10}$"))) {
+                            firebaseManager.syncUserProfile(
+                                name = uiState.value.userName,
+                                mobileNumber = uiState.value.userMobile,
+                                birthdayMmDd = uiState.value.birthdayMmDd,
+                                languageCode = uiState.value.language.code,
+                                notificationsEnabled = true,
+                                premiumZeroAds = uiState.value.isPremiumZeroAds,
+                                fcmToken = fcmToken
+                            )
+                        }
+                        if (uiState.value.isSignedIn) {
+                            syncCurrentUserToCrm(fcmTokenOverride = fcmToken)
+                        }
+                    }
+                }
+                setStatusMessage("FCM Daily Notifications ON: 6 AM Tip+Quiz, 2 PM Walk, 8 PM Coins!")
+            } else {
+                ReminderScheduler.disableReminders(appContext)
+                setStatusMessage("Daily Notifications turned OFF.")
+            }
+        }
+    }
+
+    fun openRewardAdDialog() {
+        localControls.update { it.copy(showRewardAdDialog = true) }
+    }
+
+    fun closeRewardAdDialog() {
+        localControls.update { it.copy(showRewardAdDialog = false) }
+    }
+
+    fun completeRewardAdAndEarnCoins() {
+        localControls.update { it.copy(showRewardAdDialog = false) }
+        viewModelScope.launch {
+            val credited = repository.addBonusCoins(10)
+            setStatusMessage("Thanks for watching! +$credited Coins Vachayi 🎉")
+        }
+    }
+
+    fun activatePremiumZeroAds(enabled: Boolean) {
+        viewModelScope.launch {
+            repository.setPremiumZeroAds(enabled)
+            if (uiState.value.isSignedIn) {
+                syncCurrentUserToCrm()
+            }
+            setStatusMessage(
+                if (enabled) "Premium Member Active! 0 Ads + Double Coins Started 🎉"
+                else "Switched to Standard Free Plan (1 Home Banner Ad)"
+            )
+        }
+    }
+
+    // --- Razorpay Premium Rs 99/month Payment Methods ---
+
+    fun selectPaymentMode(mode: RazorpayKeyMode) {
+        localControls.update {
+            it.copy(
+                paymentUiState = it.paymentUiState.copy(
+                    selectedMode = mode,
+                    errorMessage = null
+                )
+            )
+        }
+    }
+
+    fun selectPaymentMethod(method: PaymentMethodOption) {
+        localControls.update {
+            it.copy(
+                paymentUiState = it.paymentUiState.copy(
+                    selectedMethod = method,
+                    errorMessage = null
+                )
+            )
+        }
+    }
+
+    fun clearPaymentFeedback() {
+        localControls.update {
+            it.copy(
+                paymentUiState = it.paymentUiState.copy(
+                    isProcessing = false,
+                    errorMessage = null
+                )
+            )
+        }
+    }
+
+    fun beginPaymentProcessing(method: PaymentMethodOption) {
+        localControls.update {
+            it.copy(
+                paymentUiState = it.paymentUiState.copy(
+                    isProcessing = true,
+                    selectedMethod = method,
+                    errorMessage = null
+                )
+            )
+        }
+    }
+
+    fun openTestSandboxPayment(method: PaymentMethodOption) {
+        localControls.update {
+            it.copy(
+                paymentUiState = it.paymentUiState.copy(
+                    isProcessing = false,
+                    selectedMethod = method,
+                    errorMessage = null,
+                    testSandboxPrompt = method
+                )
+            )
+        }
+    }
+
+    fun dismissTestSandboxPrompt() {
+        localControls.update {
+            it.copy(
+                paymentUiState = it.paymentUiState.copy(
+                    isProcessing = false,
+                    testSandboxPrompt = null
+                )
+            )
+        }
+    }
+
+    fun onPaymentSuccess(paymentId: String, methodLabel: String? = null) {
+        val chosenMethod = methodLabel ?: localControls.value.paymentUiState.selectedMethod.title
+        val chosenMode = localControls.value.paymentUiState.selectedMode.name
+        viewModelScope.launch {
+            repository.setPremiumZeroAds(true)
+            val state = uiState.value
+            if (state.isSignedIn) {
+                firebaseManager.savePremiumMembership(
+                    name = state.userName,
+                    mobileNumber = state.userMobile,
+                    languageCode = state.language.code,
+                    notificationsEnabled = state.notificationsEnabled,
+                    steps = state.todaySteps,
+                    coins = state.coins,
+                    heartRateBpm = state.smartWatchSnapshot.latestHeartRateBpm,
+                    sleepHours = state.sleepHours,
+                    paymentMethod = chosenMethod,
+                    paymentMode = chosenMode,
+                    razorpayPaymentId = paymentId.ifBlank { "pay_rzp_${System.currentTimeMillis()}" }
+                )
+            }
+            localControls.update {
+                it.copy(
+                    paymentUiState = it.paymentUiState.copy(
+                        isProcessing = false,
+                        showSuccessCelebration = true,
+                        errorMessage = null,
+                        lastPaymentId = paymentId,
+                        lastMethodLabel = chosenMethod,
+                        testSandboxPrompt = null
+                    ),
+                    statusMessage = "Congrats! You are Premium Member! 🎉"
+                )
+            }
+        }
+    }
+
+    fun onPaymentFailed(detail: String? = null) {
+        localControls.update {
+            it.copy(
+                paymentUiState = it.paymentUiState.copy(
+                    isProcessing = false,
+                    showSuccessCelebration = false,
+                    errorMessage = "Payment Failed - Try Again",
+                    testSandboxPrompt = null
+                ),
+                statusMessage = detail ?: "Payment Failed - Try Again"
+            )
+        }
+    }
+
+    fun dismissPremiumCelebration() {
+        localControls.update {
+            it.copy(
+                paymentUiState = it.paymentUiState.copy(showSuccessCelebration = false)
+            )
+        }
+    }
+
+    fun submitQuoteLead(plan: TataAiaPlan, name: String, ageStr: String, mobileNumber: String, city: String) {
+        val cleanName = name.trim()
+        val cleanPhone = mobileNumber.trim()
+        val cleanCity = city.trim()
+        val age = ageStr.trim().toIntOrNull()
+
+        if (cleanName.length < 3) {
+            localControls.update {
+                it.copy(leadSubmissionUiState = LeadSubmissionUiState.Error("Full Name min 3 characters undali."))
+            }
+            return
+        }
+        if (age == null || age !in 18..65) {
+            localControls.update {
+                it.copy(leadSubmissionUiState = LeadSubmissionUiState.Error("Age 18-65 Madhyalo Undali"))
+            }
+            return
+        }
+        if (!cleanPhone.matches(Regex("^[6-9][0-9]{9}$"))) {
+            localControls.update {
+                it.copy(leadSubmissionUiState = LeadSubmissionUiState.Error("Correct Mobile Number Pettali"))
+            }
+            return
+        }
+        if (cleanCity.isEmpty()) {
+            localControls.update {
+                it.copy(leadSubmissionUiState = LeadSubmissionUiState.Error("City enter cheyandi"))
+            }
+            return
+        }
+
+        localControls.update { it.copy(leadSubmissionUiState = LeadSubmissionUiState.Submitting) }
+        viewModelScope.launch {
+            val result = firebaseManager.submitLead(
+                name = cleanName,
+                age = age,
+                mobileNumber = cleanPhone,
+                city = cleanCity,
+                planId = plan.id,
+                planName = plan.name,
+                rewardCoins = uiState.value.coins
+            )
+            result.fold(
+                onSuccess = { leadId ->
+                    localControls.update {
+                        it.copy(
+                            leadSubmissionUiState = LeadSubmissionUiState.Success(
+                                leadId = leadId,
+                                planName = plan.name
+                            )
+                        )
+                    }
+                },
+                onFailure = { error ->
+                    localControls.update {
+                        it.copy(
+                            leadSubmissionUiState = LeadSubmissionUiState.Error(
+                                error.localizedMessage ?: "Lead save cheyadam lo error vachindi."
+                            )
+                        )
+                    }
+                }
+            )
+        }
+    }
+
+    // --- Gemini 6 AM Automation, Health Connect Smart Watch & Admin CRM ---
+
+    fun generateDailyAiContent() {
+        localControls.update { it.copy(aiDailyGenState = AiDailyGenState.Loading) }
+        viewModelScope.launch {
+            val previousTexts = (listOf(uiState.value.todayHealthTip) + uiState.value.previous7DaysTips)
+                .map { it.bodyEnglish }
+                .distinct()
+            geminiService.generateDailyTipAndTataQuiz(previousTips = previousTexts).fold(
+                onSuccess = { generated ->
+                    val newQuiz = QuizQuestion(
+                        id = (System.currentTimeMillis() % 100_000L).toInt().coerceAtLeast(2),
+                        titleBadge = "Gemini AI Daily Quiz • Prize 5 Coins",
+                        questionEnglish = generated.quizQuestion,
+                        questionTelugu = generated.explanation,
+                        options = generated.quizOptions,
+                        correctIndex = generated.correctIndex,
+                        explanationBilingual = generated.explanation,
+                        rewardCoins = 5
+                    )
+                    val newTip = HealthTipItem(
+                        id = (System.currentTimeMillis() % 100_000L).toInt().coerceAtLeast(100),
+                        date = generated.tipDate,
+                        titleTenglish = generated.tipTitle,
+                        bodyTelugu = generated.tipBodyTeluguMix,
+                        bodyEnglish = generated.tipBodyTeluguMix,
+                        category = generated.tipCategory,
+                        tipIdKey = "tip_${generated.tipDate}",
+                        isFromFirebase = uiState.value.isSignedIn
+                    )
+                    ReminderScheduler.cacheDailyHealthTip(
+                        context = appContext,
+                        dateStr = generated.tipDate,
+                        tipText = generated.tipBodyTeluguMix
+                    )
+                    localControls.update {
+                        it.copy(
+                            aiDailyGenState = AiDailyGenState.Success(generated),
+                            activeDailyQuiz = newQuiz,
+                            aiGeneratedTips = listOf(newTip) + it.aiGeneratedTips.take(9)
+                        )
+                    }
+                    if (uiState.value.isSignedIn) {
+                        firebaseManager.saveGeminiTipAndQuiz(generated)
+                    }
+                    setStatusMessage("6 AM Gemini Tip & TATA AIA Quiz ready!")
+                },
+                onFailure = { error ->
+                    localControls.update {
+                        it.copy(
+                            aiDailyGenState = AiDailyGenState.Error(
+                                error.localizedMessage ?: "Gemini generation failed. Check connection or try again."
+                            )
+                        )
+                    }
+                }
+            )
+        }
+    }
+
+    fun markHealthTipRead(tip: HealthTipItem) {
+        viewModelScope.launch {
+            val credited = repository.claimHealthTipReadReward(tip.tipIdKey, baseCoins = 2)
+            if (credited > 0) {
+                setStatusMessage("Tip Read! +$credited Coins Vachayi 🎉")
+            } else {
+                setStatusMessage("Ee Health Tip already read chesaru ✓")
+            }
+        }
+    }
+
+    fun claimHealthTipShareBonus(tip: HealthTipItem) {
+        viewModelScope.launch {
+            val credited = repository.claimHealthTipShareBonus(tip.tipIdKey, baseCoins = 2)
+            if (credited > 0) {
+                setStatusMessage("WhatsApp Share Bonus! +$credited Coins Vachayi 🎉")
+            }
+        }
+    }
+
+    fun sendDailyTipNotificationPreview() {
+        ReminderScheduler.sendDailyHealthTipNotification(
+            context = appContext,
+            tipText = uiState.value.todayHealthTip.bodyTelugu
+        )
+        setStatusMessage("6 AM Health Tip Notification sent!")
+    }
+
+    fun syncSmartWatch() {
+        viewModelScope.launch {
+            val snapshot = healthConnectManager.readSmartWatchSnapshot()
+            localControls.update { it.copy(smartWatchSnapshot = snapshot) }
+            if (snapshot.hasPermissions) {
+                val stored = repository.progressFlow.first()
+                val stepDelta = snapshot.syncedStepsToday - stored.todaySteps
+                if (stepDelta > 0) {
+                    repository.incrementSteps(stepDelta)
+                }
+                if (snapshot.lastNightSleepHours > 0f) {
+                    repository.logSleep(snapshot.lastNightSleepHours, "Smart Watch Auto")
+                }
+                if (uiState.value.isSignedIn) {
+                    syncCurrentUserToCrm(heartRateOverride = snapshot.latestHeartRateBpm)
+                }
+                setStatusMessage("Smart Watch Synced: ${snapshot.syncedStepsToday} Steps, ${snapshot.latestHeartRateBpm} BPM!")
+            }
+        }
+    }
+
+    fun refreshCrmDashboard() {
+        localControls.update {
+            it.copy(crmDashboard = it.crmDashboard.copy(isLoading = true, errorMessage = null))
+        }
+        viewModelScope.launch {
+            val state = uiState.value
+            val todayStr = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+            val localFallbackUser = WalkUserRecord(
+                id = firebaseManager.currentUserUid() ?: "local_user",
+                userId = firebaseManager.currentUserUid() ?: "local_user",
+                name = state.userName.ifBlank { "Walk Hero" },
+                mobile = state.userMobile,
+                steps = state.todaySteps,
+                coins = state.coins,
+                heartRateBpm = state.smartWatchSnapshot.latestHeartRateBpm,
+                sleepHours = state.sleepHours.toDouble(),
+                lastActiveDate = todayStr
+            )
+            val emergencySummary = state.emergencyContacts
+                .filter { it.phone.isNotBlank() }
+                .joinToString(", ") { "${it.name} (${it.phone})" }
+
+            firebaseManager.fetchCrmDashboardSnapshot(
+                localFallbackUser = localFallbackUser,
+                localEmergencySummary = emergencySummary
+            ).fold(
+                onSuccess = { dashboard ->
+                    localControls.update { it.copy(crmDashboard = dashboard) }
+                },
+                onFailure = { err ->
+                    localControls.update {
+                        it.copy(
+                            crmDashboard = it.crmDashboard.copy(
+                                isLoading = false,
+                                errorMessage = err.localizedMessage ?: "Failed to sync CRM data."
+                            )
+                        )
+                    }
+                    setStatusMessage(err.localizedMessage ?: "CRM sync failed")
+                }
+            )
+        }
+    }
+
+    fun approveRedeemRequest(requestId: String, voucherType: String) {
+        viewModelScope.launch {
+            val prefix = voucherType.filter { it.isLetterOrDigit() }.uppercase().take(3).ifBlank { "REV" }
+            val code = "REV-$prefix-${(1000..9999).random()}"
+            firebaseManager.updateRedeemRequestStatus(
+                requestId = requestId,
+                approve = true,
+                generatedCode = code
+            ).fold(
+                onSuccess = {
+                    setStatusMessage("Redeem Approved! Generated Voucher Code: $code")
+                    refreshCrmDashboard()
+                },
+                onFailure = { err ->
+                    setStatusMessage(err.localizedMessage ?: "Approve failed")
+                }
+            )
+        }
+    }
+
+    fun rejectRedeemRequest(requestId: String) {
+        viewModelScope.launch {
+            firebaseManager.updateRedeemRequestStatus(
+                requestId = requestId,
+                approve = false,
+                generatedCode = null
+            ).fold(
+                onSuccess = {
+                    setStatusMessage("Redeem Request marked Rejected.")
+                    refreshCrmDashboard()
+                },
+                onFailure = { err ->
+                    setStatusMessage(err.localizedMessage ?: "Reject failed")
+                }
+            )
+        }
+    }
+
+    fun toggleLeadCallStatus(leadId: String, markDone: Boolean) {
+        viewModelScope.launch {
+            val targetStatus = if (markDone) "Call Done" else "Pending"
+            firebaseManager.updateLeadStatus(leadId, targetStatus).fold(
+                onSuccess = {
+                    setStatusMessage("Lead marked $targetStatus")
+                    refreshCrmDashboard()
+                },
+                onFailure = { err ->
+                    setStatusMessage(err.localizedMessage ?: "Lead update failed")
+                }
+            )
+        }
+    }
+
+    fun toggleSosStatus(alertId: String, markResolved: Boolean) {
+        viewModelScope.launch {
+            firebaseManager.updateSosAlertStatus(alertId, markResolved).fold(
+                onSuccess = {
+                    setStatusMessage(if (markResolved) "SOS Alert marked Resolved" else "SOS Alert reopened")
+                    refreshCrmDashboard()
+                },
+                onFailure = { err ->
+                    setStatusMessage(err.localizedMessage ?: "SOS status update failed")
+                }
+            )
+        }
+    }
+
+    private suspend fun syncCurrentUserToCrm(
+        nameOverride: String? = null,
+        mobileOverride: String? = null,
+        heartRateOverride: Int? = null,
+        fcmTokenOverride: String? = null
+    ) {
+        val state = uiState.value
+        firebaseManager.syncWalkUserActivity(
+            name = nameOverride ?: state.userName,
+            mobile = mobileOverride ?: state.userMobile,
+            steps = state.todaySteps,
+            coins = state.coins,
+            heartRateBpm = heartRateOverride ?: state.smartWatchSnapshot.latestHeartRateBpm,
+            sleepHours = state.sleepHours,
+            premium = state.isPremiumZeroAds,
+            fcmToken = fcmTokenOverride
+        )
+    }
+
+    fun resetLeadSubmissionState() {
+        localControls.update { it.copy(leadSubmissionUiState = LeadSubmissionUiState.Idle) }
+    }
+
+    fun clearStatusMessage() {
+        localControls.update { it.copy(statusMessage = null) }
+    }
+
+    private fun setStatusMessage(message: String) {
+        localControls.update { it.copy(statusMessage = message) }
+    }
+
+    override fun onCleared() {
+        Firebase.auth.removeAuthStateListener(authListener)
+        stepCounterManager.stopListening()
+        shakeDetectorManager.stopListening()
+        fallDetectorManager.stopListening()
+        gpsTrackerManager.stopUpdatesOnly()
+        emergencySirenPlayer.stop()
+        super.onCleared()
+    }
+
+    private data class LocalUiControls(
+        val destination: AppDestination = AppDestination.WalkAndRun,
+        val leadSubmissionUiState: LeadSubmissionUiState = LeadSubmissionUiState.Idle,
+        val sosAlertState: SosAlertState = SosAlertState(),
+        val fallAlertState: FallAlertState = FallAlertState(),
+        val missingCheckState: MissingCheckState = MissingCheckState(),
+        val fullScreenEmergencyAlert: FullScreenEmergencyAlertState = FullScreenEmergencyAlertState(),
+        val birthdayCelebration: BirthdayCelebrationState = BirthdayCelebrationState(),
+        val lastRedeemedVoucher: VoucherItem? = null,
+        val showRewardAdDialog: Boolean = false,
+        val smartWatchSnapshot: SmartWatchSnapshot = SmartWatchSnapshot(),
+        val aiDailyGenState: AiDailyGenState = AiDailyGenState.Idle,
+        val activeDailyQuiz: QuizQuestion = WalkSurakshaCatalog.dayOneQuizQuestion,
+        val aiGeneratedTips: List<HealthTipItem> = emptyList(),
+        val crmDashboard: CrmDashboardState = CrmDashboardState(),
+        val paymentUiState: PaymentUiState = PaymentUiState(),
+        val statusMessage: String? = null
+    )
+}

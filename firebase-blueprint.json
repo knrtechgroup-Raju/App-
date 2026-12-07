@@ -1,0 +1,195 @@
+{
+  "entities": {
+    "Lead": {
+      "title": "Lead",
+      "description": "Insurance plan inquiry lead submitted from Walk & Suraksha Plans screen",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "mobileNumber": { "type": "string" },
+        "planId": { "type": "string" },
+        "planName": { "type": "string" },
+        "rewardCoins": { "type": "integer" },
+        "status": { "type": "string", "enum": ["new", "Pending", "Call Done"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "mobileNumber", "planId", "planName", "rewardCoins", "status", "createdAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Registered user profile for daily FCM reminders, language preference, and birthday celebration",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "mobileNumber": { "type": "string" },
+        "birthdayMmDd": { "type": "string" },
+        "languageCode": { "type": "string", "enum": ["telugu", "english", "mix"] },
+        "notificationsEnabled": { "type": "boolean" },
+        "premiumZeroAds": { "type": "boolean" },
+        "premium": { "type": "boolean" },
+        "doubleCoinsEnabled": { "type": "boolean" },
+        "lastPaymentMethod": { "type": "string" },
+        "lastPaymentMode": { "type": "string" },
+        "razorpayPaymentId": { "type": "string" },
+        "fcmToken": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "mobileNumber", "languageCode", "notificationsEnabled", "premiumZeroAds", "createdAt", "updatedAt"]
+    },
+    "FamilyGroup": {
+      "title": "FamilyGroup",
+      "description": "Family safety circle identified by group code such as FAM1234",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string" },
+        "groupCode": { "type": "string" },
+        "groupName": { "type": "string" },
+        "memberCount": { "type": "integer" },
+        "emergencyContactsSummary": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "groupCode", "groupName", "memberCount", "createdAt", "updatedAt"]
+    },
+    "FamilyMember": {
+      "title": "FamilyMember",
+      "description": "Family member in a safety group with live location and Safe/Emergency status",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string" },
+        "groupCode": { "type": "string" },
+        "name": { "type": "string" },
+        "phone": { "type": "string" },
+        "relation": { "type": "string" },
+        "safetyStatus": { "type": "string", "enum": ["SAFE", "EMERGENCY"] },
+        "latitude": { "type": "number" },
+        "longitude": { "type": "number" },
+        "lastUpdatedText": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "groupCode", "name", "phone", "relation", "safetyStatus", "latitude", "longitude", "lastUpdatedText", "createdAt", "updatedAt"]
+    },
+    "WalkUser": {
+      "title": "WalkUser",
+      "description": "Walk & Suraksha CRM user activity summary",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "mobile": { "type": "string" },
+        "steps": { "type": "integer" },
+        "coins": { "type": "integer" },
+        "heartRateBpm": { "type": "integer" },
+        "sleepHours": { "type": "number" },
+        "premium": { "type": "boolean" },
+        "doubleCoinsEnabled": { "type": "boolean" },
+        "lastActiveDate": { "type": "string" },
+        "fcmToken": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "mobile", "steps", "coins", "lastActiveDate", "createdAt", "updatedAt"]
+    },
+    "RedeemRequest": {
+      "title": "RedeemRequest",
+      "description": "Coin voucher redemption request managed by RevInsure Walk CRM",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "userName": { "type": "string" },
+        "coins": { "type": "integer" },
+        "voucherType": { "type": "string" },
+        "voucherCode": { "type": "string" },
+        "status": { "type": "string", "enum": ["Pending", "Done", "Rejected"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "userName", "coins", "voucherType", "status", "createdAt", "updatedAt"]
+    },
+    "QuizResult": {
+      "title": "QuizResult",
+      "description": "Daily quiz completion record",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "questionTitle": { "type": "string" },
+        "selectedOption": { "type": "string" },
+        "correct": { "type": "boolean" },
+        "coinsAwarded": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "questionTitle", "selectedOption", "correct", "coinsAwarded", "createdAt"]
+    },
+    "SosAlert": {
+      "title": "SosAlert",
+      "description": "Emergency SOS alert record for RevInsure Walk CRM",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "userName": { "type": "string" },
+        "locationMapLink": { "type": "string" },
+        "timeLabel": { "type": "string" },
+        "source": { "type": "string" },
+        "status": { "type": "string", "enum": ["Pending", "Resolved"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "userName", "locationMapLink", "timeLabel", "status", "createdAt", "updatedAt"]
+    },
+    "HealthTip": {
+      "title": "HealthTip",
+      "description": "Gemini generated daily Telugu-English health tip and quiz payload",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "date": { "type": "string" },
+        "tipText": { "type": "string" },
+        "titleTenglish": { "type": "string" },
+        "bodyTenglish": { "type": "string" },
+        "category": { "type": "string" },
+        "quizQuestion": { "type": "string" },
+        "quizOptions": { "type": "array", "items": { "type": "string" } },
+        "correctIndex": { "type": "integer" },
+        "explanation": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "titleTenglish", "bodyTenglish", "category", "createdAt"]
+    },
+    "WalkRoute": {
+      "title": "WalkRoute",
+      "description": "Live GPS walk/run route polyline, distance, steps, and coins saved in Firestore",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "date": { "type": "string" },
+        "mode": { "type": "string", "enum": ["WALK", "RUN"] },
+        "distanceKm": { "type": "number" },
+        "durationMinutes": { "type": "integer" },
+        "caloriesKcal": { "type": "integer" },
+        "steps": { "type": "integer" },
+        "coins": { "type": "integer" },
+        "routePoints": { "type": "array", "items": { "type": "object" } },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "date", "mode", "distanceKm", "durationMinutes", "caloriesKcal", "steps", "coins", "routePoints", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/leads/{leadId}": { "schema": { "$ref": "#/entities/Lead" }, "description": "Insurance quote leads" },
+    "/walk_leads/{leadId}": { "schema": { "$ref": "#/entities/Lead" }, "description": "CRM insurance quote leads" },
+    "/users/{userId}": { "schema": { "$ref": "#/entities/UserProfile" }, "description": "User settings & FCM profile" },
+    "/walk_users/{userId}": { "schema": { "$ref": "#/entities/WalkUser" }, "description": "CRM walk user activity" },
+    "/redeem_requests/{requestId}": { "schema": { "$ref": "#/entities/RedeemRequest" }, "description": "Voucher redeem requests" },
+    "/familyGroups/{groupId}": { "schema": { "$ref": "#/entities/FamilyGroup" }, "description": "Family circles" },
+    "/familyGroups/{groupId}/members/{memberId}": { "schema": { "$ref": "#/entities/FamilyMember" }, "description": "Family circle members" },
+    "/family_groups/{groupId}": { "schema": { "$ref": "#/entities/FamilyGroup" }, "description": "CRM family group directory" },
+    "/quiz_results/{resultId}": { "schema": { "$ref": "#/entities/QuizResult" }, "description": "Quiz completion logs" },
+    "/sos_alerts/{alertId}": { "schema": { "$ref": "#/entities/SosAlert" }, "description": "Emergency SOS alerts" },
+    "/health_tips/{tipId}": { "schema": { "$ref": "#/entities/HealthTip" }, "description": "Gemini daily health tips & TATA quiz" },
+    "/walk_routes/{routeId}": { "schema": { "$ref": "#/entities/WalkRoute" }, "description": "GPS walk & run routes" }
+  }
+}

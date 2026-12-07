@@ -1,0 +1,1143 @@
+package com.example.data
+
+import android.app.Activity
+import android.content.Context
+import android.util.Log
+import androidx.annotation.Keep
+import androidx.credentials.ClearCredentialStateRequest
+import androidx.credentials.CredentialManager
+import androidx.credentials.CustomCredential
+import androidx.credentials.GetCredentialRequest
+import androidx.credentials.exceptions.GetCredentialCancellationException
+import com.example.R
+import com.google.android.libraries.identity.googleid.GetGoogleIdOption
+import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential.Companion.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
+import com.google.firebase.Firebase
+import com.google.firebase.Timestamp
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.GoogleAuthProvider
+import com.google.firebase.auth.auth
+import com.google.firebase.firestore.DocumentId
+import com.google.firebase.firestore.DocumentSnapshot
+import com.google.firebase.firestore.FieldValue
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.FirebaseFirestoreException
+import com.google.firebase.firestore.IgnoreExtraProperties
+import com.google.firebase.firestore.ServerTimestamp
+import com.google.firebase.firestore.snapshots
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+enum class OperationType(val value: String) {
+    CREATE("create"),
+    UPDATE("update"),
+    DELETE("delete"),
+    LIST("list"),
+    GET("get"),
+    WRITE("write"),
+}
+
+fun handleFirestoreError(exception: Throwable, operationType: OperationType, path: String?): String {
+    val causes = generateSequence(exception) { it.cause }
+    val rootError = causes.firstOrNull { it is FirebaseFirestoreException }
+        ?: causes.firstOrNull { it !is CancellationException }
+        ?: exception
+
+    val currentUser = try {
+        Firebase.auth.currentUser
+    } catch (_: Exception) {
+        null
+    }
+
+    val providerInfoList = currentUser?.providerData?.map { provider ->
+        JSONObject().apply {
+            put("providerId", provider.providerId)
+            put("email", provider.email)
+        }
+    } ?: emptyList()
+
+    val authInfoJson = JSONObject().apply {
+        put("userId", currentUser?.uid)
+        put("email", currentUser?.email)
+        put("emailVerified", currentUser?.isEmailVerified)
+        put("tenantId", currentUser?.tenantId)
+        put("providerInfo", JSONArray(providerInfoList))
+    }
+
+    val errorInfoJson = JSONObject().apply {
+        put("error", rootError.message ?: rootError.toString())
+        put("operationType", operationType.value)
+        put("path", path)
+        put("authInfo", authInfoJson)
+    }
+
+    val jsonString = errorInfoJson.toString()
+    Log.e("FirestoreError", "Firestore Error: $jsonString")
+    return jsonString
+}
+
+@Keep
+@IgnoreExtraProperties
+data class LeadRecord(
+    @DocumentId val id: String = "",
+    val userId: String = "",
+    val name: String = "",
+    val mobileNumber: String = "",
+    val planId: String = "",
+    val planName: String = "",
+    val rewardCoins: Int = 145,
+    val status: String = "new",
+    @ServerTimestamp val createdAt: Timestamp? = null
+)
+
+@Keep
+@IgnoreExtraProperties
+data class UserProfileRecord(
+    @DocumentId val id: String = "",
+    val userId: String = "",
+    val name: String = "",
+    val mobileNumber: String = "",
+    val birthdayMmDd: String = "",
+    val languageCode: String = "mix",
+    val notificationsEnabled: Boolean = false,
+    val premiumZeroAds: Boolean = false,
+    val fcmToken: String = "",
+    @ServerTimestamp val createdAt: Timestamp? = null,
+    @ServerTimestamp val updatedAt: Timestamp? = null
+)
+
+@Keep
+@IgnoreExtraProperties
+data class WalkUserRecord(
+    @DocumentId val id: String = "",
+    val userId: String = "",
+    val name: String = "",
+    val mobile: String = "",
+    val steps: Int = 0,
+    val coins: Int = 145,
+    val heartRateBpm: Int = 0,
+    val sleepHours: Double = 7.0,
+    val premium: Boolean = false,
+    val doubleCoinsEnabled: Boolean = false,
+    val lastActiveDate: String = "",
+    val fcmToken: String = "",
+    @ServerTimestamp val createdAt: Timestamp? = null,
+    @ServerTimestamp val updatedAt: Timestamp? = null
+)
+
+@Keep
+@IgnoreExtraProperties
+data class RedeemRequestRecord(
+    @DocumentId val id: String = "",
+    val userId: String = "",
+    val userName: String = "",
+    val coins: Int = 0,
+    val voucherType: String = "",
+    val voucherCode: String = "",
+    val status: String = "Pending",
+    @ServerTimestamp val createdAt: Timestamp? = null,
+    @ServerTimestamp val updatedAt: Timestamp? = null
+)
+
+@Keep
+@IgnoreExtraProperties
+data class SosAlertRecord(
+    @DocumentId val id: String = "",
+    val userId: String = "",
+    val userName: String = "",
+    val locationMapLink: String = "",
+    val timeLabel: String = "",
+    val source: String = "",
+    val status: String = "Pending",
+    @ServerTimestamp val createdAt: Timestamp? = null,
+    @ServerTimestamp val updatedAt: Timestamp? = null
+)
+
+@Keep
+@IgnoreExtraProperties
+data class FamilyGroupRecord(
+    @DocumentId val id: String = "",
+    val ownerId: String = "",
+    val groupCode: String = "",
+    val groupName: String = "",
+    val memberCount: Int = 0,
+    val emergencyContactsSummary: String = "",
+    @ServerTimestamp val createdAt: Timestamp? = null,
+    @ServerTimestamp val updatedAt: Timestamp? = null
+)
+
+@Keep
+@IgnoreExtraProperties
+data class FamilyMemberRecord(
+    @DocumentId val id: String = "",
+    val ownerId: String = "",
+    val groupCode: String = "",
+    val name: String = "",
+    val phone: String = "",
+    val relation: String = "Family",
+    val safetyStatus: String = "SAFE",
+    val latitude: Double = 17.3850,
+    val longitude: Double = 78.4867,
+    val lastUpdatedText: String = "Just now",
+    @ServerTimestamp val createdAt: Timestamp? = null,
+    @ServerTimestamp val updatedAt: Timestamp? = null
+)
+
+@Keep
+@IgnoreExtraProperties
+data class HealthTipRecord(
+    @DocumentId val id: String = "",
+    val userId: String = "",
+    val date: String = "",
+    val tipText: String = "",
+    val titleTenglish: String = "",
+    val bodyTenglish: String = "",
+    val category: String = "",
+    val quizQuestion: String = "",
+    val quizOptions: List<String> = emptyList(),
+    val correctIndex: Int = 0,
+    val explanation: String = "",
+    @ServerTimestamp val createdAt: Timestamp? = null
+)
+
+@Keep
+@IgnoreExtraProperties
+data class WalkRouteRecord(
+    @DocumentId val id: String = "",
+    val userId: String = "",
+    val date: String = "",
+    val mode: String = "WALK",
+    val distanceKm: Double = 0.0,
+    val durationMinutes: Int = 0,
+    val caloriesKcal: Int = 0,
+    val steps: Int = 0,
+    val coins: Int = 0,
+    val routePoints: List<Map<String, Double>> = emptyList(),
+    @ServerTimestamp val createdAt: Timestamp? = null
+)
+
+class FirebaseManager(context: Context) {
+
+    private val appContext = context.applicationContext
+
+    // Always pass R.string.firestore_database_id — NEVER parameterless FirebaseFirestore.getInstance()
+    val db: FirebaseFirestore = FirebaseFirestore.getInstance(
+        appContext.getString(R.string.firestore_database_id)
+    )
+
+    private val auth: FirebaseAuth = Firebase.auth
+
+    private fun requireUserId(): String {
+        return auth.currentUser?.uid?.takeIf { it.isNotBlank() }
+            ?: throw IllegalStateException("Please sign in with Google to sync data to cloud.")
+    }
+
+    fun currentUserUid(): String? = auth.currentUser?.uid
+    fun currentUserDisplayName(): String? = auth.currentUser?.displayName
+    fun currentUserEmail(): String? = auth.currentUser?.email
+    fun isRevInsureCrmAdmin(): Boolean =
+        auth.currentUser?.email?.equals("knrtechgroup@gmail.com", ignoreCase = true) == true
+
+    suspend fun submitLead(
+        name: String,
+        age: Int,
+        mobileNumber: String,
+        city: String,
+        planId: String,
+        planName: String,
+        rewardCoins: Int
+    ): Result<String> {
+        val cleanName = name.trim()
+        val cleanCity = city.trim()
+        val cleanPhone = mobileNumber.trim()
+        var docPath = "leads"
+        return try {
+            val uid = requireUserId()
+            require(cleanName.length >= 3) { "Full Name min 3 characters undali" }
+            require(age in 18..65) { "Age 18-65 Madhyalo Undali" }
+            require(cleanPhone.matches(Regex("^[6-9][0-9]{9}$"))) { "Correct Mobile Number Pettali" }
+            require(cleanCity.isNotEmpty()) { "City enter cheyandi" }
+            require(planId.length in 2..50) { "Invalid plan ID" }
+
+            val docRef = db.collection("leads").document()
+            docPath = docRef.path
+
+            val dateFormat = SimpleDateFormat("dd-MM-yyyy", Locale.US)
+            val timeFormat = SimpleDateFormat("HH:mm:ss", Locale.US)
+            val now = Date()
+
+            val payload = mapOf(
+                "userId" to uid,
+                "name" to cleanName,
+                "age" to age,
+                "mobileNumber" to cleanPhone,
+                "city" to cleanCity,
+                "planId" to planId,
+                "planName" to planName.take(100),
+                "date" to dateFormat.format(now),
+                "time" to timeFormat.format(now),
+                "rewardCoins" to rewardCoins.coerceIn(0, 1000000),
+                "status" to "Pending",
+                "createdAt" to FieldValue.serverTimestamp()
+            )
+            docRef.set(payload).await()
+            // Mirror to CRM collection walk_leads with matching ID
+            db.collection("walk_leads").document(docRef.id).set(payload).await()
+            Result.success(docRef.id)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.CREATE, docPath)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun updateLeadStatus(leadId: String, newStatus: String): Result<Unit> {
+        return try {
+            requireUserId()
+            val cleanStatus = if (newStatus == "Call Done") "Call Done" else "Pending"
+            db.collection("walk_leads").document(leadId).update("status", cleanStatus).await()
+            try {
+                db.collection("leads").document(leadId).update("status", cleanStatus).await()
+            } catch (_: Exception) {
+            }
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, "walk_leads/$leadId")
+            Result.failure(e)
+        }
+    }
+
+    suspend fun syncWalkUserActivity(
+        name: String,
+        mobile: String,
+        steps: Int,
+        coins: Int,
+        heartRateBpm: Int,
+        sleepHours: Float,
+        premium: Boolean = false,
+        fcmToken: String? = null
+    ): Result<Unit> {
+        val uid = auth.currentUser?.uid?.takeIf { it.isNotBlank() }
+            ?: return Result.failure(IllegalStateException("Not signed in"))
+        val cleanName = name.trim().ifBlank { "Walk Hero" }.take(60)
+        val cleanMobile = mobile.filter { it.isDigit() }.take(10)
+        val validMobile = if (cleanMobile.length == 10) cleanMobile else ""
+        val todayStr = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+        val docRef = db.collection("walk_users").document(uid)
+        return try {
+            val existing = docRef.get().await()
+            if (!existing.exists()) {
+                val createMap = mutableMapOf<String, Any?>(
+                    "userId" to uid,
+                    "name" to cleanName,
+                    "mobile" to validMobile,
+                    "steps" to steps.coerceIn(0, 500000),
+                    "coins" to coins.coerceIn(0, 1000000),
+                    "heartRateBpm" to heartRateBpm.coerceIn(0, 250),
+                    "sleepHours" to sleepHours.toDouble().coerceIn(0.0, 24.0),
+                    "premium" to premium,
+                    "doubleCoinsEnabled" to premium,
+                    "lastActiveDate" to todayStr,
+                    "createdAt" to FieldValue.serverTimestamp(),
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+                if (!fcmToken.isNullOrBlank()) {
+                    createMap["fcmToken"] = fcmToken.take(512)
+                }
+                docRef.set(createMap.filterValues { it != null }).await()
+            } else {
+                val updateMap = mutableMapOf<String, Any?>(
+                    "name" to cleanName,
+                    "mobile" to validMobile,
+                    "steps" to steps.coerceIn(0, 500000),
+                    "coins" to coins.coerceIn(0, 1000000),
+                    "heartRateBpm" to heartRateBpm.coerceIn(0, 250),
+                    "sleepHours" to sleepHours.toDouble().coerceIn(0.0, 24.0),
+                    "premium" to premium,
+                    "doubleCoinsEnabled" to premium,
+                    "lastActiveDate" to todayStr,
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+                if (!fcmToken.isNullOrBlank()) {
+                    updateMap["fcmToken"] = fcmToken.take(512)
+                }
+                docRef.update(updateMap.filterValues { it != null }).await()
+            }
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.WRITE, docRef.path)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun recordRedeemRequest(
+        userName: String,
+        coins: Int,
+        voucherType: String,
+        voucherCode: String = "",
+        status: String = "Pending"
+    ): Result<String> {
+        return try {
+            val uid = requireUserId()
+            val docRef = db.collection("redeem_requests").document()
+            val payload = mutableMapOf<String, Any>(
+                "userId" to uid,
+                "userName" to userName.trim().ifBlank { "Walk Hero" }.take(60),
+                "coins" to coins.coerceIn(1, 100000),
+                "voucherType" to voucherType.trim().take(60),
+                "status" to status,
+                "createdAt" to FieldValue.serverTimestamp(),
+                "updatedAt" to FieldValue.serverTimestamp()
+            )
+            if (voucherCode.isNotBlank()) {
+                payload["voucherCode"] = voucherCode.take(40)
+            }
+            docRef.set(payload).await()
+            Result.success(docRef.id)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.CREATE, "redeem_requests")
+            Result.failure(e)
+        }
+    }
+
+    suspend fun updateRedeemRequestStatus(
+        requestId: String,
+        approve: Boolean,
+        generatedCode: String?
+    ): Result<Unit> {
+        return try {
+            requireUserId()
+            val updateMap = mutableMapOf<String, Any>(
+                "status" to if (approve) "Done" else "Rejected",
+                "updatedAt" to FieldValue.serverTimestamp()
+            )
+            if (!generatedCode.isNullOrBlank()) {
+                updateMap["voucherCode"] = generatedCode.take(40)
+            }
+            db.collection("redeem_requests").document(requestId).update(updateMap).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, "redeem_requests/$requestId")
+            Result.failure(e)
+        }
+    }
+
+    suspend fun recordSosAlert(
+        userName: String,
+        locationMapLink: String,
+        timeLabel: String,
+        source: String
+    ): Result<String> {
+        return try {
+            val uid = requireUserId()
+            val docRef = db.collection("sos_alerts").document()
+            docRef.set(
+                mapOf(
+                    "userId" to uid,
+                    "userName" to userName.trim().ifBlank { "Walk Hero" }.take(60),
+                    "locationMapLink" to locationMapLink.take(240),
+                    "timeLabel" to timeLabel.take(60),
+                    "source" to source.take(80),
+                    "status" to "Pending",
+                    "createdAt" to FieldValue.serverTimestamp(),
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+            ).await()
+            Result.success(docRef.id)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.CREATE, "sos_alerts")
+            Result.failure(e)
+        }
+    }
+
+    suspend fun updateSosAlertStatus(alertId: String, resolved: Boolean): Result<Unit> {
+        return try {
+            requireUserId()
+            db.collection("sos_alerts").document(alertId).update(
+                mapOf(
+                    "status" to if (resolved) "Resolved" else "Pending",
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+            ).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, "sos_alerts/$alertId")
+            Result.failure(e)
+        }
+    }
+
+    suspend fun recordQuizResult(
+        questionTitle: String,
+        selectedOption: String,
+        correct: Boolean,
+        coinsAwarded: Int
+    ): Result<String> {
+        return try {
+            val uid = requireUserId()
+            val docRef = db.collection("quiz_results").document()
+            docRef.set(
+                mapOf(
+                    "userId" to uid,
+                    "questionTitle" to questionTitle.take(200),
+                    "selectedOption" to selectedOption.take(120),
+                    "correct" to correct,
+                    "coinsAwarded" to coinsAwarded.coerceIn(0, 500),
+                    "createdAt" to FieldValue.serverTimestamp()
+                )
+            ).await()
+            Result.success(docRef.id)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.CREATE, "quiz_results")
+            Result.failure(e)
+        }
+    }
+
+    suspend fun saveGeminiTipAndQuiz(content: GeminiDailyContent): Result<String> {
+        return try {
+            val uid = requireUserId()
+            val cleanTip = content.tipBodyTeluguMix.take(500)
+            val cleanDate = content.tipDate.ifBlank { WalkSurakshaCatalog.istDateDaysAgo(0) }
+            val docRef = db.collection("health_tips").document("tip_${cleanDate}_${System.currentTimeMillis()}")
+            docRef.set(
+                mapOf(
+                    "userId" to uid,
+                    "date" to cleanDate,
+                    "tipText" to cleanTip,
+                    "titleTenglish" to content.tipTitle.take(140),
+                    "bodyTenglish" to cleanTip,
+                    "category" to content.tipCategory.ifBlank { "Walk" }.take(40),
+                    "quizQuestion" to content.quizQuestion.take(240),
+                    "quizOptions" to content.quizOptions.take(4),
+                    "correctIndex" to content.correctIndex.coerceIn(0, 3),
+                    "explanation" to content.explanation.take(300),
+                    "createdAt" to FieldValue.serverTimestamp()
+                )
+            ).await()
+            Result.success(docRef.id)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.CREATE, "health_tips")
+            Result.failure(e)
+        }
+    }
+
+    suspend fun fetchCrmDashboardSnapshot(
+        localFallbackUser: WalkUserRecord,
+        localEmergencySummary: String
+    ): Result<CrmDashboardState> {
+        return try {
+            val uid = auth.currentUser?.uid
+            if (uid.isNullOrBlank()) {
+                return Result.success(
+                    buildCrmStateFromLists(
+                        users = listOf(localFallbackUser),
+                        redeems = emptyList(),
+                        leads = emptyList(),
+                        sosAlerts = emptyList(),
+                        familyGroups = emptyList(),
+                        tips = emptyList(),
+                        quizCount = 0
+                    )
+                )
+            }
+
+            val isAdmin = isRevInsureCrmAdmin()
+            val usersSnap = if (isAdmin) {
+                db.collection("walk_users").get().await()
+            } else {
+                db.collection("walk_users").whereEqualTo("userId", uid).get().await()
+            }
+            val users = usersSnap.toObjects(
+                WalkUserRecord::class.java,
+                DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+            ).ifEmpty { listOf(localFallbackUser) }
+
+            val redeemsSnap = if (isAdmin) {
+                db.collection("redeem_requests").get().await()
+            } else {
+                db.collection("redeem_requests").whereEqualTo("userId", uid).get().await()
+            }
+            val redeems = redeemsSnap.toObjects(
+                RedeemRequestRecord::class.java,
+                DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+            )
+
+            val leadsSnap = if (isAdmin) {
+                db.collection("walk_leads").get().await()
+            } else {
+                db.collection("walk_leads").whereEqualTo("userId", uid).get().await()
+            }
+            val leads = leadsSnap.toObjects(
+                LeadRecord::class.java,
+                DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+            )
+
+            val sosSnap = if (isAdmin) {
+                db.collection("sos_alerts").get().await()
+            } else {
+                db.collection("sos_alerts").whereEqualTo("userId", uid).get().await()
+            }
+            val sosAlerts = sosSnap.toObjects(
+                SosAlertRecord::class.java,
+                DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+            )
+
+            val groupsSnap = if (isAdmin) {
+                db.collection("family_groups").get().await()
+            } else {
+                db.collection("family_groups").whereEqualTo("ownerId", uid).get().await()
+            }
+            val groups = groupsSnap.toObjects(
+                FamilyGroupRecord::class.java,
+                DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+            ).map { grp ->
+                if (grp.emergencyContactsSummary.isBlank() && localEmergencySummary.isNotBlank()) {
+                    grp.copy(emergencyContactsSummary = localEmergencySummary)
+                } else {
+                    grp
+                }
+            }
+
+            val tips = try {
+                db.collection("health_tips").get().await().toObjects(
+                    HealthTipRecord::class.java,
+                    DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+                )
+            } catch (_: Exception) {
+                emptyList()
+            }
+
+            val quizCount = try {
+                val qSnap = if (isAdmin) {
+                    db.collection("quiz_results").get().await()
+                } else {
+                    db.collection("quiz_results").whereEqualTo("userId", uid).get().await()
+                }
+                qSnap.size()
+            } catch (_: Exception) {
+                0
+            }
+
+            Result.success(
+                buildCrmStateFromLists(
+                    users = users,
+                    redeems = redeems,
+                    leads = leads,
+                    sosAlerts = sosAlerts,
+                    familyGroups = groups,
+                    tips = tips,
+                    quizCount = quizCount
+                )
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.LIST, "walk_crm")
+            Result.failure(e)
+        }
+    }
+
+    private fun buildCrmStateFromLists(
+        users: List<WalkUserRecord>,
+        redeems: List<RedeemRequestRecord>,
+        leads: List<LeadRecord>,
+        sosAlerts: List<SosAlertRecord>,
+        familyGroups: List<FamilyGroupRecord>,
+        tips: List<HealthTipRecord>,
+        quizCount: Int
+    ): CrmDashboardState {
+        val activeToday = users.count { it.steps > 0 }
+        val series30Days = (0 until 30).map { dayIndex ->
+            if (dayIndex == 29) activeToday
+            else ((activeToday * (0.65f + ((dayIndex % 5) * 0.08f))).toInt()).coerceAtLeast(if (users.isNotEmpty()) 1 else 0)
+        }
+        val refreshed = SimpleDateFormat("hh:mm a", Locale.US).format(Date())
+        return CrmDashboardState(
+            isLoading = false,
+            users = users,
+            redeemRequests = redeems,
+            leads = leads,
+            sosAlerts = sosAlerts,
+            familyGroups = familyGroups,
+            healthTips = tips,
+            quizResultsCount = quizCount,
+            dailyActive30Days = series30Days,
+            lastRefreshedLabel = "Synced $refreshed"
+        )
+    }
+
+    suspend fun savePremiumMembership(
+        name: String,
+        mobileNumber: String,
+        languageCode: String,
+        notificationsEnabled: Boolean,
+        steps: Int,
+        coins: Int,
+        heartRateBpm: Int,
+        sleepHours: Float,
+        paymentMethod: String,
+        paymentMode: String,
+        razorpayPaymentId: String
+    ): Result<Unit> {
+        val uid = auth.currentUser?.uid?.takeIf { it.isNotBlank() }
+            ?: return Result.failure(IllegalStateException("Not signed in"))
+        val cleanName = name.trim().ifBlank { "Walk Hero" }.take(60)
+        val cleanPhone = mobileNumber.filter { it.isDigit() }.take(10)
+        val validPhone = if (cleanPhone.length == 10) cleanPhone else ""
+        val docRef = db.collection("users").document(uid)
+        return try {
+            val existing = docRef.get().await()
+            if (!existing.exists()) {
+                docRef.set(
+                    mapOf(
+                        "userId" to uid,
+                        "name" to cleanName,
+                        "mobileNumber" to validPhone,
+                        "languageCode" to languageCode,
+                        "notificationsEnabled" to notificationsEnabled,
+                        "premiumZeroAds" to true,
+                        "premium" to true,
+                        "doubleCoinsEnabled" to true,
+                        "lastPaymentMethod" to paymentMethod.take(30),
+                        "lastPaymentMode" to paymentMode.take(16),
+                        "razorpayPaymentId" to razorpayPaymentId.take(80),
+                        "createdAt" to FieldValue.serverTimestamp(),
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    )
+                ).await()
+            } else {
+                docRef.update(
+                    mapOf(
+                        "premiumZeroAds" to true,
+                        "premium" to true,
+                        "doubleCoinsEnabled" to true,
+                        "lastPaymentMethod" to paymentMethod.take(30),
+                        "lastPaymentMode" to paymentMode.take(16),
+                        "razorpayPaymentId" to razorpayPaymentId.take(80),
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    )
+                ).await()
+            }
+            syncWalkUserActivity(
+                name = cleanName,
+                mobile = validPhone,
+                steps = steps,
+                coins = coins,
+                heartRateBpm = heartRateBpm,
+                sleepHours = sleepHours,
+                premium = true
+            )
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.WRITE, docRef.path)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun syncUserProfile(
+        name: String,
+        mobileNumber: String,
+        birthdayMmDd: String,
+        languageCode: String,
+        notificationsEnabled: Boolean,
+        premiumZeroAds: Boolean,
+        fcmToken: String? = null
+    ): Result<Unit> {
+        val uid = auth.currentUser?.uid?.takeIf { it.isNotBlank() }
+            ?: return Result.failure(IllegalStateException("Not signed in"))
+        val cleanName = name.trim().take(60)
+        val cleanPhone = mobileNumber.filter { it.isDigit() }.take(10)
+        if (cleanName.length !in 2..60 || (cleanPhone.isNotEmpty() && !cleanPhone.matches(Regex("^[0-9]{10}$")))) {
+            return Result.failure(IllegalArgumentException("Valid name & 10-digit mobile required"))
+        }
+        val docRef = db.collection("users").document(uid)
+        return try {
+            val existing = docRef.get().await()
+            if (!existing.exists()) {
+                val createMap = mutableMapOf<String, Any?>(
+                    "userId" to uid,
+                    "name" to cleanName,
+                    "mobileNumber" to cleanPhone,
+                    "birthdayMmDd" to birthdayMmDd.take(10),
+                    "languageCode" to languageCode,
+                    "notificationsEnabled" to notificationsEnabled,
+                    "premiumZeroAds" to premiumZeroAds,
+                    "premium" to premiumZeroAds,
+                    "doubleCoinsEnabled" to premiumZeroAds,
+                    "createdAt" to FieldValue.serverTimestamp(),
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+                if (!fcmToken.isNullOrBlank()) {
+                    createMap["fcmToken"] = fcmToken.take(512)
+                }
+                docRef.set(createMap.filterValues { it != null }).await()
+            } else {
+                val updateMap = mutableMapOf<String, Any?>(
+                    "name" to cleanName,
+                    "mobileNumber" to cleanPhone,
+                    "birthdayMmDd" to birthdayMmDd.take(10),
+                    "languageCode" to languageCode,
+                    "notificationsEnabled" to notificationsEnabled,
+                    "premiumZeroAds" to premiumZeroAds,
+                    "premium" to premiumZeroAds,
+                    "doubleCoinsEnabled" to premiumZeroAds,
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+                if (!fcmToken.isNullOrBlank()) {
+                    updateMap["fcmToken"] = fcmToken.take(512)
+                }
+                docRef.update(updateMap.filterValues { it != null }).await()
+            }
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.WRITE, docRef.path)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun syncFamilyGroupAndMembers(
+        groupCode: String,
+        groupName: String,
+        members: List<FamilyMemberUi>,
+        emergencyContactsSummary: String = ""
+    ): Result<Unit> {
+        val uid = auth.currentUser?.uid?.takeIf { it.isNotBlank() }
+            ?: return Result.failure(IllegalStateException("Not signed in"))
+        val cleanCode = groupCode.uppercase().filter { it.isLetterOrDigit() || it == '_' || it == '-' }.take(16)
+        if (cleanCode.length !in 4..16) {
+            return Result.failure(IllegalArgumentException("Group code must be 4-16 chars"))
+        }
+        val groupRef = db.collection("familyGroups").document(cleanCode)
+        val crmGroupRef = db.collection("family_groups").document(cleanCode)
+        return try {
+            val capped = members.take(6)
+            val contactsNote = emergencyContactsSummary.ifBlank {
+                capped.joinToString(", ") { "${it.name} (${it.phone})" }
+            }.take(200)
+
+            listOf(groupRef, crmGroupRef).forEach { targetRef ->
+                val existingGroup = targetRef.get().await()
+                if (!existingGroup.exists()) {
+                    targetRef.set(
+                        mapOf(
+                            "ownerId" to uid,
+                            "groupCode" to cleanCode,
+                            "groupName" to groupName.trim().ifBlank { "Suraksha Family" }.take(60),
+                            "memberCount" to capped.size,
+                            "emergencyContactsSummary" to contactsNote,
+                            "createdAt" to FieldValue.serverTimestamp(),
+                            "updatedAt" to FieldValue.serverTimestamp()
+                        )
+                    ).await()
+                } else {
+                    targetRef.update(
+                        mapOf(
+                            "groupName" to groupName.trim().ifBlank { "Suraksha Family" }.take(60),
+                            "memberCount" to capped.size,
+                            "emergencyContactsSummary" to contactsNote,
+                            "updatedAt" to FieldValue.serverTimestamp()
+                        )
+                    ).await()
+                }
+            }
+
+            capped.forEach { m ->
+                val cleanMemberId = m.id.filter { it.isLetterOrDigit() || it == '_' || it == '-' }.ifBlank { "mem_1" }
+                val cleanPhone = m.phone.filter { it.isDigit() }.take(10)
+                if (m.name.trim().length in 2..60 && cleanPhone.matches(Regex("^[0-9]{10}$"))) {
+                    val memberRef = groupRef.collection("members").document(cleanMemberId)
+                    val existingMem = memberRef.get().await()
+                    if (!existingMem.exists()) {
+                        memberRef.set(
+                            mapOf(
+                                "ownerId" to uid,
+                                "groupCode" to cleanCode,
+                                "name" to m.name.trim().take(60),
+                                "phone" to cleanPhone,
+                                "relation" to m.relation.trim().ifBlank { "Family" }.take(30),
+                                "safetyStatus" to m.status.name,
+                                "latitude" to m.latitude,
+                                "longitude" to m.longitude,
+                                "lastUpdatedText" to m.lastUpdatedText.ifBlank { "Just now" }.take(60),
+                                "createdAt" to FieldValue.serverTimestamp(),
+                                "updatedAt" to FieldValue.serverTimestamp()
+                            )
+                        ).await()
+                    } else {
+                        memberRef.update(
+                            mapOf(
+                                "name" to m.name.trim().take(60),
+                                "phone" to cleanPhone,
+                                "relation" to m.relation.trim().ifBlank { "Family" }.take(30),
+                                "safetyStatus" to m.status.name,
+                                "latitude" to m.latitude,
+                                "longitude" to m.longitude,
+                                "lastUpdatedText" to m.lastUpdatedText.ifBlank { "Just now" }.take(60),
+                                "updatedAt" to FieldValue.serverTimestamp()
+                            )
+                        ).await()
+                    }
+                }
+            }
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.WRITE, groupRef.path)
+            Result.failure(e)
+        }
+    }
+
+    fun observeMyLeads(): Flow<List<LeadRecord>> = flow {
+        val uid = auth.currentUser?.uid
+        if (uid.isNullOrBlank()) {
+            emit(emptyList())
+            return@flow
+        }
+        val path = "leads"
+        emitAll(
+            db.collection(path)
+                .whereEqualTo("userId", uid)
+                .snapshots()
+                .map { snapshot ->
+                    snapshot.toObjects(
+                        LeadRecord::class.java,
+                        DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+                    )
+                }
+                .catch { error ->
+                    val firestoreError = generateSequence(error) { it.cause }
+                        .filterIsInstance<FirebaseFirestoreException>()
+                        .firstOrNull()
+                    if (firestoreError == null && error is CancellationException) throw error
+                    val exceptionToLog = firestoreError ?: (error as? Exception)
+                    if (exceptionToLog != null && auth.currentUser?.uid == uid) {
+                        handleFirestoreError(exceptionToLog, OperationType.LIST, path)
+                    }
+                    throw error
+                }
+        )
+    }
+
+    fun observeHealthTips(): Flow<List<HealthTipRecord>> = flow {
+        val uid = auth.currentUser?.uid
+        if (uid.isNullOrBlank()) {
+            emit(emptyList())
+            return@flow
+        }
+        val path = "health_tips"
+        emitAll(
+            db.collection(path)
+                .snapshots()
+                .map { snapshot ->
+                    snapshot.toObjects(
+                        HealthTipRecord::class.java,
+                        DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+                    )
+                }
+                .catch { error ->
+                    val firestoreError = generateSequence(error) { it.cause }
+                        .filterIsInstance<FirebaseFirestoreException>()
+                        .firstOrNull()
+                    if (firestoreError == null && error is CancellationException) throw error
+                    val exceptionToLog = firestoreError ?: (error as? Exception)
+                    if (exceptionToLog != null && auth.currentUser?.uid == uid) {
+                        handleFirestoreError(exceptionToLog, OperationType.LIST, path)
+                    }
+                    throw error
+                }
+        )
+    }
+
+    suspend fun saveWalkRoute(
+        summary: GpsWalkSummary,
+        creditedCoins: Int
+    ): Result<String> {
+        val dateStr = summary.date.takeIf { it.matches(Regex("^[0-9]{4}-[0-9]{2}-[0-9]{2}$")) }
+            ?: WalkSurakshaCatalog.istDateDaysAgo(0)
+        val docId = "route_${dateStr}_${System.currentTimeMillis()}"
+        var docPath = "walk_routes/$docId"
+        return try {
+            val uid = requireUserId()
+            val rawPoints = if (summary.routePoints.isNotEmpty()) {
+                summary.routePoints
+            } else {
+                val fallback = SafetyLocationHelper.resolveCurrentCoordinates(appContext)
+                listOf(GpsPoint(fallback.first, fallback.second))
+            }
+            val sampledPoints = if (rawPoints.size <= 250) {
+                rawPoints
+            } else {
+                val stride = (rawPoints.size / 250.0).coerceAtLeast(1.0)
+                (0 until 249).map { idx -> rawPoints[(idx * stride).toInt().coerceAtMost(rawPoints.lastIndex)] } + rawPoints.last()
+            }
+            val serializedPoints = sampledPoints.map { pt ->
+                mapOf("lat" to pt.latitude, "lng" to pt.longitude)
+            }
+            val docRef = db.collection("walk_routes").document(docId)
+            docPath = docRef.path
+            docRef.set(
+                mapOf(
+                    "userId" to uid,
+                    "date" to dateStr,
+                    "mode" to summary.mode.name,
+                    "distanceKm" to summary.distanceKm.toDouble().coerceIn(0.0, 500.0),
+                    "durationMinutes" to summary.durationMinutes.coerceIn(0, 1440),
+                    "caloriesKcal" to summary.caloriesKcal.coerceIn(0, 20000),
+                    "steps" to summary.steps.coerceIn(0, 500000),
+                    "coins" to creditedCoins.coerceIn(0, 500),
+                    "routePoints" to serializedPoints,
+                    "createdAt" to FieldValue.serverTimestamp()
+                )
+            ).await()
+            Result.success(docRef.id)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.CREATE, docPath)
+            Result.failure(e)
+        }
+    }
+
+    companion object {
+        fun attemptAutoSignIn(
+            context: Context,
+            credentialManager: CredentialManager,
+            onAuthSuccess: () -> Unit,
+            onUnauthenticated: () -> Unit,
+            scope: CoroutineScope
+        ) {
+            if (Firebase.auth.currentUser != null) {
+                onAuthSuccess()
+                return
+            }
+            val clientId = try {
+                context.getString(R.string.default_web_client_id)
+            } catch (_: Exception) {
+                onUnauthenticated()
+                return
+            }
+            val googleIdOption = GetGoogleIdOption.Builder()
+                .setFilterByAuthorizedAccounts(true)
+                .setServerClientId(clientId)
+                .setAutoSelectEnabled(true)
+                .build()
+            val request = GetCredentialRequest.Builder()
+                .addCredentialOption(googleIdOption)
+                .build()
+            scope.launch {
+                try {
+                    val cred = credentialManager.getCredential(context, request).credential
+                    if (cred is CustomCredential && cred.type == TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
+                        val token = GoogleIdTokenCredential.createFrom(cred.data).idToken
+                        Firebase.auth.signInWithCredential(
+                            GoogleAuthProvider.getCredential(token, null)
+                        ).await()
+                        onAuthSuccess()
+                    } else {
+                        onUnauthenticated()
+                    }
+                } catch (_: Exception) {
+                    onUnauthenticated()
+                }
+            }
+        }
+
+        fun onGoogleSignInClicked(
+            context: Context,
+            credentialManager: CredentialManager,
+            onAuthSuccess: () -> Unit,
+            onAuthError: (String) -> Unit,
+            scope: CoroutineScope,
+            onAuthCancelled: () -> Unit = {}
+        ) {
+            val clientId = try {
+                context.getString(R.string.default_web_client_id)
+            } catch (_: Exception) {
+                onAuthError("Google Sign-In configuration missing: default_web_client_id not found")
+                return
+            }
+            val signInOption = GetSignInWithGoogleOption.Builder(serverClientId = clientId).build()
+            val request = GetCredentialRequest.Builder()
+                .addCredentialOption(signInOption)
+                .build()
+            scope.launch {
+                try {
+                    val activity = context as? Activity
+                        ?: throw IllegalStateException("Activity context required for Google Sign-In")
+                    val cred = credentialManager.getCredential(activity, request).credential
+                    if (cred is CustomCredential && cred.type == TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
+                        val token = GoogleIdTokenCredential.createFrom(cred.data).idToken
+                        Firebase.auth.signInWithCredential(
+                            GoogleAuthProvider.getCredential(token, null)
+                        ).await()
+                        onAuthSuccess()
+                    } else {
+                        onAuthError("Unexpected credential type")
+                    }
+                } catch (e: GetCredentialCancellationException) {
+                    Log.w("Auth", "Google Sign-In flow cancelled or dismissed: ${e.message}", e)
+                    onAuthCancelled()
+                } catch (e: Exception) {
+                    Log.e("Auth", "Google Sign-In failed", e)
+                    onAuthError(e.localizedMessage ?: "Sign in failed")
+                }
+            }
+        }
+
+        fun signOut(
+            credentialManager: CredentialManager,
+            scope: CoroutineScope,
+            onSignOutComplete: () -> Unit = {}
+        ) {
+            scope.launch {
+                withContext(NonCancellable) {
+                    try {
+                        credentialManager.clearCredentialState(ClearCredentialStateRequest())
+                    } catch (e: Exception) {
+                        Log.w("Auth", "Failed to clear credential state: ${e.message}")
+                    } finally {
+                        Firebase.auth.signOut()
+                        onSignOutComplete()
+                    }
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,559 @@
+package com.example
+
+import android.Manifest
+import android.os.Build
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.viewModels
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.material3.DrawerValue
+import androidx.compose.material3.ModalNavigationDrawer
+import androidx.compose.material3.rememberDrawerState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.credentials.CredentialManager
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.data.AppDestination
+import com.example.data.AppStringsProvider
+import com.example.data.FirebaseManager
+import com.example.data.GpsWalkMode
+import com.example.data.RazorpayPaymentHelper
+import com.example.data.SafetyLocationHelper
+import com.example.data.configureAppCheck
+import com.example.ui.WalkSurakshaViewModel
+import com.example.ui.components.WalkSurakshaDrawerSheet
+import com.example.ui.screens.AdminCrmScreen
+import com.example.ui.screens.AutomationAndWatchScreen
+import com.example.ui.screens.BirthdayCelebrationFullScreen
+import com.example.ui.screens.BmiCalculatorScreen
+import com.example.ui.screens.BpSugarTrackerScreen
+import com.example.ui.screens.BreathingExercisesScreen
+import com.example.ui.screens.ChallengesScreen
+import com.example.ui.screens.DailyQuizScreen
+import com.example.ui.screens.EmergencyContactsScreen
+import com.example.ui.screens.FallDetectionCountdownDialog
+import com.example.ui.screens.FamilyGroupScreen
+import com.example.ui.screens.FullScreenRedEmergencyAlert
+import com.example.ui.screens.HealthTipsScreen
+import com.example.ui.screens.HomeScreen
+import com.example.ui.screens.InsurancePlansScreen
+import com.example.ui.screens.LiveGpsTrackerScreen
+import com.example.ui.screens.MissingCheckDialog
+import com.example.ui.screens.PlayStoreBuildScreen
+import com.example.ui.screens.ReferEarnScreen
+import com.example.ui.screens.RewardAdWatchDialog
+import com.example.ui.screens.RewardScreen
+import com.example.ui.screens.SettingsScreen
+import com.example.ui.screens.SleepTrackerScreen
+import com.example.ui.screens.SosAlertDialog
+import com.example.ui.screens.UpgradeScreen
+import com.example.ui.screens.WaterTrackerScreen
+import com.example.ui.theme.WalkSurakshaTheme
+import com.razorpay.PaymentData
+import com.razorpay.PaymentResultWithDataListener
+import kotlinx.coroutines.launch
+
+class MainActivity : ComponentActivity(), PaymentResultWithDataListener {
+    private val viewModel: WalkSurakshaViewModel by viewModels()
+
+    private var volumeDownPressCount = 0
+    private var lastVolumeDownTime = 0L
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        configureAppCheck(this, intent)
+        RazorpayPaymentHelper.preload(applicationContext)
+        enableEdgeToEdge()
+        setContent {
+            WalkSurakshaTheme(darkTheme = false) {
+                WalkSurakshaApp(viewModel = viewModel)
+            }
+        }
+    }
+
+    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
+        if (event.keyCode == android.view.KeyEvent.KEYCODE_VOLUME_DOWN && event.action == android.view.KeyEvent.ACTION_DOWN) {
+            val now = System.currentTimeMillis()
+            if (now - lastVolumeDownTime > 3500L) {
+                volumeDownPressCount = 0
+            }
+            lastVolumeDownTime = now
+            volumeDownPressCount++
+            if (volumeDownPressCount >= 3) {
+                volumeDownPressCount = 0
+                viewModel.triggerSosAlert("Power/Volume Button 3x Press (Emergency SOS)")
+                return true
+            }
+        }
+        return super.dispatchKeyEvent(event)
+    }
+
+    override fun onPaymentSuccess(razorpayPaymentId: String?, paymentData: PaymentData?) {
+        viewModel.onPaymentSuccess(
+            paymentId = razorpayPaymentId ?: paymentData?.paymentId.orEmpty(),
+            methodLabel = null
+        )
+    }
+
+    override fun onPaymentError(code: Int, response: String?, paymentData: PaymentData?) {
+        viewModel.onPaymentFailed("Payment Failed - Try Again")
+    }
+}
+
+@Composable
+fun WalkSurakshaApp(
+    viewModel: WalkSurakshaViewModel
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val strings = remember(uiState.language) { AppStringsProvider.forLanguage(uiState.language) }
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val scope = rememberCoroutineScope()
+    val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
+    val credentialManager = remember(context) { CredentialManager.create(context) }
+    var pendingLocationAction by remember { mutableStateOf<(() -> Unit)?>(null) }
+
+    LaunchedEffect(Unit) {
+        FirebaseManager.attemptAutoSignIn(
+            context = context,
+            credentialManager = credentialManager,
+            onAuthSuccess = { viewModel.refreshAuthState() },
+            onUnauthenticated = { },
+            scope = scope
+        )
+    }
+
+    // Real-time pedometer + triple-shake + fall detector accelerometer lifecycle binding
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_RESUME -> viewModel.onStartSensorsLifecycle()
+                Lifecycle.Event.ON_PAUSE -> viewModel.onStopSensorsLifecycle()
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    val activityRecognitionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        viewModel.onActivityRecognitionPermissionResult(granted)
+    }
+
+    val locationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestMultiplePermissions()
+    ) { _ ->
+        pendingLocationAction?.invoke()
+        pendingLocationAction = null
+    }
+
+    val runWithLocationPermission: (() -> Unit) -> Unit = { action ->
+        if (SafetyLocationHelper.hasLocationPermission(context)) {
+            action()
+        } else {
+            pendingLocationAction = action
+            locationPermissionLauncher.launch(
+                arrayOf(
+                    Manifest.permission.ACCESS_FINE_LOCATION,
+                    Manifest.permission.ACCESS_COARSE_LOCATION
+                )
+            )
+        }
+    }
+
+    val openDrawer: () -> Unit = {
+        scope.launch { drawerState.open() }
+    }
+
+    val requestPedometerSync: () -> Unit = {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            activityRecognitionLauncher.launch(Manifest.permission.ACTIVITY_RECOGNITION)
+        } else {
+            viewModel.onActivityRecognitionPermissionResult(true)
+        }
+    }
+
+    // Global Safety & Celebration Overlays
+    SosAlertDialog(
+        sosAlertState = uiState.sosAlertState,
+        contacts = uiState.emergencyContacts,
+        onManageContacts = {
+            viewModel.dismissSosAlert()
+            viewModel.navigateTo(AppDestination.EmergencyContacts)
+        },
+        onDismiss = { viewModel.dismissSosAlert() }
+    )
+
+    FallDetectionCountdownDialog(
+        state = uiState.fallAlertState,
+        onConfirmSafe = { viewModel.confirmSafeFromFall() },
+        onTriggerNow = {
+            viewModel.confirmSafeFromFall()
+            viewModel.triggerFullScreenEmergencyAlert("EMERGENCY! Nanna Padipoyaru!")
+        }
+    )
+
+    MissingCheckDialog(
+        state = uiState.missingCheckState,
+        onConfirmSafe = { viewModel.confirmSafeFromMissingCheck() },
+        onTriggerFamilyAlert = {
+            viewModel.confirmSafeFromMissingCheck()
+            viewModel.triggerFullScreenEmergencyAlert("EMERGENCY! 2 Hours No Movement Alert!")
+        }
+    )
+
+    FullScreenRedEmergencyAlert(
+        state = uiState.fullScreenEmergencyAlert,
+        onAcknowledgeAndStopSiren = { viewModel.dismissFullScreenEmergencyAlert() }
+    )
+
+    BirthdayCelebrationFullScreen(
+        state = uiState.birthdayCelebration,
+        onClaimCoins = { viewModel.claimBirthdayGift() },
+        onDismiss = { viewModel.dismissBirthdayCelebration() }
+    )
+
+    RewardAdWatchDialog(
+        isVisible = uiState.showRewardAdDialog,
+        onDismiss = { viewModel.closeRewardAdDialog() },
+        onCompleted = { viewModel.completeRewardAdAndEarnCoins() }
+    )
+
+    ModalNavigationDrawer(
+        drawerState = drawerState,
+        drawerContent = {
+            WalkSurakshaDrawerSheet(
+                currentDestination = uiState.activeDestination,
+                coins = uiState.coins,
+                strings = strings,
+                onSelectDestination = { destination ->
+                    scope.launch { drawerState.close() }
+                    viewModel.navigateTo(destination)
+                }
+            )
+        }
+    ) {
+        AnimatedContent(
+            targetState = uiState.activeDestination,
+            transitionSpec = { fadeIn() togetherWith fadeOut() },
+            label = "screenNavigation"
+        ) { destination ->
+            when (destination) {
+                AppDestination.WalkAndRun -> {
+                    HomeScreen(
+                        uiState = uiState,
+                        strings = strings,
+                        onOpenDrawer = openDrawer,
+                        onAddSteps = { delta -> viewModel.addWalkSteps(delta) },
+                        onRequestPedometerSync = requestPedometerSync,
+                        onUpdateWeeklyGoal = { goal -> viewModel.updateWeeklyStepGoal(goal) },
+                        onSosClick = {
+                            runWithLocationPermission {
+                                viewModel.triggerSosAlert("Red SOS Button")
+                            }
+                        },
+                        onShareLiveLocationClick = {
+                            runWithLocationPermission {
+                                viewModel.shareSafeLiveLocation()
+                            }
+                        },
+                        onWatchRewardAdClick = { viewModel.openRewardAdDialog() },
+                        onNavigate = { dest -> viewModel.navigateTo(dest) },
+                        onDismissBanner = { viewModel.clearStatusMessage() }
+                    )
+                }
+
+                AppDestination.LiveGpsTracker -> {
+                    LiveGpsTrackerScreen(
+                        session = uiState.liveGpsSession,
+                        strings = strings,
+                        onStartWalk = {
+                            runWithLocationPermission {
+                                viewModel.startLiveGpsSession(GpsWalkMode.WALK)
+                            }
+                        },
+                        onStartRun = {
+                            runWithLocationPermission {
+                                viewModel.startLiveGpsSession(GpsWalkMode.RUN)
+                            }
+                        },
+                        onPause = { viewModel.pauseLiveGpsSession() },
+                        onResume = { viewModel.resumeLiveGpsSession() },
+                        onSimulateStep = { viewModel.simulateGpsMovementStep() },
+                        onStop = { viewModel.stopLiveGpsSession() },
+                        onShareSummarySocial = { viewModel.claimGpsSummaryShareBonus() },
+                        onDismissSummary = { viewModel.clearGpsSummary() },
+                        onOpenDrawer = openDrawer,
+                        onBack = { viewModel.navigateHome() }
+                    )
+                }
+
+                AppDestination.FamilyGroup -> {
+                    FamilyGroupScreen(
+                        uiState = uiState,
+                        strings = strings,
+                        onCreateOrUpdateGroup = { code, name ->
+                            viewModel.createOrUpdateFamilyGroup(code, name)
+                        },
+                        onAddMember = { name, phone, rel ->
+                            viewModel.addFamilyMember(name, phone, rel)
+                        },
+                        onRemoveMember = { id -> viewModel.removeFamilyMember(id) },
+                        onToggleFallDetection = { enabled -> viewModel.setFallDetectionEnabled(enabled) },
+                        onTestFallDetection = { viewModel.startFallDetectionCountdown() },
+                        onTestMissingDetection = { viewModel.startMissingDetectionPrompt(2) },
+                        onTriggerEmergencyAlertPreview = {
+                            runWithLocationPermission {
+                                viewModel.triggerFullScreenEmergencyAlert("EMERGENCY! Nanna Padipoyaru!")
+                            }
+                        },
+                        onMarkAllSafe = { viewModel.markAllFamilySafe() },
+                        onPreviewBirthday = { viewModel.openBirthdayCelebrationPreview() },
+                        onDismissBanner = { viewModel.clearStatusMessage() },
+                        onOpenDrawer = openDrawer,
+                        onBack = { viewModel.navigateHome() }
+                    )
+                }
+
+                AppDestination.WaterTracker -> {
+                    WaterTrackerScreen(
+                        uiState = uiState,
+                        strings = strings,
+                        onUpdateWater = { delta -> viewModel.updateWaterGlasses(delta) },
+                        onDismissBanner = { viewModel.clearStatusMessage() },
+                        onOpenDrawer = openDrawer,
+                        onBack = { viewModel.navigateHome() }
+                    )
+                }
+
+                AppDestination.SleepTracker -> {
+                    SleepTrackerScreen(
+                        uiState = uiState,
+                        strings = strings,
+                        onLogSleep = { hrs, schedule -> viewModel.logSleep(hrs, schedule) },
+                        onDismissBanner = { viewModel.clearStatusMessage() },
+                        onOpenDrawer = openDrawer,
+                        onBack = { viewModel.navigateHome() }
+                    )
+                }
+
+                AppDestination.Breathing -> {
+                    BreathingExercisesScreen(
+                        onExerciseCompleted = { exercise ->
+                            viewModel.completeBreathingExercise(exercise)
+                        },
+                        onOpenDrawer = openDrawer,
+                        onBack = { viewModel.navigateHome() }
+                    )
+                }
+
+                AppDestination.HealthTips -> {
+                    HealthTipsScreen(
+                        uiState = uiState,
+                        onReadTip = { tip -> viewModel.markHealthTipRead(tip) },
+                        onShareTipBonus = { tip -> viewModel.claimHealthTipShareBonus(tip) },
+                        onGenerateTodayTip = { viewModel.generateDailyAiContent() },
+                        onTest6AmNotification = { viewModel.sendDailyTipNotificationPreview() },
+                        onDismissBanner = { viewModel.clearStatusMessage() },
+                        onOpenDrawer = openDrawer,
+                        onBack = { viewModel.navigateHome() }
+                    )
+                }
+
+                AppDestination.DailyQuiz -> {
+                    DailyQuizScreen(
+                        quizAlreadyCompleted = uiState.quizCompletedToday,
+                        onQuizCompleted = { coins -> viewModel.completeDailyQuiz(coins) },
+                        onOpenDrawer = openDrawer,
+                        onBack = { viewModel.navigateHome() },
+                        activeQuestion = uiState.activeDailyQuiz,
+                        onQuizAnswerLogged = { questionTitle, selectedOption, correct ->
+                            viewModel.logQuizAnswer(questionTitle, selectedOption, correct)
+                        }
+                    )
+                }
+
+                AppDestination.Challenges -> {
+                    ChallengesScreen(
+                        uiState = uiState,
+                        onUpdateWeeklyGoal = { goal -> viewModel.updateWeeklyStepGoal(goal) },
+                        onAddSteps = { delta -> viewModel.addWalkSteps(delta) },
+                        onOpenDrawer = openDrawer,
+                        onBack = { viewModel.navigateHome() }
+                    )
+                }
+
+                AppDestination.InsurancePlans -> {
+                    InsurancePlansScreen(
+                        uiState = uiState,
+                        onSubmitQuoteLead = { plan, name, age, phone, city ->
+                            viewModel.submitQuoteLead(plan, name, age, phone, city)
+                        },
+                        onResetLeadState = { viewModel.resetLeadSubmissionState() },
+                        onAuthUpdated = { viewModel.refreshAuthState() },
+                        onOpenDrawer = openDrawer,
+                        onBack = { viewModel.navigateHome() }
+                    )
+                }
+
+                AppDestination.Reward -> {
+                    RewardScreen(
+                        uiState = uiState,
+                        strings = strings,
+                        onRedeemVoucher = { voucher -> viewModel.redeemVoucher(voucher) },
+                        onDismissVoucherCelebration = { viewModel.dismissRedeemedVoucherCelebration() },
+                        onClaimVoucherShareBonus = { id -> viewModel.claimVoucherWhatsAppShareBonus(id) },
+                        onOpenRewardAd = { viewModel.openRewardAdDialog() },
+                        onNavigateRefer = { viewModel.navigateTo(AppDestination.ReferEarn) },
+                        onDismissBanner = { viewModel.clearStatusMessage() },
+                        onOpenDrawer = openDrawer,
+                        onBack = { viewModel.navigateHome() }
+                    )
+                }
+
+                AppDestination.Upgrade -> {
+                    UpgradeScreen(
+                        isPremiumZeroAds = uiState.isPremiumZeroAds,
+                        isSignedIn = uiState.isSignedIn,
+                        userName = uiState.userName,
+                        userMobile = uiState.userMobile,
+                        paymentUiState = uiState.paymentUiState,
+                        strings = strings,
+                        onSelectPaymentMode = { mode -> viewModel.selectPaymentMode(mode) },
+                        onSelectPaymentMethod = { method -> viewModel.selectPaymentMethod(method) },
+                        onBeginProcessing = { method -> viewModel.beginPaymentProcessing(method) },
+                        onOpenTestSandbox = { method -> viewModel.openTestSandboxPayment(method) },
+                        onDismissTestSandbox = { viewModel.dismissTestSandboxPrompt() },
+                        onPaymentSuccess = { paymentId, methodLabel ->
+                            viewModel.onPaymentSuccess(paymentId, methodLabel)
+                        },
+                        onPaymentFailed = { detail -> viewModel.onPaymentFailed(detail) },
+                        onDismissCelebration = { viewModel.dismissPremiumCelebration() },
+                        onAuthUpdated = { viewModel.refreshAuthState() },
+                        onExplorePlans = { viewModel.navigateTo(AppDestination.InsurancePlans) },
+                        onOpenDrawer = openDrawer,
+                        onBack = { viewModel.navigateHome() }
+                    )
+                }
+
+                AppDestination.ReferEarn -> {
+                    ReferEarnScreen(
+                        onOpenDrawer = openDrawer,
+                        onBack = { viewModel.navigateHome() }
+                    )
+                }
+
+                AppDestination.EmergencyContacts -> {
+                    EmergencyContactsScreen(
+                        contacts = uiState.emergencyContacts,
+                        statusBannerMessage = uiState.statusBannerMessage,
+                        onSaveContacts = { list -> viewModel.saveEmergencyContacts(list) },
+                        onDismissBanner = { viewModel.clearStatusMessage() },
+                        onOpenDrawer = openDrawer,
+                        onBack = { viewModel.navigateHome() }
+                    )
+                }
+
+                AppDestination.BmiCalculator -> {
+                    BmiCalculatorScreen(
+                        statusBannerMessage = uiState.statusBannerMessage,
+                        onSaveBmiRecord = { h, w, bmi, cat, adv -> viewModel.saveBmiRecord(h, w, bmi, cat, adv) },
+                        onDismissBanner = { viewModel.clearStatusMessage() },
+                        onOpenDrawer = openDrawer,
+                        onBack = { viewModel.navigateHome() }
+                    )
+                }
+
+                AppDestination.BpSugarTracker -> {
+                    BpSugarTrackerScreen(
+                        statusBannerMessage = uiState.statusBannerMessage,
+                        onSaveBpSugarRecord = { sys, dia, sug, bpStat, sugarStat -> viewModel.saveBpSugarRecord(sys, dia, sug, bpStat, sugarStat) },
+                        onDismissBanner = { viewModel.clearStatusMessage() },
+                        onOpenDrawer = openDrawer,
+                        onBack = { viewModel.navigateHome() }
+                    )
+                }
+
+                AppDestination.Settings -> {
+                    SettingsScreen(
+                        uiState = uiState,
+                        strings = strings,
+                        onSelectLanguage = { lang -> viewModel.setLanguage(lang) },
+                        onSaveUserProfile = { name, phone, bday ->
+                            viewModel.saveUserProfile(name, phone, bday)
+                        },
+                        onToggleNotifications = { enabled -> viewModel.setNotificationsEnabled(enabled) },
+                        onAuthUpdated = { viewModel.refreshAuthState() },
+                        onOpenRewardAd = { viewModel.openRewardAdDialog() },
+                        onToggleZeroAdsPro = { enabled -> viewModel.activatePremiumZeroAds(enabled) },
+                        onPreviewBirthday = { viewModel.openBirthdayCelebrationPreview() },
+                        onDismissBanner = { viewModel.clearStatusMessage() },
+                        onOpenDrawer = openDrawer,
+                        onBack = { viewModel.navigateHome() }
+                    )
+                }
+
+                AppDestination.AdminCrm -> {
+                    AdminCrmScreen(
+                        uiState = uiState,
+                        onRefreshCrm = { viewModel.refreshCrmDashboard() },
+                        onApproveRedeem = { id, voucherType ->
+                            viewModel.approveRedeemRequest(id, voucherType)
+                        },
+                        onRejectRedeem = { id -> viewModel.rejectRedeemRequest(id) },
+                        onToggleLeadCallStatus = { id, markDone ->
+                            viewModel.toggleLeadCallStatus(id, markDone)
+                        },
+                        onToggleSosStatus = { id, markResolved ->
+                            viewModel.toggleSosStatus(id, markResolved)
+                        },
+                        onAuthUpdated = { viewModel.refreshAuthState() },
+                        onDismissBanner = { viewModel.clearStatusMessage() },
+                        onOpenDrawer = openDrawer,
+                        onBack = { viewModel.navigateHome() }
+                    )
+                }
+
+                AppDestination.AutomationAndWatch -> {
+                    AutomationAndWatchScreen(
+                        uiState = uiState,
+                        healthConnectPermissions = viewModel.healthConnectPermissions,
+                        onGenerateDailyAiContent = { viewModel.generateDailyAiContent() },
+                        onSyncSmartWatch = { viewModel.syncSmartWatch() },
+                        onNavigate = { dest -> viewModel.navigateTo(dest) },
+                        onDismissBanner = { viewModel.clearStatusMessage() },
+                        onOpenDrawer = openDrawer,
+                        onBack = { viewModel.navigateHome() }
+                    )
+                }
+
+                AppDestination.PlayStoreBuild -> {
+                    PlayStoreBuildScreen(
+                        onNavigate = { dest -> viewModel.navigateTo(dest) },
+                        onOpenDrawer = openDrawer,
+                        onBack = { viewModel.navigateHome() }
+                    )
+                }
+            }
+        }
+    }
+}

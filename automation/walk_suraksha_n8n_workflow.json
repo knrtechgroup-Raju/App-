@@ -1,0 +1,111 @@
+{
+  "name": "Walk & Suraksha Daily Gemini & FCM Automation",
+  "nodes": [
+    {
+      "name": "Daily 6 AM Tip + Quiz Trigger",
+      "type": "n8n-nodes-base.cron",
+      "typeVersion": 1,
+      "position": [200, 200],
+      "parameters": {
+        "triggerTimes": {
+          "item": [
+            { "hour": 6, "minute": 0 }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Gemini Generate Tip & TATA AIA Quiz",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [440, 200],
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\"contents\":[{\"parts\":[{\"text\":\"Generate 1 short daily health tip in Telugu Mix English and 1 multiple choice quiz question (4 options, correctIndex 0-3) about TATA AIA Insurance Plans (Parama Raksha Life, Sampoorna Raksha Promise, Shubh Flexi Income Plus, Supreme Guarantee Income Plan, Smart Income Plan). Output strict JSON with keys: tipTitle, tipBodyTenglish, tipCategory, quizQuestion, options, correctIndex, explanation.\"}]}],\"generationConfig\":{\"responseMimeType\":\"application/json\"}}"
+      }
+    },
+    {
+      "name": "Save Tip to Firestore health_tips",
+      "type": "n8n-nodes-base.googleFirebaseCloudFirestore",
+      "typeVersion": 1,
+      "position": [700, 140],
+      "parameters": {
+        "operation": "create",
+        "collection": "health_tips"
+      }
+    },
+    {
+      "name": "Save Quiz to Firestore quiz_results",
+      "type": "n8n-nodes-base.googleFirebaseCloudFirestore",
+      "typeVersion": 1,
+      "position": [700, 280],
+      "parameters": {
+        "operation": "create",
+        "collection": "daily_quizzes"
+      }
+    },
+    {
+      "name": "Morning 6 AM Push Trigger",
+      "type": "n8n-nodes-base.cron",
+      "typeVersion": 1,
+      "position": [200, 440],
+      "parameters": {
+        "triggerTimes": { "item": [{ "hour": 6, "minute": 5 }] }
+      }
+    },
+    {
+      "name": "Afternoon 2 PM Walk Push Trigger",
+      "type": "n8n-nodes-base.cron",
+      "typeVersion": 1,
+      "position": [200, 580],
+      "parameters": {
+        "triggerTimes": { "item": [{ "hour": 14, "minute": 0 }] }
+      }
+    },
+    {
+      "name": "Evening 8 PM Coins Push Trigger",
+      "type": "n8n-nodes-base.cron",
+      "typeVersion": 1,
+      "position": [200, 720],
+      "parameters": {
+        "triggerTimes": { "item": [{ "hour": 20, "minute": 0 }] }
+      }
+    },
+    {
+      "name": "Send FCM Broadcast to walk_registered_users",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [520, 580],
+      "parameters": {
+        "method": "POST",
+        "url": "https://fcm.googleapis.com/v1/projects/gen-lang-client-0015513486/messages:send",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\"message\":{\"topic\":\"walk_registered_users\",\"notification\":{\"title\":\"Walk & Suraksha Daily Update\",\"body\":\"Morning Tip + Quiz, Afternoon Walk & Evening Coins check cheyandi!\"}}}"
+      }
+    }
+  ],
+  "connections": {
+    "Daily 6 AM Tip + Quiz Trigger": {
+      "main": [[{ "node": "Gemini Generate Tip & TATA AIA Quiz", "type": "main", "index": 0 }]]
+    },
+    "Gemini Generate Tip & TATA AIA Quiz": {
+      "main": [[
+        { "node": "Save Tip to Firestore health_tips", "type": "main", "index": 0 },
+        { "node": "Save Quiz to Firestore quiz_results", "type": "main", "index": 0 }
+      ]]
+    },
+    "Morning 6 AM Push Trigger": {
+      "main": [[{ "node": "Send FCM Broadcast to walk_registered_users", "type": "main", "index": 0 }]]
+    },
+    "Afternoon 2 PM Walk Push Trigger": {
+      "main": [[{ "node": "Send FCM Broadcast to walk_registered_users", "type": "main", "index": 0 }]]
+    },
+    "Evening 8 PM Coins Push Trigger": {
+      "main": [[{ "node": "Send FCM Broadcast to walk_registered_users", "type": "main", "index": 0 }]]
+    }
+  }
+}
