@@ -240,6 +240,31 @@ object SafetyLocationHelper {
         runCatching { context.startActivity(intent) }
     }
 
+    fun openGoogleMaps(
+        context: Context,
+        latitude: Double,
+        longitude: Double,
+        label: String = "Walk & Suraksha Live Location"
+    ) {
+        val encodedLabel = Uri.encode(label)
+        val geoUri = Uri.parse("geo:$latitude,$longitude?q=$latitude,$longitude($encodedLabel)")
+        val mapsIntent = Intent(Intent.ACTION_VIEW, geoUri).apply {
+            setPackage("com.google.android.apps.maps")
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        val launchedMaps = runCatching {
+            context.startActivity(mapsIntent)
+            true
+        }.getOrDefault(false)
+        if (!launchedMaps) {
+            val webUri = Uri.parse("https://maps.google.com/?q=$latitude,$longitude")
+            val webIntent = Intent(Intent.ACTION_VIEW, webUri).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            runCatching { context.startActivity(webIntent) }
+        }
+    }
+
     fun launchSmsIntent(context: Context, contacts: List<EmergencyContact>, message: String) {
         val phones = contacts.map { it.phone.trim() }.filter { it.isNotBlank() }.joinToString(",")
         val smsUri = Uri.parse("smsto:$phones")

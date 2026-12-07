@@ -79,6 +79,7 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
         get() = healthConnectManager.requiredPermissions
 
     private val stepCounterManager = StepCounterManager(appContext) { delta ->
+        gpsTrackerManager.onPedometerStepsDuringSession(delta)
         viewModelScope.launch {
             repository.incrementSteps(delta)
         }
@@ -132,13 +133,13 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
     ) { stored, pedometer, local, uid, leads ->
         val score = WalkSurakshaCatalog.computeHealthScore(
             steps = stored.todaySteps,
-            goal = 10000,
+            goal = 3000,
             quizDone = stored.quizCompletedToday
         )
         WalkSurakshaUiState(
             todaySteps = stored.todaySteps,
-            stepGoal = 10000,
-            priorWeekSteps = 28500,
+            stepGoal = 3000,
+            priorWeekSteps = 10313,
             weeklyStepGoal = stored.weeklyStepGoal,
             coins = stored.coins,
             healthScore = score,

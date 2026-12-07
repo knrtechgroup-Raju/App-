@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.DirectionsRun
+import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.AdminPanelSettings
 import androidx.compose.material.icons.rounded.Air
 import androidx.compose.material.icons.rounded.AutoAwesome
@@ -29,11 +30,13 @@ import androidx.compose.material.icons.rounded.MonitorHeart
 import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.FamilyRestroom
 import androidx.compose.material.icons.rounded.HealthAndSafety
+import androidx.compose.material.icons.rounded.Leaderboard
 import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.MyLocation
 import androidx.compose.material.icons.rounded.Publish
 import androidx.compose.material.icons.rounded.Quiz
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.compose.material.icons.rounded.WorkspacePremium
@@ -57,6 +60,12 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.AppDestination
 import com.example.data.LocalizedStrings
+import com.example.ui.theme.BrandGold
+import com.example.ui.theme.InkPrimary
+import com.example.ui.theme.InkSecondary
+import com.example.ui.theme.LightYellow
+import com.example.ui.theme.MintCanvasBottom
+import com.example.ui.theme.MintCanvasTop
 import com.example.ui.theme.PureWhite
 import com.example.ui.theme.SurakshaGreen
 import com.example.ui.theme.SurakshaGreenBorder
@@ -81,9 +90,11 @@ fun WalkSurakshaDrawerSheet(
 ) {
     val homeWellnessItems = listOf(
         DrawerNavEntry(AppDestination.WalkAndRun, strings.navWalkRun, "Home & Steps", Icons.AutoMirrored.Rounded.DirectionsRun, "drawer_walk_run"),
+        DrawerNavEntry(AppDestination.Account, "Account", "Profile, Orders & Help", Icons.Rounded.AccountCircle, "drawer_account"),
+        DrawerNavEntry(AppDestination.Challenges, "Reports", "Day / Week / Month", Icons.Rounded.EmojiEvents, "drawer_challenges"),
+        DrawerNavEntry(AppDestination.Leaderboard, "Leaderboard", "Weekly Top 10", Icons.Rounded.Leaderboard, "drawer_leaderboard"),
         DrawerNavEntry(AppDestination.HealthTips, strings.navTips, "Arogya Chitkalu", Icons.Rounded.Lightbulb, "drawer_tips"),
-        DrawerNavEntry(AppDestination.DailyQuiz, strings.navQuiz, "Daily 5 Coins", Icons.Rounded.Quiz, "drawer_quiz"),
-        DrawerNavEntry(AppDestination.Challenges, strings.navChallenges, "Weekly Goal Ring", Icons.Rounded.EmojiEvents, "drawer_challenges")
+        DrawerNavEntry(AppDestination.DailyQuiz, strings.navQuiz, "Daily 5 Coins", Icons.Rounded.Quiz, "drawer_quiz")
     )
 
     val healthTrackersItems = listOf(
@@ -97,6 +108,7 @@ fun WalkSurakshaDrawerSheet(
     val insuranceRewardsItems = listOf(
         DrawerNavEntry(AppDestination.InsurancePlans, strings.navPlans, "5 TATA AIA Plans", Icons.Rounded.HealthAndSafety, "drawer_plans"),
         DrawerNavEntry(AppDestination.Reward, strings.navReward, "Redeem Vouchers", Icons.Rounded.CardGiftcard, "drawer_reward"),
+        DrawerNavEntry(AppDestination.ReferEarn, "Refer & Earn", "Friends +50 Coins", Icons.Rounded.Share, "drawer_refer_earn"),
         DrawerNavEntry(AppDestination.Upgrade, strings.navUpgrade, "Rs 99/mo = 0 Ads", Icons.Rounded.WorkspacePremium, "drawer_upgrade")
     )
 
@@ -126,12 +138,12 @@ fun WalkSurakshaDrawerSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(
-                        Brush.linearGradient(listOf(SurakshaGreen, SurakshaGreenDark))
+                        Brush.verticalGradient(listOf(MintCanvasTop, MintCanvasBottom))
                     )
                     .statusBarsPadding()
                     .padding(horizontal = 20.dp, vertical = 20.dp)
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -151,33 +163,51 @@ fun WalkSurakshaDrawerSheet(
                         }
                         Column {
                             Text(
-                                text = "Walk & Suraksha",
-                                style = MaterialTheme.typography.titleLarge,
-                                color = PureWhite
+                                text = "StepWin",
+                                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                                color = InkPrimary
                             )
                             Text(
-                                text = "RevInsure • Telugu & English",
+                                text = "Walk, Earn & Stay Safe",
                                 style = MaterialTheme.typography.labelMedium,
-                                color = PureWhite.copy(alpha = 0.88f)
+                                color = InkSecondary
                             )
                         }
                     }
 
                     Surface(
-                        color = SurakshaOrange,
+                        color = LightYellow,
                         shape = RoundedCornerShape(50)
                     ) {
-                        Text(
-                            text = "$coins Coins = Rs $coins Voucher FREE",
-                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                            color = PureWhite,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
-                        )
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(16.dp)
+                                    .clip(RoundedCornerShape(50))
+                                    .background(BrandGold),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = "₹",
+                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.ExtraBold),
+                                    color = InkPrimary
+                                )
+                            }
+                            Text(
+                                text = "$coins Coins = Rs $coins Voucher FREE",
+                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                color = InkPrimary
+                            )
+                        }
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(6.dp))
 
             // 1. Home & Wellness
             homeWellnessItems.forEach { item ->
@@ -248,7 +278,7 @@ private fun DrawerNavItemRow(
                     text = item.label,
                     style = MaterialTheme.typography.titleSmall
                 )
-                Text(
+                    Text(
                     text = item.subLabelTenglish,
                     style = MaterialTheme.typography.labelSmall,
                     color = if (selected) SurakshaGreenDark else MaterialTheme.colorScheme.onSurfaceVariant
@@ -265,7 +295,7 @@ private fun DrawerNavItemRow(
         },
         colors = NavigationDrawerItemDefaults.colors(
             selectedContainerColor = SurakshaGreenSoft,
-            selectedIconColor = SurakshaGreen,
+            selectedIconColor = SurakshaGreenDark,
             selectedTextColor = SurakshaGreenDark,
             unselectedContainerColor = PureWhite,
             unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,

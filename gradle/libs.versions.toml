@@ -43,6 +43,8 @@ googleid = "1.1.1"
 healthConnect = "1.1.0"
 razorpayCheckout = "1.6.41"
 zxingCore = "3.5.3"
+mapsCompose = "6.4.1"
+playServicesMaps = "19.0.0"
 
 
 [libraries]
@@ -101,6 +103,8 @@ googleid = { group = "com.google.android.libraries.identity.googleid", name = "g
 androidx-health-connect = { group = "androidx.health.connect", name = "connect-client", version.ref = "healthConnect" }
 razorpay-checkout = { group = "com.razorpay", name = "checkout", version.ref = "razorpayCheckout" }
 zxing-core = { group = "com.google.zxing", name = "core", version.ref = "zxingCore" }
+maps-compose = { group = "com.google.maps.android", name = "maps-compose", version.ref = "mapsCompose" }
+play-services-maps = { group = "com.google.android.gms", name = "play-services-maps", version.ref = "playServicesMaps" }
 
 
 [plugins]

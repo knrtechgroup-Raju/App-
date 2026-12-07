@@ -10,50 +10,54 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
 
 private val LightColorScheme = lightColorScheme(
-    primary = SurakshaGreen,
+    primary = RefBlue,
     onPrimary = PureWhite,
-    primaryContainer = SurakshaGreenSoft,
-    onPrimaryContainer = SurakshaGreenDark,
-    secondary = SurakshaOrange,
+    primaryContainer = RefBlueSoft,
+    onPrimaryContainer = RefBlueDark,
+    secondary = RefGreen,
     onSecondary = PureWhite,
-    secondaryContainer = SurakshaOrangeSoft,
-    onSecondaryContainer = SurakshaOrangeDark,
-    tertiary = SurakshaOrange,
+    secondaryContainer = RefGreenSoft,
+    onSecondaryContainer = RefGreenDark,
+    tertiary = RefOrange,
     onTertiary = PureWhite,
-    background = SoftCanvas,
+    tertiaryContainer = RefGoldCardBg,
+    onTertiaryContainer = InkPrimary,
+    background = RefCanvasBg,
     onBackground = InkPrimary,
     surface = PureWhite,
     onSurface = InkPrimary,
-    surfaceVariant = SurfaceMuted,
+    surfaceVariant = RefGoldCardBg,
     onSurfaceVariant = InkSecondary,
-    outline = SurakshaGreenBorder,
-    outlineVariant = SurakshaOrangeBorder
+    outline = RefBlueBorder,
+    outlineVariant = RefGoldBorder
 )
 
 private val DarkColorScheme = darkColorScheme(
-    primary = SurakshaGreen,
+    primary = StepWinGreen,
     onPrimary = PureWhite,
-    primaryContainer = SurakshaGreenDark,
+    primaryContainer = StepWinGreenDark,
     onPrimaryContainer = PureWhite,
-    secondary = SurakshaOrange,
+    secondary = StepWinGreenLight,
     onSecondary = PureWhite,
-    secondaryContainer = SurakshaOrangeDark,
+    secondaryContainer = StepWinGreenDark,
     onSecondaryContainer = PureWhite,
+    tertiary = StepWinOrange,
+    onTertiary = PureWhite,
     background = DarkCanvas,
     onBackground = DarkInkPrimary,
     surface = DarkSurface,
     onSurface = DarkInkPrimary,
     surfaceVariant = DarkSurfaceElevated,
     onSurfaceVariant = DarkInkSecondary,
-    outline = SurakshaGreenDark,
-    outlineVariant = SurakshaOrangeDark
+    outline = StepWinGreen,
+    outlineVariant = StepWinOrangeDark
 )
 
 val WalkSurakshaShapes = Shapes(
     small = RoundedCornerShape(12.dp),
-    medium = RoundedCornerShape(18.dp),
-    large = RoundedCornerShape(24.dp),
-    extraLarge = RoundedCornerShape(32.dp)
+    medium = RoundedCornerShape(20.dp),
+    large = RoundedCornerShape(20.dp),
+    extraLarge = RoundedCornerShape(28.dp)
 )
 
 @Composable

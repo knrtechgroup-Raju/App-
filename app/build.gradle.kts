@@ -123,6 +123,8 @@ dependencies {
   // implementation(libs.moshi.kotlin)
   // implementation(libs.okhttp)
   implementation(libs.play.services.location)
+  implementation(libs.play.services.maps)
+  implementation(libs.maps.compose)
   implementation(libs.razorpay.checkout)
   implementation(libs.zxing.core)
   // implementation(libs.retrofit)

@@ -1,6 +1,6 @@
 {
-  "name": "Walk & Suraksha - RevInsure",
-  "description": "Walk & Suraksha - Walk, Earn, Stay Healthy! Roju Walk Cheyandi, Coins Sampadinchandi, Gift Vouchers Pondandi! Features Walk GPS, Water Sleep, Breathing, Daily Quiz, TATA AIA Insurance Plans, Redeem Coins, Smart Watch, SOS Family Safety, Language Telugu English",
+  "name": "StepWin",
+  "description": "StepWin - Modern Fitness Step Counter & Rewards App! Track daily steps, water intake, weekly reports, leaderboard, coins wallet, live GPS walking routes, and family safety.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

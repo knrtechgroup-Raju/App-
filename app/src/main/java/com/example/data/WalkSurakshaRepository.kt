@@ -18,10 +18,10 @@ private val Context.walkSurakshaDataStore: DataStore<Preferences> by preferences
 )
 
 data class StoredProgress(
-    val todaySteps: Int = 4500,
+    val todaySteps: Int = 1686,
     val weeklyStepGoal: Int = 50000,
-    val coins: Int = 145,
-    val waterGlasses: Int = 5,
+    val coins: Int = 250,
+    val waterGlasses: Int = 2,
     val waterRewardClaimed: Boolean = false,
     val sleepHours: Float = 7.0f,
     val sleepTimeRange: String = "10 PM - 6 AM",
@@ -32,11 +32,11 @@ data class StoredProgress(
         EmergencyContact(3, "", "")
     ),
     val familyGroupCode: String = "FAM1234",
-    val familyGroupName: String = "Suraksha Family",
+    val familyGroupName: String = "StepWin Circle",
     val familyMembers: List<FamilyMemberUi> = defaultFamilyMembers(),
     val fallDetectionEnabled: Boolean = true,
     val lastMovementTimestampMs: Long = System.currentTimeMillis(),
-    val userName: String = "Walk Hero",
+    val userName: String = "Sai",
     val userMobile: String = "",
     val birthdayMmDd: String = "",
     val birthdayClaimedYear: Int = 0,
@@ -53,24 +53,24 @@ data class StoredProgress(
 
 fun defaultFamilyMembers(): List<FamilyMemberUi> = listOf(
     FamilyMemberUi(
-        id = "fam_nanna",
-        name = "Nanna (Srinivas)",
+        id = "fam_priya",
+        name = "Priya Sharma",
         phone = "9848012345",
-        relation = "Father",
+        relation = "Friend",
         status = FamilySafetyStatus.SAFE,
         latitude = 17.3850,
         longitude = 78.4867,
-        lastUpdatedText = "2m ago • Banjara Hills"
+        lastUpdatedText = "Joined today • +10 Coins"
     ),
     FamilyMemberUi(
-        id = "fam_amma",
-        name = "Amma (Lakshmi)",
+        id = "fam_nira",
+        name = "Nira Patel",
         phone = "9848054321",
-        relation = "Mother",
+        relation = "Friend",
         status = FamilySafetyStatus.SAFE,
         latitude = 17.3924,
         longitude = 78.4712,
-        lastUpdatedText = "5m ago • Home"
+        lastUpdatedText = "Active 5m ago • +10 Coins"
     )
 )
 
@@ -139,8 +139,8 @@ class WalkSurakshaRepository(private val context: Context) {
             .toSet()
 
         val parsedDailySteps = parseDailyStepsMap(prefs[Keys.WEEKLY_DAILY_STEPS])
-        val todayStepsVal = prefs[Keys.TODAY_STEPS] ?: 4500
-        val defaultPrior6 = listOf(4200, 5600, 3900, 6400, 5100, 3300) // Sums to 28,500
+        val todayStepsVal = prefs[Keys.TODAY_STEPS] ?: 1686
+        val defaultPrior6 = listOf(1420, 1890, 1650, 2240, 1780, 1333) // Sums + 1686 = 11,999
         val last7Days = (6 downTo 0).map { daysAgo ->
             val isoDate = WalkSurakshaCatalog.istDateDaysAgo(daysAgo)
             val steps = if (daysAgo == 0) {
@@ -153,26 +153,26 @@ class WalkSurakshaRepository(private val context: Context) {
                 dayShortLabel = WalkSurakshaCatalog.dayShortLabelForIstDaysAgo(daysAgo),
                 steps = steps,
                 distanceKm = steps * 0.00075f,
-                caloriesKcal = (steps * 0.04f).toInt()
+                caloriesKcal = (steps * 0.0436f).toInt()
             )
         }
 
         StoredProgress(
             todaySteps = todayStepsVal,
             weeklyStepGoal = prefs[Keys.WEEKLY_STEP_GOAL] ?: 50000,
-            coins = prefs[Keys.COINS] ?: 145,
-            waterGlasses = prefs[Keys.WATER_GLASSES] ?: 5,
+            coins = prefs[Keys.COINS] ?: 250,
+            waterGlasses = prefs[Keys.WATER_GLASSES] ?: 2,
             waterRewardClaimed = prefs[Keys.WATER_REWARD_CLAIMED] ?: false,
             sleepHours = prefs[Keys.SLEEP_HOURS] ?: 7.0f,
             sleepTimeRange = prefs[Keys.SLEEP_TIME_RANGE] ?: "10 PM - 6 AM",
             sleepRewardClaimed = prefs[Keys.SLEEP_REWARD_CLAIMED] ?: false,
             emergencyContacts = parsedContacts,
             familyGroupCode = prefs[Keys.FAMILY_GROUP_CODE] ?: "FAM1234",
-            familyGroupName = prefs[Keys.FAMILY_GROUP_NAME] ?: "Suraksha Family",
+            familyGroupName = prefs[Keys.FAMILY_GROUP_NAME] ?: "StepWin Circle",
             familyMembers = parsedMembers,
             fallDetectionEnabled = prefs[Keys.FALL_DETECTION_ENABLED] ?: true,
             lastMovementTimestampMs = prefs[Keys.LAST_MOVEMENT_MS] ?: System.currentTimeMillis(),
-            userName = prefs[Keys.USER_NAME] ?: "Walk Hero",
+            userName = prefs[Keys.USER_NAME] ?: "Sai",
             userMobile = prefs[Keys.USER_MOBILE] ?: "",
             birthdayMmDd = prefs[Keys.BIRTHDAY_MM_DD] ?: "",
             birthdayClaimedYear = prefs[Keys.BIRTHDAY_CLAIMED_YEAR] ?: 0,
@@ -192,7 +192,7 @@ class WalkSurakshaRepository(private val context: Context) {
         if (delta <= 0) return 0
         var creditedCoins = 0
         context.walkSurakshaDataStore.edit { prefs ->
-            val currentSteps = prefs[Keys.TODAY_STEPS] ?: 4500
+            val currentSteps = prefs[Keys.TODAY_STEPS] ?: 1686
             val newSteps = currentSteps + delta
             val prevCoinBuckets = currentSteps / 100
             val newCoinBuckets = newSteps / 100
@@ -211,7 +211,7 @@ class WalkSurakshaRepository(private val context: Context) {
                 .joinToString(";") { "${it.key}=${it.value}" }
             prefs[Keys.LAST_MOVEMENT_MS] = System.currentTimeMillis()
             if (earnedCoins > 0) {
-                val currentCoins = prefs[Keys.COINS] ?: 145
+                val currentCoins = prefs[Keys.COINS] ?: 250
                 prefs[Keys.COINS] = currentCoins + earnedCoins
                 creditedCoins = earnedCoins
             }
@@ -250,7 +250,7 @@ class WalkSurakshaRepository(private val context: Context) {
     suspend fun updateWaterGlasses(delta: Int): Int {
         var awardedCoins = 0
         context.walkSurakshaDataStore.edit { prefs ->
-            val current = prefs[Keys.WATER_GLASSES] ?: 5
+            val current = prefs[Keys.WATER_GLASSES] ?: 2
             val next = (current + delta).coerceIn(0, 16)
             prefs[Keys.WATER_GLASSES] = next
             val alreadyClaimed = prefs[Keys.WATER_REWARD_CLAIMED] ?: false
@@ -258,7 +258,7 @@ class WalkSurakshaRepository(private val context: Context) {
                 prefs[Keys.WATER_REWARD_CLAIMED] = true
                 val multiplier = if (prefs[Keys.PREMIUM_ZERO_ADS] == true) 2 else 1
                 val reward = 5 * multiplier
-                val currentCoins = prefs[Keys.COINS] ?: 145
+                val currentCoins = prefs[Keys.COINS] ?: 250
                 prefs[Keys.COINS] = currentCoins + reward
                 awardedCoins = reward
             }
@@ -277,7 +277,7 @@ class WalkSurakshaRepository(private val context: Context) {
                 prefs[Keys.SLEEP_REWARD_CLAIMED] = true
                 val multiplier = if (prefs[Keys.PREMIUM_ZERO_ADS] == true) 2 else 1
                 val reward = 5 * multiplier
-                val currentCoins = prefs[Keys.COINS] ?: 145
+                val currentCoins = prefs[Keys.COINS] ?: 250
                 prefs[Keys.COINS] = currentCoins + reward
                 awardedCoins = reward
             }
@@ -291,7 +291,7 @@ class WalkSurakshaRepository(private val context: Context) {
         context.walkSurakshaDataStore.edit { prefs ->
             val multiplier = if (applyDoubleMultiplier && prefs[Keys.PREMIUM_ZERO_ADS] == true) 2 else 1
             finalCredit = amount * multiplier
-            val currentCoins = prefs[Keys.COINS] ?: 145
+            val currentCoins = prefs[Keys.COINS] ?: 250
             prefs[Keys.COINS] = currentCoins + finalCredit
         }
         return finalCredit
@@ -342,7 +342,7 @@ class WalkSurakshaRepository(private val context: Context) {
 
     suspend fun saveUserProfile(name: String, mobile: String, birthdayMmDd: String) {
         context.walkSurakshaDataStore.edit { prefs ->
-            prefs[Keys.USER_NAME] = name.trim().ifBlank { "Walk Hero" }.take(60)
+            prefs[Keys.USER_NAME] = name.trim().ifBlank { "Sai" }.take(60)
             prefs[Keys.USER_MOBILE] = mobile.filter { it.isDigit() }.take(10)
             prefs[Keys.BIRTHDAY_MM_DD] = birthdayMmDd.trim().take(10)
         }
@@ -366,7 +366,7 @@ class WalkSurakshaRepository(private val context: Context) {
             val claimedYear = prefs[Keys.BIRTHDAY_CLAIMED_YEAR] ?: 0
             if (claimedYear != year) {
                 prefs[Keys.BIRTHDAY_CLAIMED_YEAR] = year
-                val currentCoins = prefs[Keys.COINS] ?: 145
+                val currentCoins = prefs[Keys.COINS] ?: 250
                 prefs[Keys.COINS] = currentCoins + bonusCoins
                 granted = true
             }
@@ -381,7 +381,7 @@ class WalkSurakshaRepository(private val context: Context) {
             if (!alreadyDone) {
                 val multiplier = if (prefs[Keys.PREMIUM_ZERO_ADS] == true) 2 else 1
                 credited = bonusCoins * multiplier
-                val currentCoins = prefs[Keys.COINS] ?: 145
+                val currentCoins = prefs[Keys.COINS] ?: 250
                 prefs[Keys.COINS] = currentCoins + credited
                 prefs[Keys.QUIZ_COMPLETED] = true
             }
@@ -392,7 +392,7 @@ class WalkSurakshaRepository(private val context: Context) {
     suspend fun redeemVoucher(voucher: VoucherItem): Boolean {
         var success = false
         context.walkSurakshaDataStore.edit { prefs ->
-            val currentCoins = prefs[Keys.COINS] ?: 145
+            val currentCoins = prefs[Keys.COINS] ?: 250
             if (currentCoins >= voucher.costCoins) {
                 prefs[Keys.COINS] = currentCoins - voucher.costCoins
                 val existing = prefs[Keys.REDEEMED_VOUCHERS].orEmpty()
@@ -420,7 +420,7 @@ class WalkSurakshaRepository(private val context: Context) {
                 prefs[Keys.VOUCHER_SHARE_REWARDED] = existing.joinToString(",")
                 val multiplier = if (prefs[Keys.PREMIUM_ZERO_ADS] == true) 2 else 1
                 rewardedCoins = bonusCoins * multiplier
-                val currentCoins = prefs[Keys.COINS] ?: 145
+                val currentCoins = prefs[Keys.COINS] ?: 250
                 prefs[Keys.COINS] = currentCoins + rewardedCoins
             }
         }
@@ -439,7 +439,7 @@ class WalkSurakshaRepository(private val context: Context) {
                 prefs[Keys.READ_HEALTH_TIP_IDS] = existing.toList().takeLast(60).joinToString(",")
                 val multiplier = if (prefs[Keys.PREMIUM_ZERO_ADS] == true) 2 else 1
                 rewardedCoins = baseCoins * multiplier
-                val currentCoins = prefs[Keys.COINS] ?: 145
+                val currentCoins = prefs[Keys.COINS] ?: 250
                 prefs[Keys.COINS] = currentCoins + rewardedCoins
             }
         }
@@ -458,7 +458,7 @@ class WalkSurakshaRepository(private val context: Context) {
                 prefs[Keys.SHARED_HEALTH_TIP_IDS] = existing.toList().takeLast(60).joinToString(",")
                 val multiplier = if (prefs[Keys.PREMIUM_ZERO_ADS] == true) 2 else 1
                 rewardedCoins = baseCoins * multiplier
-                val currentCoins = prefs[Keys.COINS] ?: 145
+                val currentCoins = prefs[Keys.COINS] ?: 250
                 prefs[Keys.COINS] = currentCoins + rewardedCoins
             }
         }

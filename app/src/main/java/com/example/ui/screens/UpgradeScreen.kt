@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -99,6 +100,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.credentials.CredentialManager
 import com.example.R
+import com.example.data.AppDestination
 import com.example.data.FirebaseManager
 import com.example.data.LocalizedStrings
 import com.example.data.NetBankingBank
@@ -106,6 +108,7 @@ import com.example.data.PaymentMethodOption
 import com.example.data.PaymentUiState
 import com.example.data.RazorpayKeyMode
 import com.example.data.RazorpayPaymentHelper
+import com.example.ui.components.HomeBottomNavigationBar
 import com.example.ui.theme.PureWhite
 import com.example.ui.theme.SurakshaGreen
 import com.example.ui.theme.SurakshaGreenBorder
@@ -137,7 +140,9 @@ fun UpgradeScreen(
     onAuthUpdated: () -> Unit,
     onExplorePlans: () -> Unit,
     onOpenDrawer: () -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onNavigate: (AppDestination) -> Unit = {},
+    onSosClick: () -> Unit = {}
 ) {
     BackHandler(onBack = onBack)
     val context = LocalContext.current
@@ -245,6 +250,7 @@ fun UpgradeScreen(
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = {
             SnackbarHost(hostState = snackbarHostState, modifier = Modifier.navigationBarsPadding())
         },
@@ -253,7 +259,7 @@ fun UpgradeScreen(
                 title = {
                     Column {
                         Text(
-                            text = "Premium Member - Rs 99/month",
+                            text = "StepWin Pro - Rs 99/month",
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                             color = PureWhite
                         )
@@ -280,6 +286,18 @@ fun UpgradeScreen(
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = SurakshaGreen)
             )
+        },
+        bottomBar = {
+            HomeBottomNavigationBar(
+                activeDestination = AppDestination.Upgrade,
+                onHomeClick = { onNavigate(AppDestination.WalkAndRun) },
+                onReportsClick = { onNavigate(AppDestination.Challenges) },
+                onFriendsClick = { onNavigate(AppDestination.FamilyGroup) },
+                onStoreClick = { onNavigate(AppDestination.Reward) },
+                onProClick = { onNavigate(AppDestination.Upgrade) },
+                onWalkClick = { onNavigate(AppDestination.LiveGpsTracker) },
+                onSosClick = onSosClick
+            )
         }
     ) { innerPadding ->
         Column(
@@ -287,7 +305,6 @@ fun UpgradeScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
                 .verticalScroll(rememberScrollState())
-                .navigationBarsPadding()
                 .padding(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {

@@ -76,11 +76,8 @@ object RazorpayPaymentHelper {
     }
 
     fun preload(context: Context) {
-        try {
-            Checkout.preload(context.applicationContext)
-        } catch (e: Exception) {
-            Log.w(TAG, "Razorpay preload skipped: ${e.message}")
-        }
+        // Intentionally avoid eager Checkout.preload() which spawns an offscreen Chromium WebView
+        // on app launch. Razorpay Checkout initializes on-demand when launchRazorpayCheckout runs.
     }
 
     fun launchRazorpayCheckout(

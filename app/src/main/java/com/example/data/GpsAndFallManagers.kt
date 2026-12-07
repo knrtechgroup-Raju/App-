@@ -91,23 +91,26 @@ class FallDetectorManager(
 }
 
 /**
- * Tracks real-time foreground GPS coordinates using FusedLocationProviderClient, recording the
- * green polyline route, cumulative distance (KM), speed (KM/hr), calories, and estimated steps.
+ * Tracks real-time foreground GPS coordinates using FusedLocationProviderClient + LocationManager backup,
+ * recording the route polyline, cumulative distance (KM), speed (KM/hr), calories, and steps.
  */
 class LiveGpsTrackerManager(context: Context) {
 
     private val appContext = context.applicationContext
     private val fusedClient = LocationServices.getFusedLocationProviderClient(appContext)
+    private val systemLocationManager = appContext.getSystemService(Context.LOCATION_SERVICE) as? android.location.LocationManager
 
     private val _session = MutableStateFlow(LiveGpsSessionState())
     val session: StateFlow<LiveGpsSessionState> = _session.asStateFlow()
 
     private var lastLocation: Location? = null
     private var locationCallback: LocationCallback? = null
+    private var systemLocationListener: android.location.LocationListener? = null
 
     @SuppressLint("MissingPermission")
     fun startTracking(mode: GpsWalkMode) {
         stopUpdatesOnly()
+        val hasPerm = SafetyLocationHelper.hasLocationPermission(appContext)
         val initialCoords = SafetyLocationHelper.resolveCurrentCoordinates(appContext)
         val initialPoint = GpsPoint(initialCoords.first, initialCoords.second)
 
@@ -122,20 +125,30 @@ class LiveGpsTrackerManager(context: Context) {
             speedKmHr = 0f,
             caloriesKcal = 0,
             stepsCount = 0,
-            hasGpsFix = SafetyLocationHelper.hasLocationPermission(appContext),
-            gpsStatusText = if (SafetyLocationHelper.hasLocationPermission(appContext)) {
-                "GPS Live • Blue Dot Tracking Active"
+            hasGpsFix = hasPerm,
+            gpsStatusText = if (hasPerm) {
+                "GPS Live • Acquiring Satellite Fix..."
             } else {
                 "Location permission needed for live GPS"
             },
             summary = null
         )
 
-        if (!SafetyLocationHelper.hasLocationPermission(appContext)) return
+        if (!hasPerm) return
+
+        // Snap immediately to freshest available GPS fix
+        runCatching {
+            fusedClient.getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, null)
+                .addOnSuccessListener { loc ->
+                    if (loc != null) {
+                        handleNewLocation(loc)
+                    }
+                }
+        }
 
         val request = LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, 2000L)
             .setMinUpdateIntervalMillis(1000L)
-            .setMinUpdateDistanceMeters(2.0f)
+            .setMinUpdateDistanceMeters(1.5f)
             .build()
 
         val callback = object : LocationCallback() {
@@ -148,6 +161,23 @@ class LiveGpsTrackerManager(context: Context) {
         locationCallback = callback
         runCatching {
             fusedClient.requestLocationUpdates(request, callback, Looper.getMainLooper())
+        }
+
+        // Backup LocationManager listener for devices/emulators without FusedLocation updates
+        val sysListener = android.location.LocationListener { loc ->
+            handleNewLocation(loc)
+        }
+        systemLocationListener = sysListener
+        runCatching {
+            if (systemLocationManager?.isProviderEnabled(android.location.LocationManager.GPS_PROVIDER) == true) {
+                systemLocationManager.requestLocationUpdates(
+                    android.location.LocationManager.GPS_PROVIDER,
+                    2000L,
+                    1.5f,
+                    sysListener,
+                    Looper.getMainLooper()
+                )
+            }
         }
     }
 
@@ -177,8 +207,8 @@ class LiveGpsTrackerManager(context: Context) {
         if (!snapshot.isTracking || snapshot.isPaused) return
         val prev = lastLocation
         val deltaMeters = if (prev != null) prev.distanceTo(loc) else 0f
-        // Ignore noisy tiny drift < 1.5m or unrealistic GPS jumps > 120m per tick
-        val acceptedDelta = if (prev == null || deltaMeters in 1.5f..120f) deltaMeters else 0f
+        // Ignore noisy tiny drift < 1.5m or unrealistic GPS jumps > 150m per tick
+        val acceptedDelta = if (prev == null || deltaMeters in 1.5f..150f) deltaMeters else 0f
         if (prev == null || acceptedDelta > 0f) {
             lastLocation = loc
         }
@@ -186,24 +216,53 @@ class LiveGpsTrackerManager(context: Context) {
         _session.update { current ->
             if (!current.isTracking || current.isPaused) return@update current
             val newDistKm = current.distanceKm + (acceptedDelta / 1000f)
-            val newPoints = current.routePoints + GpsPoint(loc.latitude, loc.longitude, loc.time)
+            val newPoints = if (prev == null) {
+                listOf(GpsPoint(loc.latitude, loc.longitude, loc.time))
+            } else if (acceptedDelta > 0f) {
+                current.routePoints + GpsPoint(loc.latitude, loc.longitude, loc.time)
+            } else {
+                current.routePoints
+            }
             val computedSpeed = if (loc.hasSpeed() && loc.speed > 0f) {
                 loc.speed * 3.6f
-            } else if (current.elapsedSeconds > 0) {
+            } else if (current.elapsedSeconds > 0 && newDistKm > 0f) {
                 newDistKm / (current.elapsedSeconds / 3600f)
             } else {
                 0f
             }
             val caloriesPerKm = if (current.mode == GpsWalkMode.RUN) 85f else 62f
             val stepsPerKm = if (current.mode == GpsWalkMode.RUN) 1250f else 1380f
+            val gpsSteps = (newDistKm * stepsPerKm).roundToInt()
+            val resolvedSteps = maxOf(current.stepsCount, gpsSteps)
             current.copy(
                 routePoints = newPoints,
                 distanceKm = newDistKm,
                 speedKmHr = computedSpeed.coerceIn(0f, 35f),
-                caloriesKcal = (newDistKm * caloriesPerKm).roundToInt(),
-                stepsCount = (newDistKm * stepsPerKm).roundToInt(),
+                caloriesKcal = maxOf((newDistKm * caloriesPerKm).roundToInt(), (resolvedSteps * 0.045f).roundToInt()),
+                stepsCount = resolvedSteps,
                 hasGpsFix = true,
                 gpsStatusText = "GPS Locked (±${loc.accuracy.roundToInt()}m)"
+            )
+        }
+    }
+
+    /**
+     * When hardware pedometer detects real footsteps during an active walk/run session,
+     * keep session steps/distance/calories accurate even indoors.
+     */
+    fun onPedometerStepsDuringSession(deltaSteps: Int) {
+        if (deltaSteps <= 0) return
+        _session.update { current ->
+            if (!current.isTracking || current.isPaused) return@update current
+            val newSteps = current.stepsCount + deltaSteps
+            val stepLengthKm = if (current.mode == GpsWalkMode.RUN) 0.00080f else 0.00072f
+            val estDistKm = newSteps * stepLengthKm
+            val resolvedDist = maxOf(current.distanceKm, estDistKm)
+            val calsPerKm = if (current.mode == GpsWalkMode.RUN) 85f else 62f
+            current.copy(
+                stepsCount = newSteps,
+                distanceKm = resolvedDist,
+                caloriesKcal = maxOf(current.caloriesKcal, (resolvedDist * calsPerKm).roundToInt())
             )
         }
     }
@@ -215,7 +274,7 @@ class LiveGpsTrackerManager(context: Context) {
             val derivedSpeed = if (nextSec > 0 && current.distanceKm > 0f) {
                 (current.distanceKm / (nextSec / 3600f)).coerceIn(0f, 35f)
             } else {
-                current.speedKmHr
+                0f
             }
             current.copy(elapsedSeconds = nextSec, speedKmHr = derivedSpeed)
         }
@@ -306,5 +365,9 @@ class LiveGpsTrackerManager(context: Context) {
             runCatching { fusedClient.removeLocationUpdates(cb) }
         }
         locationCallback = null
+        systemLocationListener?.let { listener ->
+            runCatching { systemLocationManager?.removeUpdates(listener) }
+        }
+        systemLocationListener = null
     }
 }

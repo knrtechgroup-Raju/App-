@@ -1,9 +1,9 @@
 <resources>
-    <string name="app_name">Walk &amp; Suraksha - RevInsure</string>
+    <string name="app_name">StepWin</string>
 
     <!-- Header -->
-    <string name="greeting_namaste">Namaste</string>
-    <string name="brand_title">Walk &amp; Suraksha</string>
+    <string name="greeting_namaste">Good Morning</string>
+    <string name="brand_title">StepWin</string>
     <string name="brand_partner">RevInsure</string>
     <string name="header_tagline">Daily walk cheyandi • Suraksha &amp; rewards pondandi</string>
     <string name="streak_badge">%1$d Day Streak</string>

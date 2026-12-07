@@ -4,17 +4,20 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -78,11 +81,18 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.data.AppDestination
 import com.example.data.FamilySafetyStatus
 import com.example.data.LocalizedStrings
 import com.example.data.SafetyLocationHelper
 import com.example.data.WalkSurakshaUiState
+import com.example.ui.components.HomeBottomNavigationBar
+import com.example.ui.theme.InkPrimary
+import com.example.ui.theme.InkSecondary
 import com.example.ui.theme.PureWhite
+import com.example.ui.theme.RefBlue
+import com.example.ui.theme.RefCanvasBg
+import com.example.ui.theme.SurfaceMuted
 import com.example.ui.theme.SurakshaGreen
 import com.example.ui.theme.SurakshaGreenBorder
 import com.example.ui.theme.SurakshaGreenDark
@@ -108,7 +118,9 @@ fun FamilyGroupScreen(
     onPreviewBirthday: () -> Unit,
     onDismissBanner: () -> Unit,
     onOpenDrawer: () -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onNavigate: (AppDestination) -> Unit = {},
+    onSosClick: () -> Unit = {}
 ) {
     BackHandler(onBack = onBack)
 
@@ -122,6 +134,7 @@ fun FamilyGroupScreen(
     var memberNameInput by remember { mutableStateOf("") }
     var memberPhoneInput by remember { mutableStateOf("") }
     var memberRelationInput by remember { mutableStateOf("Family") }
+    var selectedFamilyTab by remember { mutableStateOf("Live Location") }
 
     LaunchedEffect(uiState.statusBannerMessage) {
         val msg = uiState.statusBannerMessage
@@ -132,36 +145,101 @@ fun FamilyGroupScreen(
     }
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = RefCanvasBg,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = { SnackbarHost(snackbarHostState, modifier = Modifier.navigationBarsPadding()) },
         topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text(strings.familyGroupTitle, style = MaterialTheme.typography.titleLarge, color = PureWhite)
-                        Text(strings.familyGroupSubtitle, style = MaterialTheme.typography.labelSmall, color = PureWhite.copy(alpha = 0.9f))
-                    }
-                },
-                navigationIcon = {
-                    Row {
-                        IconButton(onClick = onOpenDrawer) {
-                            Icon(Icons.Rounded.Menu, contentDescription = "Open menu", tint = PureWhite)
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(PureWhite)
+                    .statusBarsPadding()
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Surface(
+                        onClick = onOpenDrawer,
+                        shape = CircleShape,
+                        color = SurfaceMuted,
+                        modifier = Modifier.size(40.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(Icons.Rounded.Menu, contentDescription = "Open menu", tint = InkPrimary, modifier = Modifier.size(20.dp))
                         }
-                        IconButton(onClick = onBack) {
-                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.cd_back), tint = PureWhite)
+                    }
+
+                    Text(
+                        text = "Family",
+                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                        color = InkPrimary
+                    )
+
+                    Surface(
+                        onClick = onBack,
+                        shape = CircleShape,
+                        color = SurfaceMuted,
+                        modifier = Modifier.size(40.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.cd_back), tint = InkPrimary, modifier = Modifier.size(20.dp))
                         }
                     }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = SurakshaGreen)
+                }
+
+                // Live Location | Safe Journey Tabs matching reference
+                Row(modifier = Modifier.fillMaxWidth()) {
+                    listOf("Live Location", "Safe Journey").forEach { tab ->
+                        val isSelected = selectedFamilyTab == tab
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clickable { selectedFamilyTab = tab }
+                                .padding(top = 4.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text(
+                                text = tab,
+                                style = MaterialTheme.typography.titleSmall.copy(
+                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                                ),
+                                color = if (isSelected) RefBlue else InkSecondary
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(2.5.dp)
+                                    .background(if (isSelected) RefBlue else Color(0xFFEDF0F5))
+                            )
+                        }
+                    }
+                }
+            }
+        },
+        bottomBar = {
+            HomeBottomNavigationBar(
+                activeDestination = AppDestination.FamilyGroup,
+                onHomeClick = { onNavigate(AppDestination.WalkAndRun) },
+                onReportsClick = { onNavigate(AppDestination.Challenges) },
+                onFriendsClick = { onNavigate(AppDestination.FamilyGroup) },
+                onStoreClick = { onNavigate(AppDestination.Reward) },
+                onProClick = { onNavigate(AppDestination.Upgrade) },
+                onWalkClick = { onNavigate(AppDestination.LiveGpsTracker) },
+                onSosClick = onSosClick
             )
         }
     ) { innerPadding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .background(RefCanvasBg)
                 .padding(innerPadding)
                 .verticalScroll(rememberScrollState())
-                .navigationBarsPadding()
                 .padding(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {

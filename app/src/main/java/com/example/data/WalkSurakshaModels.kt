@@ -27,6 +27,8 @@ sealed interface AppDestination {
     data object Reward : AppDestination
     data object Upgrade : AppDestination
     data object ReferEarn : AppDestination
+    data object Leaderboard : AppDestination
+    data object Account : AppDestination
     data object EmergencyContacts : AppDestination
     data object BmiCalculator : AppDestination
     data object BpSugarTracker : AppDestination
@@ -289,14 +291,14 @@ data class CrmDashboardState(
 
 @Immutable
 data class WalkSurakshaUiState(
-    val todaySteps: Int = 4500,
-    val stepGoal: Int = 10000,
-    val priorWeekSteps: Int = 28500,
+    val todaySteps: Int = 1686,
+    val stepGoal: Int = 3000,
+    val priorWeekSteps: Int = 10313,
     val weeklyStepGoal: Int = 50000,
-    val coins: Int = 145,
+    val coins: Int = 250,
     val healthScore: Int = 78,
     val streakDays: Int = 5,
-    val waterGlasses: Int = 5,
+    val waterGlasses: Int = 2,
     val waterGoal: Int = 8,
     val waterRewardClaimed: Boolean = false,
     val sleepHours: Float = 7.0f,
@@ -310,13 +312,13 @@ data class WalkSurakshaUiState(
     ),
     val sosAlertState: SosAlertState = SosAlertState(),
     val familyGroupCode: String = "FAM1234",
-    val familyGroupName: String = "Suraksha Family",
+    val familyGroupName: String = "StepWin Circle",
     val familyMembers: List<FamilyMemberUi> = emptyList(),
     val fallDetectionEnabled: Boolean = true,
     val fallAlertState: FallAlertState = FallAlertState(),
     val missingCheckState: MissingCheckState = MissingCheckState(),
     val fullScreenEmergencyAlert: FullScreenEmergencyAlertState = FullScreenEmergencyAlertState(),
-    val userName: String = "Walk Hero",
+    val userName: String = "Sai",
     val userMobile: String = "",
     val birthdayMmDd: String = "",
     val birthdayClaimedYear: Int = 0,

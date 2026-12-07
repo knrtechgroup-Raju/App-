@@ -34,11 +34,11 @@ import com.example.data.AppDestination
 import com.example.data.AppStringsProvider
 import com.example.data.FirebaseManager
 import com.example.data.GpsWalkMode
-import com.example.data.RazorpayPaymentHelper
 import com.example.data.SafetyLocationHelper
 import com.example.data.configureAppCheck
 import com.example.ui.WalkSurakshaViewModel
 import com.example.ui.components.WalkSurakshaDrawerSheet
+import com.example.ui.screens.AccountScreen
 import com.example.ui.screens.AdminCrmScreen
 import com.example.ui.screens.AutomationAndWatchScreen
 import com.example.ui.screens.BirthdayCelebrationFullScreen
@@ -54,6 +54,7 @@ import com.example.ui.screens.FullScreenRedEmergencyAlert
 import com.example.ui.screens.HealthTipsScreen
 import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.InsurancePlansScreen
+import com.example.ui.screens.LeaderboardScreen
 import com.example.ui.screens.LiveGpsTrackerScreen
 import com.example.ui.screens.MissingCheckDialog
 import com.example.ui.screens.PlayStoreBuildScreen
@@ -79,7 +80,6 @@ class MainActivity : ComponentActivity(), PaymentResultWithDataListener {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         configureAppCheck(this, intent)
-        RazorpayPaymentHelper.preload(applicationContext)
         enableEdgeToEdge()
         setContent {
             WalkSurakshaTheme(darkTheme = false) {
@@ -192,6 +192,12 @@ fun WalkSurakshaApp(
         }
     }
 
+    val triggerFooterSos: () -> Unit = {
+        runWithLocationPermission {
+            viewModel.triggerSosAlert("Footer SOS Button")
+        }
+    }
+
     // Global Safety & Celebration Overlays
     SosAlertDialog(
         sosAlertState = uiState.sosAlertState,
@@ -266,6 +272,7 @@ fun WalkSurakshaApp(
                         onAddSteps = { delta -> viewModel.addWalkSteps(delta) },
                         onRequestPedometerSync = requestPedometerSync,
                         onUpdateWeeklyGoal = { goal -> viewModel.updateWeeklyStepGoal(goal) },
+                        onUpdateWater = { delta -> viewModel.updateWaterGlasses(delta) },
                         onSosClick = {
                             runWithLocationPermission {
                                 viewModel.triggerSosAlert("Red SOS Button")
@@ -330,7 +337,9 @@ fun WalkSurakshaApp(
                         onPreviewBirthday = { viewModel.openBirthdayCelebrationPreview() },
                         onDismissBanner = { viewModel.clearStatusMessage() },
                         onOpenDrawer = openDrawer,
-                        onBack = { viewModel.navigateHome() }
+                        onBack = { viewModel.navigateHome() },
+                        onNavigate = { dest -> viewModel.navigateTo(dest) },
+                        onSosClick = triggerFooterSos
                     )
                 }
 
@@ -398,7 +407,9 @@ fun WalkSurakshaApp(
                         onUpdateWeeklyGoal = { goal -> viewModel.updateWeeklyStepGoal(goal) },
                         onAddSteps = { delta -> viewModel.addWalkSteps(delta) },
                         onOpenDrawer = openDrawer,
-                        onBack = { viewModel.navigateHome() }
+                        onBack = { viewModel.navigateHome() },
+                        onNavigate = { dest -> viewModel.navigateTo(dest) },
+                        onSosClick = triggerFooterSos
                     )
                 }
 
@@ -426,7 +437,9 @@ fun WalkSurakshaApp(
                         onNavigateRefer = { viewModel.navigateTo(AppDestination.ReferEarn) },
                         onDismissBanner = { viewModel.clearStatusMessage() },
                         onOpenDrawer = openDrawer,
-                        onBack = { viewModel.navigateHome() }
+                        onBack = { viewModel.navigateHome() },
+                        onNavigate = { dest -> viewModel.navigateTo(dest) },
+                        onSosClick = triggerFooterSos
                     )
                 }
 
@@ -451,13 +464,45 @@ fun WalkSurakshaApp(
                         onAuthUpdated = { viewModel.refreshAuthState() },
                         onExplorePlans = { viewModel.navigateTo(AppDestination.InsurancePlans) },
                         onOpenDrawer = openDrawer,
-                        onBack = { viewModel.navigateHome() }
+                        onBack = { viewModel.navigateHome() },
+                        onNavigate = { dest -> viewModel.navigateTo(dest) },
+                        onSosClick = triggerFooterSos
                     )
                 }
 
                 AppDestination.ReferEarn -> {
                     ReferEarnScreen(
+                        coins = uiState.coins,
+                        userName = uiState.userName,
+                        familyMembers = uiState.familyMembers,
+                        onOpenLeaderboard = { viewModel.navigateTo(AppDestination.Leaderboard) },
                         onOpenDrawer = openDrawer,
+                        onBack = { viewModel.navigateHome() },
+                        onNavigate = { dest -> viewModel.navigateTo(dest) },
+                        onSosClick = triggerFooterSos
+                    )
+                }
+
+                AppDestination.Leaderboard -> {
+                    LeaderboardScreen(
+                        currentUserName = uiState.userName,
+                        currentUserWeeklySteps = uiState.weeklyTotalSteps,
+                        coins = uiState.coins,
+                        onOpenDrawer = openDrawer,
+                        onBack = { viewModel.navigateHome() },
+                        onNavigate = { dest -> viewModel.navigateTo(dest) },
+                        onSosClick = triggerFooterSos
+                    )
+                }
+
+                AppDestination.Account -> {
+                    AccountScreen(
+                        uiState = uiState,
+                        onSaveUserProfile = { name, phone, bday ->
+                            viewModel.saveUserProfile(name, phone, bday)
+                        },
+                        onDismissBanner = { viewModel.clearStatusMessage() },
+                        onNavigate = { dest -> viewModel.navigateTo(dest) },
                         onBack = { viewModel.navigateHome() }
                     )
                 }
