@@ -413,17 +413,17 @@ data class WalkSurakshaUiState(
 object WalkSurakshaCatalog {
     val dayOneQuizQuestion = QuizQuestion(
         id = 1,
-        titleBadge = "Daily Quiz - Day 1 - Prize 5 Coins",
-        questionEnglish = "Parama Raksha Life minimum entha?",
-        questionTelugu = "పరమ రక్ష లైఫ్ (Parama Raksha Life) కనీస నెలవారీ ప్రీమియం ఎంత?",
+        titleBadge = "Daily Health Quiz • Prize 5 Coins",
+        questionEnglish = "How many glasses of water are recommended daily for good health?",
+        questionTelugu = "Roju manchi arogyam kosam enni glassula neellu tagali?",
         options = listOf(
-            "A) Rs 500",
-            "B) Rs 2000",
-            "C) Rs 5000",
-            "D) Rs 10000"
+            "A) 2 Glasses",
+            "B) 4 Glasses",
+            "C) 8 Glasses (2 Liters)",
+            "D) 15 Glasses"
         ),
-        correctIndex = 1,
-        explanationBilingual = "Congrats! Parama Raksha Life minimum Rs 2000/month — Rs 1 Crore Cover + Critical Illness + Accidental!",
+        correctIndex = 2,
+        explanationBilingual = "Super! Roju minimum 8 glasses neellu tagadam valla body hydrated ga untundi & immunity peruguthundi!",
         rewardCoins = 5
     )
 

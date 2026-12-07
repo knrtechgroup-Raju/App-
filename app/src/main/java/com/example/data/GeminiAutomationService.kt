@@ -31,13 +31,13 @@ class GeminiAutomationService {
                 values = listOf("Walk", "Water", "Sleep", "Food", "Breathing", "Heart", "BP", "Sugar", "Stress"),
                 description = "Topic category of the health tip"
             ),
-            "quizQuestion" to Schema.string("1 daily quiz question in Telugu Mix English about TATA AIA Insurance Plans"),
+            "quizQuestion" to Schema.string("1 daily health/fitness quiz question in Telugu Mix English about walking, hydration, sleep, or nutrition"),
             "quizOptions" to Schema.array(
                 items = Schema.string(),
                 description = "Exactly 4 answer choices prefixed A), B), C), D)"
             ),
             "correctIndex" to Schema.integer("Zero-based index (0 to 3) of the correct option"),
-            "explanation" to Schema.string("Encouraging Telugu Mix English explanation mentioning Gift Voucher rewards")
+            "explanation" to Schema.string("Encouraging Telugu Mix English explanation about health and fitness rewards")
         )
     )
 
@@ -67,13 +67,8 @@ class GeminiAutomationService {
             Previous Tips (DO NOT REPEAT ANY OF THESE):
             $previousBlock
 
-            Also generate 1 multiple-choice quiz question with 4 options (A, B, C, D) about one of these 5 TATA AIA Insurance plans:
-            - Parama Raksha Life (Min Rs 2000/month, Cover Rs 1 Crore, Life + Critical Illness + Accidental)
-            - Sampoorna Raksha Promise (Rs 650/month, Cover Rs 50 Lakhs, Pure Protection)
-            - Shubh Flexi Income Plus (Rs 2000/month, Income Rs 2000/month from 11th Year)
-            - Supreme Guarantee Income Plan (Rs 3000/month, Income Rs 3500/month Life Long)
-            - Smart Income Plan (Rs 1500/month, Yearly Income + Maturity)
-            Emphasize that Walk Coins give FREE Gift Vouchers only (never premium discounts).
+            Also generate 1 multiple-choice health quiz question with 4 options (A, B, C, D) strictly about health, walking, fitness, hydration, sleep, heart rate, or nutrition.
+            Emphasize that Walking & Healthy Habits give FREE Gift Voucher rewards!
         """.trimIndent()
 
         return try {
