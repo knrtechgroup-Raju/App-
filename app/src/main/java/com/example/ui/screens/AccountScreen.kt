@@ -109,7 +109,7 @@ fun AccountScreen(
     val subtitleContact = if (uiState.userMobile.isNotBlank()) {
         uiState.userMobile
     } else {
-        "${displayName.lowercase(Locale.US).replace(" ", "")}@stepwin.in"
+        "${displayName.lowercase(Locale.US).replace(" ", "")}@walksuraksha.in"
     }
     val coinDisplay = remember(uiState.coins) {
         String.format(Locale.US, "%.2f", uiState.coins + 30.07f)
@@ -784,7 +784,7 @@ private fun OrdersSummaryDialog(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (redeemedCodes.isEmpty()) {
                     Text(
-                        text = "No gift vouchers redeemed yet. Visit Store to redeem your StepWin coins!",
+                        text = "No gift vouchers redeemed yet. Visit Store to redeem your WalkSuraksha coins!",
                         style = MaterialTheme.typography.bodyMedium,
                         color = InkSecondary
                     )
@@ -908,12 +908,12 @@ private fun AccountHelpDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = "• How are coins calculated?\nWalk steps, drink 8 glasses of water, complete daily challenges, and refer friends using code Nira7195 to earn StepWin coins.",
+                    text = "• How are coins calculated?\nWalk steps, drink 8 glasses of water, complete daily challenges, and refer friends using code Nira7195 to earn WalkSuraksha coins.",
                     style = MaterialTheme.typography.bodySmall,
                     color = InkPrimary
                 )
                 Text(
-                    text = "• Support Email:\nsupport@stepwin.in",
+                    text = "• Support Email:\nsupport@walksuraksha.in",
                     style = MaterialTheme.typography.bodySmall,
                     color = InkSecondary
                 )

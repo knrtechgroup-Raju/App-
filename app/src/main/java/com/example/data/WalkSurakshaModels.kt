@@ -312,7 +312,7 @@ data class WalkSurakshaUiState(
     ),
     val sosAlertState: SosAlertState = SosAlertState(),
     val familyGroupCode: String = "FAM1234",
-    val familyGroupName: String = "StepWin Circle",
+    val familyGroupName: String = "WalkSuraksha Circle",
     val familyMembers: List<FamilyMemberUi> = emptyList(),
     val fallDetectionEnabled: Boolean = true,
     val fallAlertState: FallAlertState = FallAlertState(),

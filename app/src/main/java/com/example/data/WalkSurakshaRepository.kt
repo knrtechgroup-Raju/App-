@@ -32,7 +32,7 @@ data class StoredProgress(
         EmergencyContact(3, "", "")
     ),
     val familyGroupCode: String = "FAM1234",
-    val familyGroupName: String = "StepWin Circle",
+    val familyGroupName: String = "WalkSuraksha Circle",
     val familyMembers: List<FamilyMemberUi> = defaultFamilyMembers(),
     val fallDetectionEnabled: Boolean = true,
     val lastMovementTimestampMs: Long = System.currentTimeMillis(),
@@ -168,7 +168,7 @@ class WalkSurakshaRepository(private val context: Context) {
             sleepRewardClaimed = prefs[Keys.SLEEP_REWARD_CLAIMED] ?: false,
             emergencyContacts = parsedContacts,
             familyGroupCode = prefs[Keys.FAMILY_GROUP_CODE] ?: "FAM1234",
-            familyGroupName = prefs[Keys.FAMILY_GROUP_NAME] ?: "StepWin Circle",
+            familyGroupName = prefs[Keys.FAMILY_GROUP_NAME] ?: "WalkSuraksha Circle",
             familyMembers = parsedMembers,
             fallDetectionEnabled = prefs[Keys.FALL_DETECTION_ENABLED] ?: true,
             lastMovementTimestampMs = prefs[Keys.LAST_MOVEMENT_MS] ?: System.currentTimeMillis(),

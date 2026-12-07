@@ -163,7 +163,7 @@ fun WalkSurakshaDrawerSheet(
                         }
                         Column {
                             Text(
-                                text = "StepWin",
+                                text = "WalkSuraksha",
                                 style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                                 color = InkPrimary
                             )

@@ -259,7 +259,7 @@ fun UpgradeScreen(
                 title = {
                     Column {
                         Text(
-                            text = "StepWin Pro - Rs 99/month",
+                            text = "WalkSuraksha Pro - Rs 99/month",
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                             color = PureWhite
                         )

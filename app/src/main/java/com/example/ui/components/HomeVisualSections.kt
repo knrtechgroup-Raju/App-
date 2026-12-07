@@ -112,10 +112,10 @@ fun HomeTopHeaderBar(
     val brandTitle = remember {
         buildAnnotatedString {
             withStyle(SpanStyle(color = RefBlue, fontWeight = FontWeight.ExtraBold)) {
-                append("Step")
+                append("Walk")
             }
             withStyle(SpanStyle(color = RefGreen, fontWeight = FontWeight.ExtraBold)) {
-                append("Win")
+                append("Suraksha")
             }
         }
     }
@@ -127,7 +127,7 @@ fun HomeTopHeaderBar(
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        // Row 1: Menu | StepWin Brand | Notification Bell + Settings
+        // Row 1: Menu | WalkSuraksha Brand | Notification Bell + Settings
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,

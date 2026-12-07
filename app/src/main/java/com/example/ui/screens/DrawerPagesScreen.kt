@@ -1395,7 +1395,7 @@ fun RewardScreen(
             onShareWhatsApp = {
                 SafetyLocationHelper.launchWhatsAppOrShare(
                     context = context,
-                    message = "🎉 ${strings.redeemCelebrationText} Naaku ${celebratedVoucher.brand} (Rs ${celebratedVoucher.valueRs}) FREE voucher vachindhi StepWin lo! Code: ${celebratedVoucher.code}",
+                    message = "🎉 ${strings.redeemCelebrationText} Naaku ${celebratedVoucher.brand} (Rs ${celebratedVoucher.valueRs}) FREE voucher vachindhi WalkSuraksha lo! Code: ${celebratedVoucher.code}",
                     chooserTitle = "Share Voucher on WhatsApp"
                 )
                 onClaimVoucherShareBonus(celebratedVoucher.id)
@@ -2066,7 +2066,7 @@ fun ReferEarnScreen(
             type = "text/plain"
             putExtra(
                 Intent.EXTRA_TEXT,
-                "Hey! Join StepWin using my referral code $referralCode and earn 10 Coins + rewards for walking daily!"
+                "Hey! Join WalkSuraksha using my referral code $referralCode and earn 10 Coins + rewards for walking daily!"
             )
         }
         context.startActivity(Intent.createChooser(shareIntent, "Share Invite Link"))

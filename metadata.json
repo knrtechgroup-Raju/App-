@@ -1,6 +1,6 @@
 {
-  "name": "StepWin",
-  "description": "StepWin - Modern Fitness Step Counter & Rewards App! Track daily steps, water intake, weekly reports, leaderboard, coins wallet, live GPS walking routes, and family safety.",
+  "name": "WalkSuraksha",
+  "description": "WalkSuraksha - Modern Fitness Step Counter & Family Safety App! Track daily steps, water intake, weekly reports, leaderboard, coins wallet, live GPS walking routes, and family SOS safety.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }
