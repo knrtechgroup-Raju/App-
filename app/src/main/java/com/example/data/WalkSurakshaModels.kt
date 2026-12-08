@@ -36,6 +36,7 @@ sealed interface AppDestination {
     data object AdminCrm : AppDestination
     data object AutomationAndWatch : AppDestination
     data object PlayStoreBuild : AppDestination
+    data object VoiceControl : AppDestination
 }
 
 @Immutable

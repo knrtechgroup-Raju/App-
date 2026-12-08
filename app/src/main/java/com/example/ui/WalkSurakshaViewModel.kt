@@ -31,6 +31,7 @@ import com.example.data.PaymentUiState
 import com.example.data.QuizQuestion
 import com.example.data.RazorpayKeyMode
 import com.example.data.SafetyLocationHelper
+import com.example.data.SafetyVoiceHelper
 import com.example.data.ShakeDetectorManager
 import com.example.data.SmartWatchSnapshot
 import com.example.data.SosAlertState
@@ -73,6 +74,7 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
     private val geminiService = GeminiAutomationService()
     private val healthConnectManager = HealthConnectManager(appContext)
     private val emergencySirenPlayer = EmergencySirenPlayer(appContext)
+    private val safetyVoiceHelper = SafetyVoiceHelper(appContext)
     private val gpsTrackerManager = LiveGpsTrackerManager(appContext)
 
     val healthConnectPermissions: Set<String>
@@ -606,6 +608,8 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
                 )
             )
         }
+
+        safetyVoiceHelper.speak("Emergency! Alert! $headline. Family ki live location pampabadindi.")
 
         if (uiState.value.isSignedIn) {
             viewModelScope.launch {

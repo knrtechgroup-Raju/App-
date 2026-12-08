@@ -32,6 +32,7 @@ import androidx.compose.material.icons.rounded.FamilyRestroom
 import androidx.compose.material.icons.rounded.HealthAndSafety
 import androidx.compose.material.icons.rounded.Leaderboard
 import androidx.compose.material.icons.rounded.Lightbulb
+import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.MyLocation
 import androidx.compose.material.icons.rounded.Publish
 import androidx.compose.material.icons.rounded.Quiz
@@ -119,6 +120,7 @@ fun WalkSurakshaDrawerSheet(
     )
 
     val settingsAdminItems = listOf(
+        DrawerNavEntry(AppDestination.VoiceControl, "Voice Control", "Vani AI Assistant", Icons.Rounded.Mic, "drawer_voice_control"),
         DrawerNavEntry(AppDestination.Settings, strings.navSettings, "Language & FCM Alerts", Icons.Rounded.Settings, "drawer_settings"),
         DrawerNavEntry(AppDestination.AdminCrm, strings.navAdminCrm, "RevInsure Walk CRM", Icons.Rounded.AdminPanelSettings, "drawer_admin_crm"),
         DrawerNavEntry(AppDestination.AutomationAndWatch, strings.navAutomationWatch, "n8n • Gemini • Watch", Icons.Rounded.AutoAwesome, "drawer_automation_watch"),

@@ -58,6 +58,7 @@ import com.example.ui.screens.LeaderboardScreen
 import com.example.ui.screens.LiveGpsTrackerScreen
 import com.example.ui.screens.MissingCheckDialog
 import com.example.ui.screens.PlayStoreBuildScreen
+import com.example.ui.screens.VoiceControlScreen
 import com.example.ui.screens.ReferEarnScreen
 import com.example.ui.screens.RewardAdWatchDialog
 import com.example.ui.screens.RewardScreen
@@ -596,6 +597,20 @@ fun WalkSurakshaApp(
                         onNavigate = { dest -> viewModel.navigateTo(dest) },
                         onOpenDrawer = openDrawer,
                         onBack = { viewModel.navigateHome() }
+                    )
+                }
+
+                AppDestination.VoiceControl -> {
+                    VoiceControlScreen(
+                        uiState = uiState,
+                        strings = strings,
+                        onNavigate = { dest -> viewModel.navigateTo(dest) },
+                        onStartWalk = { viewModel.navigateTo(AppDestination.LiveGpsTracker) },
+                        onAddWater = { viewModel.updateWaterGlasses(1) },
+                        onTriggerSos = triggerFooterSos,
+                        onOpenDrawer = openDrawer,
+                        onBack = { viewModel.navigateHome() },
+                        onSosClick = triggerFooterSos
                     )
                 }
             }

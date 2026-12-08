@@ -19,6 +19,7 @@ import android.media.ToneGenerator
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
+import android.speech.tts.TextToSpeech
 import androidx.core.content.ContextCompat
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -321,3 +322,32 @@ object SafetyLocationHelper {
         runCatching { context.startActivity(chooser) }
     }
 }
+
+class SafetyVoiceHelper(context: Context) : TextToSpeech.OnInitListener {
+    private var tts: TextToSpeech? = TextToSpeech(context.applicationContext, this)
+    private var isInitialized = false
+
+    override fun onInit(status: Int) {
+        if (status == TextToSpeech.SUCCESS) {
+            val result = tts?.setLanguage(Locale("te", "IN"))
+            if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) {
+                tts?.setLanguage(Locale.ENGLISH)
+            }
+            isInitialized = true
+        }
+    }
+
+    fun speak(text: String) {
+        if (isInitialized) {
+            tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "safety_tts_id")
+        }
+    }
+
+    fun shutdown() {
+        runCatching {
+            tts?.stop()
+            tts?.shutdown()
+        }
+    }
+}
+
