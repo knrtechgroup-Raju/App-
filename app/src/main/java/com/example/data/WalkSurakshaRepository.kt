@@ -48,7 +48,8 @@ data class StoredProgress(
     val voucherShareRewardedIds: Set<String> = emptySet(),
     val readHealthTipIds: Set<String> = emptySet(),
     val sharedHealthTipIds: Set<String> = emptySet(),
-    val last7DaysMetrics: List<DailyFitnessMetric> = emptyList()
+    val last7DaysMetrics: List<DailyFitnessMetric> = emptyList(),
+    val medications: List<MedicationItem> = defaultMedicationItems()
 )
 
 fun defaultFamilyMembers(): List<FamilyMemberUi> = listOf(
@@ -104,6 +105,7 @@ class WalkSurakshaRepository(private val context: Context) {
         val READ_HEALTH_TIP_IDS = stringPreferencesKey("read_health_tip_ids")
         val SHARED_HEALTH_TIP_IDS = stringPreferencesKey("shared_health_tip_ids")
         val WEEKLY_DAILY_STEPS = stringPreferencesKey("weekly_daily_steps_map")
+        val MEDICATIONS = stringPreferencesKey("medications_serialized")
     }
 
     val progressFlow: Flow<StoredProgress> = context.walkSurakshaDataStore.data.map { prefs ->
@@ -139,6 +141,7 @@ class WalkSurakshaRepository(private val context: Context) {
             .toSet()
 
         val parsedDailySteps = parseDailyStepsMap(prefs[Keys.WEEKLY_DAILY_STEPS])
+        val parsedMeds = parseMedications(prefs[Keys.MEDICATIONS])
         val todayStepsVal = prefs[Keys.TODAY_STEPS] ?: 1686
         val defaultPrior6 = listOf(1420, 1890, 1650, 2240, 1780, 1333) // Sums + 1686 = 11,999
         val last7Days = (6 downTo 0).map { daysAgo ->
@@ -184,7 +187,8 @@ class WalkSurakshaRepository(private val context: Context) {
             voucherShareRewardedIds = parsedShareIds,
             readHealthTipIds = parsedReadTips,
             sharedHealthTipIds = parsedSharedTips,
-            last7DaysMetrics = last7Days
+            last7DaysMetrics = last7Days,
+            medications = parsedMeds
         )
     }
 
@@ -521,5 +525,61 @@ class WalkSurakshaRepository(private val context: Context) {
                 null
             }
         }.take(6)
+    }
+
+    suspend fun saveMedications(items: List<MedicationItem>) {
+        context.walkSurakshaDataStore.edit { prefs ->
+            prefs[Keys.MEDICATIONS] = serializeMedications(items)
+        }
+    }
+
+    suspend fun toggleMedication(id: String): Int {
+        var rewardedCoins = 0
+        context.walkSurakshaDataStore.edit { prefs ->
+            val currentList = parseMedications(prefs[Keys.MEDICATIONS])
+            val updated = currentList.map { med ->
+                if (med.id == id) {
+                    val nextTaken = !med.isTakenToday
+                    if (nextTaken) {
+                        rewardedCoins = 2
+                    }
+                    med.copy(isTakenToday = nextTaken)
+                } else med
+            }
+            prefs[Keys.MEDICATIONS] = serializeMedications(updated)
+            if (rewardedCoins > 0) {
+                val currentCoins = prefs[Keys.COINS] ?: 250
+                prefs[Keys.COINS] = currentCoins + rewardedCoins
+            }
+        }
+        return rewardedCoins
+    }
+
+    private fun parseMedications(serialized: String?): List<MedicationItem> {
+        if (serialized.isNullOrBlank()) return defaultMedicationItems()
+        return try {
+            serialized.split(";;").mapNotNull { chunk ->
+                val parts = chunk.split("|")
+                if (parts.size >= 7) {
+                    MedicationItem(
+                        id = parts[0],
+                        medicineName = parts[1],
+                        dosage = parts[2],
+                        time = parts[3],
+                        frequency = parts[4],
+                        isTakenToday = parts[5].toBoolean(),
+                        notes = parts[6]
+                    )
+                } else null
+            }.ifEmpty { defaultMedicationItems() }
+        } catch (e: Exception) {
+            defaultMedicationItems()
+        }
+    }
+
+    private fun serializeMedications(items: List<MedicationItem>): String {
+        return items.joinToString(";;") {
+            "${it.id}|${it.medicineName}|${it.dosage}|${it.time}|${it.frequency}|${it.isTakenToday}|${it.notes}"
+        }
     }
 }

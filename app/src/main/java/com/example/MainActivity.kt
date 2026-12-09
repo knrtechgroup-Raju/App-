@@ -59,6 +59,7 @@ import com.example.ui.screens.LiveGpsTrackerScreen
 import com.example.ui.screens.MissingCheckDialog
 import com.example.ui.screens.PlayStoreBuildScreen
 import com.example.ui.screens.VoiceControlScreen
+import com.example.ui.screens.MedicationReminderScreen
 import com.example.ui.screens.ReferEarnScreen
 import com.example.ui.screens.RewardAdWatchDialog
 import com.example.ui.screens.RewardScreen
@@ -611,6 +612,14 @@ fun WalkSurakshaApp(
                         onOpenDrawer = openDrawer,
                         onBack = { viewModel.navigateHome() },
                         onSosClick = triggerFooterSos
+                    )
+                }
+
+                AppDestination.MedicationReminder -> {
+                    MedicationReminderScreen(
+                        uiState = uiState,
+                        viewModel = viewModel,
+                        onBack = { viewModel.navigateHome() }
                     )
                 }
             }

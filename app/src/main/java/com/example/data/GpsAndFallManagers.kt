@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.update
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
+import java.util.Locale
 
 /**
  * Monitors accelerometer for sudden fall signature (free-fall dip < 0.45g followed by
@@ -107,12 +108,16 @@ class LiveGpsTrackerManager(context: Context) {
     private var locationCallback: LocationCallback? = null
     private var systemLocationListener: android.location.LocationListener? = null
 
+    private val safetyVoiceHelper = SafetyVoiceHelper(appContext)
+
     @SuppressLint("MissingPermission")
     fun startTracking(mode: GpsWalkMode) {
         stopUpdatesOnly()
         val hasPerm = SafetyLocationHelper.hasLocationPermission(appContext)
         val initialCoords = SafetyLocationHelper.resolveCurrentCoordinates(appContext)
         val initialPoint = GpsPoint(initialCoords.first, initialCoords.second)
+
+        safetyVoiceHelper.speak("Live walking started! GPS tracking active. Keep moving.")
 
         lastLocation = null
         _session.value = LiveGpsSessionState(
@@ -215,7 +220,16 @@ class LiveGpsTrackerManager(context: Context) {
 
         _session.update { current ->
             if (!current.isTracking || current.isPaused) return@update current
-            val newDistKm = current.distanceKm + (acceptedDelta / 1000f)
+            val prevDistKm = current.distanceKm
+            val newDistKm = prevDistKm + (acceptedDelta / 1000f)
+            if ((prevDistKm < 0.25f && newDistKm >= 0.25f) ||
+                (prevDistKm < 0.5f && newDistKm >= 0.5f) ||
+                (prevDistKm < 0.75f && newDistKm >= 0.75f) ||
+                (prevDistKm < 1.0f && newDistKm >= 1.0f) ||
+                (prevDistKm.toInt() < newDistKm.toInt() && newDistKm >= 1.0f)) {
+                val kmText = if (newDistKm < 1.0f) "${(newDistKm * 1000).roundToInt()} meters" else String.format(Locale.US, "%.1f kilometers", newDistKm)
+                safetyVoiceHelper.speak("Milestone reached! You have walked $kmText.")
+            }
             val newPoints = if (prev == null) {
                 listOf(GpsPoint(loc.latitude, loc.longitude, loc.time))
             } else if (acceptedDelta > 0f) {

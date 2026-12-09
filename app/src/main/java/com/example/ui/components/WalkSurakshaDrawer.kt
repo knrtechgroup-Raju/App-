@@ -101,6 +101,7 @@ fun WalkSurakshaDrawerSheet(
     val healthTrackersItems = listOf(
         DrawerNavEntry(AppDestination.WaterTracker, strings.navWater, "Neellu Tracker", Icons.Rounded.WaterDrop, "drawer_water"),
         DrawerNavEntry(AppDestination.SleepTracker, strings.navSleep, "Nidra Tracker", Icons.Rounded.Bedtime, "drawer_sleep"),
+        DrawerNavEntry(AppDestination.MedicationReminder, "Tablet Reminders", "Pill Schedule • +2 Coins", Icons.Rounded.HealthAndSafety, "drawer_medication"),
         DrawerNavEntry(AppDestination.BmiCalculator, "BMI Calculator", "Body Mass Index", Icons.Rounded.Calculate, "drawer_bmi"),
         DrawerNavEntry(AppDestination.BpSugarTracker, "BP & Sugar Tracker", "Blood Pressure & Sugar", Icons.Rounded.MonitorHeart, "drawer_bp_sugar"),
         DrawerNavEntry(AppDestination.Breathing, strings.navBreathing, "Pranayama +5 Coins", Icons.Rounded.Air, "drawer_breathing")

@@ -42,6 +42,7 @@ import com.example.data.WalkSurakshaCatalog
 import com.example.data.WalkSurakshaRepository
 import com.example.data.WalkSurakshaUiState
 import com.example.data.WalkUserRecord
+import com.example.data.MedicationItem
 import com.example.notifications.ReminderScheduler
 import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
@@ -190,6 +191,7 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
             crmDashboard = local.crmDashboard,
             paymentUiState = local.paymentUiState,
             last7DaysMetrics = stored.last7DaysMetrics,
+            medications = stored.medications,
             activeDestination = local.destination,
             statusBannerMessage = local.statusMessage
         )
@@ -1434,6 +1436,46 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
 
     private fun setStatusMessage(message: String) {
         localControls.update { it.copy(statusMessage = message) }
+    }
+
+    fun toggleMedication(id: String) {
+        viewModelScope.launch {
+            val rewarded = repository.toggleMedication(id)
+            if (rewarded > 0) {
+                safetyVoiceHelper.speak("Tablet taken! Earned 2 bonus coins.")
+                setStatusMessage("Tablet marked as taken! +$rewarded Coins")
+            } else {
+                setStatusMessage("Tablet status updated.")
+            }
+        }
+    }
+
+    fun addMedication(medicineName: String, dosage: String, time: String, frequency: String, notes: String) {
+        viewModelScope.launch {
+            val currentMeds = uiState.value.medications
+            val newId = "med_${System.currentTimeMillis()}"
+            val newItem = MedicationItem(
+                id = newId,
+                medicineName = medicineName.ifBlank { "New Tablet" },
+                dosage = dosage.ifBlank { "1 Tablet" },
+                time = time.ifBlank { "08:00 AM" },
+                frequency = frequency.ifBlank { "Daily" },
+                isTakenToday = false,
+                notes = notes
+            )
+            repository.saveMedications(currentMeds + newItem)
+            safetyVoiceHelper.speak("New tablet reminder added for $medicineName.")
+            setStatusMessage("Tablet reminder added successfully!")
+        }
+    }
+
+    fun deleteMedication(id: String) {
+        viewModelScope.launch {
+            val currentMeds = uiState.value.medications
+            val updated = currentMeds.filter { it.id != id }
+            repository.saveMedications(updated)
+            setStatusMessage("Tablet reminder deleted.")
+        }
     }
 
     override fun onCleared() {

@@ -37,7 +37,49 @@ sealed interface AppDestination {
     data object AutomationAndWatch : AppDestination
     data object PlayStoreBuild : AppDestination
     data object VoiceControl : AppDestination
+    data object MedicationReminder : AppDestination
 }
+
+@Immutable
+data class MedicationItem(
+    val id: String = "",
+    val medicineName: String = "",
+    val dosage: String = "", // e.g., "500mg", "1 Tablet"
+    val time: String = "08:00 AM", // e.g., "08:00 AM"
+    val frequency: String = "Daily", // Daily, Alternate, Weekly
+    val isTakenToday: Boolean = false,
+    val notes: String = ""
+)
+
+fun defaultMedicationItems(): List<MedicationItem> = listOf(
+    MedicationItem(
+        id = "med_1",
+        medicineName = "Multivitamin & Vitamin C",
+        dosage = "1 Tablet",
+        time = "08:00 AM",
+        frequency = "Daily",
+        isTakenToday = true,
+        notes = "After breakfast"
+    ),
+    MedicationItem(
+        id = "med_2",
+        medicineName = "Blood Pressure Tablet (Amlodipine)",
+        dosage = "5mg",
+        time = "09:00 AM",
+        frequency = "Daily",
+        isTakenToday = false,
+        notes = "Morning prescribed by doctor"
+    ),
+    MedicationItem(
+        id = "med_3",
+        medicineName = "Calcium + D3",
+        dosage = "1 Tablet",
+        time = "08:00 PM",
+        frequency = "Daily",
+        isTakenToday = false,
+        notes = "After dinner"
+    )
+)
 
 @Immutable
 data class QuizQuestion(
@@ -349,6 +391,7 @@ data class WalkSurakshaUiState(
     val crmDashboard: CrmDashboardState = CrmDashboardState(),
     val paymentUiState: PaymentUiState = PaymentUiState(),
     val last7DaysMetrics: List<DailyFitnessMetric> = emptyList(),
+    val medications: List<MedicationItem> = defaultMedicationItems(),
     val activeDestination: AppDestination = AppDestination.WalkAndRun,
     val statusBannerMessage: String? = null
 ) {

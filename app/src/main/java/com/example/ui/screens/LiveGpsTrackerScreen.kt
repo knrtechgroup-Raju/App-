@@ -308,9 +308,12 @@ fun LiveGpsTrackerScreen(
                     elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)
                 ) {
                     Box(modifier = Modifier.fillMaxSize()) {
+                        val effectivePoints = session.routePoints.ifEmpty {
+                            listOf(GpsPoint(currentCoords.first, currentCoords.second))
+                        }
                         if (hasValidMapsKey) {
                             RealGoogleMapView(
-                                points = session.routePoints,
+                                points = effectivePoints,
                                 fallbackCoords = currentCoords,
                                 mode = session.mode,
                                 isSatellite = isSatelliteMode,
@@ -322,7 +325,7 @@ fun LiveGpsTrackerScreen(
                             )
                         } else {
                             NativeTileMapView(
-                                points = session.routePoints,
+                                points = effectivePoints,
                                 fallbackCoords = currentCoords,
                                 mode = session.mode,
                                 isTracking = session.isTracking,
