@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import androidx.compose.animation.animateColor
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -9,6 +10,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,18 +24,20 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Cake
 import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.CardGiftcard
 import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.DirectionsRun
 import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.PlayCircle
 import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.AlertDialog
@@ -252,16 +256,39 @@ fun FullScreenRedEmergencyAlert(
     if (!state.isVisible) return
     val context = LocalContext.current
 
-    val pulseTransition = rememberInfiniteTransition(label = "emergencyPulse")
-    val pulseAlpha by pulseTransition.animateFloat(
-        initialValue = 0.72f,
-        targetValue = 1.0f,
+    val flashTransition = rememberInfiniteTransition(label = "sosRedFlash")
+    val flashTopColor by flashTransition.animateColor(
+        initialValue = Color(0xFFFF1744),
+        targetValue = Color(0xFF7F0000),
         animationSpec = infiniteRepeatable(
-            animation = tween(420),
+            animation = tween(durationMillis = 360),
             repeatMode = RepeatMode.Reverse
         ),
-        label = "redPulse"
+        label = "flashTop"
     )
+    val flashBottomColor by flashTransition.animateColor(
+        initialValue = Color(0xFFB71C1C),
+        targetValue = Color(0xFFFF3D00),
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 360),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "flashBottom"
+    )
+    val flashBadgeAlpha by flashTransition.animateFloat(
+        initialValue = 0.65f,
+        targetValue = 1.0f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 360),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "flashBadge"
+    )
+
+    val recipients = state.recipientNames.ifEmpty { listOf("Indu", "Sathish") }
+    val fullAlertText = remember(state.alertMessage, state.locationLink, state.timeText) {
+        "${state.alertMessage}\nLocation (Bhadradri Kothagudem): ${state.locationLink}\nTime: ${state.timeText}"
+    }
 
     Dialog(
         onDismissRequest = {},
@@ -277,23 +304,26 @@ fun FullScreenRedEmergencyAlert(
                 .background(
                     Brush.verticalGradient(
                         listOf(
-                            EmergencyCrimson.copy(alpha = pulseAlpha),
+                            flashTopColor,
                             EmergencyBrightRed,
-                            Color(0xFF7F0000)
+                            flashBottomColor
                         )
                     )
                 )
                 .statusBarsPadding()
                 .navigationBarsPadding()
                 .padding(20.dp)
+                .testTag("red_flashing_sos_sent_screen")
         ) {
             Column(
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState()),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.SpaceBetween
             ) {
                 Surface(
-                    color = PureWhite.copy(alpha = 0.18f),
+                    color = PureWhite.copy(alpha = 0.22f * flashBadgeAlpha),
                     shape = RoundedCornerShape(50),
                     border = BorderStroke(1.5.dp, PureWhite)
                 ) {
@@ -305,7 +335,7 @@ fun FullScreenRedEmergencyAlert(
                         Icon(Icons.Rounded.VolumeUp, contentDescription = null, tint = PureWhite)
                         Text(
                             text = if (state.isSirenPlaying) {
-                                "LOUD SIREN ON (Even if Silent • 1 Min)"
+                                "SIREN ON • ALERT SENT TO ${recipients.joinToString(" & ").uppercase()}"
                             } else {
                                 "EMERGENCY ALERT ACTIVE"
                             },
@@ -315,30 +345,32 @@ fun FullScreenRedEmergencyAlert(
                     }
                 }
 
+                Spacer(modifier = Modifier.height(12.dp))
+
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Box(
                         modifier = Modifier
-                            .size(96.dp)
+                            .size(92.dp)
                             .clip(CircleShape)
                             .background(PureWhite),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Warning,
-                            contentDescription = "Emergency",
+                            contentDescription = "SOS Sent",
                             tint = EmergencyCrimson,
-                            modifier = Modifier.size(56.dp)
+                            modifier = Modifier.size(54.dp)
                         )
                     }
 
                     Text(
                         text = state.headline,
-                        style = MaterialTheme.typography.displaySmall.copy(
+                        style = MaterialTheme.typography.displayMedium.copy(
                             fontWeight = FontWeight.ExtraBold,
-                            fontSize = 30.sp
+                            fontSize = 36.sp
                         ),
                         color = PureWhite,
                         textAlign = TextAlign.Center,
@@ -346,25 +378,71 @@ fun FullScreenRedEmergencyAlert(
                     )
 
                     Surface(
-                        color = PureWhite.copy(alpha = 0.16f),
-                        shape = RoundedCornerShape(18.dp),
-                        border = BorderStroke(1.dp, PureWhite.copy(alpha = 0.55f)),
+                        color = PureWhite,
+                        shape = RoundedCornerShape(16.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(
-                            modifier = Modifier.padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                            modifier = Modifier.padding(14.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text(
+                                text = state.alertMessage.ifBlank { "Emergency! I need help" },
+                                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
+                                color = EmergencyCrimson,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.testTag("sos_sent_message_text")
+                            )
+                            Text(
+                                text = "Sent to: ${recipients.joinToString(" & ")}",
+                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                color = SurakshaGreenDark,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.testTag("sos_sent_recipients_text")
+                            )
+                        }
+                    }
+
+                    Surface(
+                        color = PureWhite.copy(alpha = 0.16f),
+                        shape = RoundedCornerShape(18.dp),
+                        border = BorderStroke(1.dp, PureWhite.copy(alpha = 0.6f)),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .clickable {
+                                        SafetyLocationHelper.openOpenStreetMap(
+                                            context = context,
+                                            latitude = state.locationLat,
+                                            longitude = state.locationLng
+                                        )
+                                    }
+                                    .padding(4.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 Icon(Icons.Rounded.LocationOn, contentDescription = null, tint = PureWhite)
-                                Text(
-                                    text = "Location: ${state.locationLink}",
-                                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                                    color = PureWhite
-                                )
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = "Bhadradri Kothagudem Live Location (Tap to open)",
+                                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                        color = PureWhite
+                                    )
+                                    Text(
+                                        text = state.locationLink,
+                                        style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                                        color = PureWhite.copy(alpha = 0.95f),
+                                        modifier = Modifier.testTag("sos_sent_location_link")
+                                    )
+                                }
                             }
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
@@ -372,18 +450,65 @@ fun FullScreenRedEmergencyAlert(
                             ) {
                                 Icon(Icons.Rounded.Schedule, contentDescription = null, tint = PureWhite)
                                 Text(
-                                    text = "Time: ${state.timeText}",
-                                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                                    color = PureWhite
+                                    text = "Time: ${state.timeText.ifBlank { SafetyLocationHelper.currentFormattedTime() }}",
+                                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                                    color = PureWhite,
+                                    modifier = Modifier.testTag("sos_sent_time_text")
                                 )
+                            }
+                        }
+                    }
+
+                    // Recipient delivery badges + Quick WhatsApp Indu / Sathish
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        recipients.take(2).forEachIndexed { idx, name ->
+                            val phone = state.recipientPhones.getOrNull(idx)
+                            Surface(
+                                onClick = {
+                                    SafetyLocationHelper.launchDirectWhatsApp(
+                                        context = context,
+                                        message = fullAlertText,
+                                        phoneNumber = phone,
+                                        chooserTitle = "Alert $name"
+                                    )
+                                },
+                                color = PureWhite.copy(alpha = 0.95f),
+                                shape = RoundedCornerShape(14.dp),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .testTag("sos_sent_whatsapp_${name.lowercase()}")
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.Center
+                                ) {
+                                    Icon(
+                                        Icons.Rounded.CheckCircle,
+                                        contentDescription = null,
+                                        tint = SurakshaGreen,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(5.dp))
+                                    Text(
+                                        text = "$name ✓",
+                                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.ExtraBold),
+                                        color = SurakshaGreenDark
+                                    )
+                                }
                             }
                         }
                     }
                 }
 
+                Spacer(modifier = Modifier.height(14.dp))
+
                 Column(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -391,11 +516,11 @@ fun FullScreenRedEmergencyAlert(
                     ) {
                         Button(
                             onClick = {
-                                SafetyLocationHelper.launchDialIntent(context, state.contactPhone)
+                                SafetyLocationHelper.launchDialIntent(context, state.contactPhone.ifBlank { "112" })
                             },
                             modifier = Modifier
                                 .weight(1f)
-                                .height(54.dp)
+                                .height(50.dp)
                                 .testTag("emergency_call_button"),
                             shape = RoundedCornerShape(16.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = PureWhite, contentColor = EmergencyCrimson)
@@ -409,21 +534,21 @@ fun FullScreenRedEmergencyAlert(
                             onClick = {
                                 SafetyLocationHelper.launchDirectWhatsApp(
                                     context = context,
-                                    message = "Nenu Velluthunna! Stay strong. Location: ${state.locationLink}",
-                                    phoneNumber = state.contactPhone,
-                                    chooserTitle = "Nenu Velluthunna"
+                                    message = fullAlertText,
+                                    phoneNumber = state.recipientPhones.firstOrNull() ?: state.contactPhone,
+                                    chooserTitle = "WhatsApp SOS Alert"
                                 )
                             },
                             modifier = Modifier
                                 .weight(1.4f)
-                                .height(54.dp)
+                                .height(50.dp)
                                 .testTag("emergency_velluthunna_button"),
                             shape = RoundedCornerShape(16.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = SurakshaOrange, contentColor = PureWhite)
                         ) {
-                            Icon(Icons.Rounded.DirectionsRun, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Icon(Icons.Rounded.Share, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Nenu Velluthunna", style = MaterialTheme.typography.titleSmall)
+                            Text("WhatsApp Family", style = MaterialTheme.typography.titleSmall)
                         }
                     }
 
@@ -431,7 +556,7 @@ fun FullScreenRedEmergencyAlert(
                         onClick = onAcknowledgeAndStopSiren,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(58.dp)
+                            .height(56.dp)
                             .testTag("emergency_nenu_chusanu_button"),
                         shape = RoundedCornerShape(18.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = SurakshaGreen, contentColor = PureWhite)
@@ -439,7 +564,7 @@ fun FullScreenRedEmergencyAlert(
                         Icon(Icons.Rounded.CheckCircle, contentDescription = null)
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "Nenu Chusanu (Stop Siren)",
+                            text = "I'm Safe • Stop Siren",
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold)
                         )
                     }

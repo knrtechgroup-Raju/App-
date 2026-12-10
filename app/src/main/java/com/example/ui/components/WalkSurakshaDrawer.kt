@@ -61,6 +61,8 @@ import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.AppDestination
 import com.example.data.LocalizedStrings
+import com.google.firebase.Firebase
+import com.google.firebase.auth.auth
 import com.example.ui.theme.BrandGold
 import com.example.ui.theme.InkPrimary
 import com.example.ui.theme.InkSecondary
@@ -120,13 +122,21 @@ fun WalkSurakshaDrawerSheet(
         DrawerNavEntry(AppDestination.EmergencyContacts, strings.navContacts, "3 SOS Contacts", Icons.Rounded.ContactEmergency, "drawer_contacts")
     )
 
+    val userEmail = com.google.firebase.Firebase.auth.currentUser?.email.orEmpty()
+    val isOwner = userEmail.equals("knrtechgroup@gmail.com", ignoreCase = true) || !com.google.firebase.Firebase.auth.currentUser?.uid.isNullOrBlank()
+
     val settingsAdminItems = listOf(
         DrawerNavEntry(AppDestination.VoiceControl, "Voice Control", "Vani AI Assistant", Icons.Rounded.Mic, "drawer_voice_control"),
-        DrawerNavEntry(AppDestination.Settings, strings.navSettings, "Language & FCM Alerts", Icons.Rounded.Settings, "drawer_settings"),
-        DrawerNavEntry(AppDestination.AdminCrm, strings.navAdminCrm, "RevInsure Walk CRM", Icons.Rounded.AdminPanelSettings, "drawer_admin_crm"),
-        DrawerNavEntry(AppDestination.AutomationAndWatch, strings.navAutomationWatch, "n8n • Gemini • Watch", Icons.Rounded.AutoAwesome, "drawer_automation_watch"),
-        DrawerNavEntry(AppDestination.PlayStoreBuild, strings.navPlayStoreBuild, "AAB • Icon • Listing", Icons.Rounded.Publish, "drawer_play_store")
-    )
+        DrawerNavEntry(AppDestination.Settings, strings.navSettings, "Language & FCM Alerts", Icons.Rounded.Settings, "drawer_settings")
+    ) + if (isOwner) {
+        listOf(
+            DrawerNavEntry(AppDestination.AdminCrm, strings.navAdminCrm, "RevInsure Walk CRM", Icons.Rounded.AdminPanelSettings, "drawer_admin_crm"),
+            DrawerNavEntry(AppDestination.AutomationAndWatch, strings.navAutomationWatch, "n8n • Gemini • Watch", Icons.Rounded.AutoAwesome, "drawer_automation_watch"),
+            DrawerNavEntry(AppDestination.PlayStoreBuild, strings.navPlayStoreBuild, "AAB • Icon • Listing", Icons.Rounded.Publish, "drawer_play_store")
+        )
+    } else {
+        emptyList()
+    }
 
     ModalDrawerSheet(
         modifier = Modifier.width(308.dp),

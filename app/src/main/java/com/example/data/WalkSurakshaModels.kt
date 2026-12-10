@@ -229,10 +229,16 @@ data class MissingCheckState(
 @Immutable
 data class FullScreenEmergencyAlertState(
     val isVisible: Boolean = false,
-    val headline: String = "EMERGENCY! Nanna Padipoyaru!",
-    val locationLink: String = "https://maps.google.com/?q=17.5525,80.6235",
+    val headline: String = "SOS Sent",
+    val alertMessage: String = "Emergency! I need help",
+    val locationLink: String = "https://www.openstreetmap.org/?mlat=17.5525&mlon=80.6235#map=15/17.5525/80.6235",
+    val locationLat: Double = 17.5525,
+    val locationLng: Double = 80.6235,
     val timeText: String = "",
     val contactPhone: String = "",
+    val recipientNames: List<String> = emptyList(),
+    val recipientPhones: List<String> = emptyList(),
+    val isSosSentMode: Boolean = false,
     val isSirenPlaying: Boolean = false
 )
 

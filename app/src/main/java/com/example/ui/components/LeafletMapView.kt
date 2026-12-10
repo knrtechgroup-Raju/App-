@@ -362,10 +362,21 @@ private fun buildLeafletHtml(
         fillOpacity: 1.0
       }).addTo(map).bindPopup('My Live Location');
 
+      var walkerIcon = L.divIcon({
+        className: 'walker-emoji-marker',
+        html: '<div style="font-size: 26px; text-align: center; line-height: 28px; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3));">🚶‍♂️</div>',
+        iconSize: [32, 32],
+        iconAnchor: [16, 16]
+      });
+
+      var userEmojiMarker = L.marker([DEFAULT_LAT, DEFAULT_LNG], {
+        icon: walkerIcon
+      }).addTo(map).bindPopup('Walking / Running Hero');
+
       var routePolyline = L.polyline([], {
-        color: '#E53935',
-        weight: 5,
-        opacity: 0.92,
+        color: '#16A34A',
+        weight: 6,
+        opacity: 0.95,
         lineJoin: 'round',
         lineCap: 'round'
       }).addTo(map);
@@ -377,6 +388,7 @@ private fun buildLeafletHtml(
         lastLatLng = [lat, lng];
         userHalo.setLatLng(lastLatLng);
         userBlueDot.setLatLng(lastLatLng);
+        userEmojiMarker.setLatLng(lastLatLng);
         if (shouldAppendRoute) {
           var len = routeCoords.length;
           if (len === 0 || routeCoords[len - 1][0] !== lat || routeCoords[len - 1][1] !== lng) {

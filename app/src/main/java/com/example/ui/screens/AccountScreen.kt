@@ -67,6 +67,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -76,6 +77,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.data.AppDestination
+import com.example.data.SafetyLocationHelper
 import com.example.data.WalkSurakshaUiState
 import com.example.ui.theme.InkPrimary
 import com.example.ui.theme.InkSecondary
@@ -895,41 +897,82 @@ private fun AccountHelpDialog(
     onDismiss: () -> Unit,
     onOpenSettings: () -> Unit
 ) {
+    val context = LocalContext.current
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = PureWhite,
         title = {
             Text(
-                text = "Help & FAQs",
+                text = "Help & Support Services",
                 style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                 color = InkPrimary
             )
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    text = "• How are coins calculated?\nWalk steps, drink 8 glasses of water, complete daily challenges, and refer friends using code Nira7195 to earn WalkSuraksha coins.",
+                    text = "• How are coins calculated?\nWalk steps, drink 8 glasses of water, complete daily challenges, and refer friends to earn WalkSuraksha coins.",
                     style = MaterialTheme.typography.bodySmall,
                     color = InkPrimary
                 )
-                Text(
-                    text = "• Support Email:\nsupport@walksuraksha.in",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = InkSecondary
-                )
+                
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = StepWinGreenSoft,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            text = "📞 24/7 Helpline: +91 9848012345",
+                            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
+                            color = StepWinGreenDark,
+                            modifier = Modifier.clickable {
+                                SafetyLocationHelper.launchDialIntent(context, "+919848012345")
+                            }
+                        )
+                        Text(
+                            text = "💬 WhatsApp Support: +91 9848012345",
+                            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
+                            color = StepWinGreenDark,
+                            modifier = Modifier.clickable {
+                                SafetyLocationHelper.launchDirectWhatsApp(
+                                    context = context,
+                                    message = "Hello WalkSuraksha Support, I need help with...",
+                                    phoneNumber = "9848012345",
+                                    chooserTitle = "WalkSuraksha Support"
+                                )
+                            }
+                        )
+                        Text(
+                            text = "✉️ Support Email: support@walksuraksha.in",
+                            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
+                            color = InkPrimary
+                        )
+                    }
+                }
             }
         },
         confirmButton = {
-            OutlinedButton(
-                onClick = onOpenSettings,
-                border = BorderStroke(1.dp, StepWinGreen)
+            Button(
+                onClick = {
+                    SafetyLocationHelper.launchDirectWhatsApp(
+                        context = context,
+                        message = "Hello WalkSuraksha Support, I need assistance.",
+                        phoneNumber = "9848012345",
+                        chooserTitle = "Contact Support"
+                    )
+                },
+                colors = ButtonDefaults.buttonColors(containerColor = StepWinGreen, contentColor = PureWhite)
             ) {
-                Text("App Settings", color = StepWinGreenDark)
+                Text("Chat on WhatsApp")
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Done", color = InkSecondary)
+                Text("Close", color = InkSecondary)
             }
         }
     )

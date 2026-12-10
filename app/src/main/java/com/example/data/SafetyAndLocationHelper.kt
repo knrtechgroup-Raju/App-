@@ -224,17 +224,44 @@ object SafetyLocationHelper {
         }
     }
 
-    fun resolveCurrentMapLink(context: Context): String {
-        val (lat, lng) = resolveCurrentCoordinates(context)
-        return "https://maps.google.com/?q=$lat,$lng"
+    fun resolveCurrentCoordinatesWithLive(
+        context: Context,
+        livePoint: GpsPoint? = null
+    ): Pair<Double, Double> {
+        if (livePoint != null) {
+            val isUsMock = livePoint.latitude in 37.3..37.5 && livePoint.longitude in -122.2..-121.9
+            val isValidLat = livePoint.latitude in -90.0..90.0 && livePoint.longitude in -180.0..180.0
+            if (isValidLat && !isUsMock) {
+                return livePoint.latitude to livePoint.longitude
+            }
+        }
+        return resolveCurrentCoordinates(context)
+    }
+
+    fun buildOsmLocationLink(
+        latitude: Double = KOTHAGUDEM_LAT,
+        longitude: Double = KOTHAGUDEM_LNG
+    ): String {
+        val latStr = String.format(Locale.US, "%.4f", latitude)
+        val lngStr = String.format(Locale.US, "%.4f", longitude)
+        return "https://www.openstreetmap.org/?mlat=$latStr&mlon=$lngStr#map=$KOTHAGUDEM_ZOOM/$latStr/$lngStr"
+    }
+
+    fun resolveCurrentMapLink(context: Context, livePoint: GpsPoint? = null): String {
+        val (lat, lng) = resolveCurrentCoordinatesWithLive(context, livePoint)
+        return buildOsmLocationLink(lat, lng)
     }
 
     fun currentFormattedTime(): String {
-        return SimpleDateFormat("hh:mm a, dd MMM", Locale.getDefault()).format(Date())
+        return SimpleDateFormat("hh:mm a, dd MMM yyyy", Locale.getDefault()).format(Date())
     }
 
-    fun buildSosMessage(mapLink: String): String {
-        return "SOS! Nenu Danger lo Unna! Location: $mapLink"
+    fun buildEmergencyHelpMessage(mapLink: String, timeText: String): String {
+        return "Emergency! I need help\nLocation (Bhadradri Kothagudem): $mapLink\nTime: $timeText"
+    }
+
+    fun buildSosMessage(mapLink: String, timeText: String = currentFormattedTime()): String {
+        return buildEmergencyHelpMessage(mapLink, timeText)
     }
 
     fun buildSafeLocationMessage(mapLink: String): String {
@@ -399,13 +426,18 @@ class SafetyVoiceHelper(context: Context) : TextToSpeech.OnInitListener {
             if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) {
                 tts?.setLanguage(Locale.ENGLISH)
             }
+            tts?.setSpeechRate(1.1f)
+            tts?.setPitch(1.2f)
             isInitialized = true
         }
     }
 
     fun speak(text: String) {
         if (isInitialized) {
-            tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "safety_tts_id")
+            val params = android.os.Bundle().apply {
+                putString(TextToSpeech.Engine.KEY_PARAM_STREAM, android.media.AudioManager.STREAM_ALARM.toString())
+            }
+            tts?.speak(text, TextToSpeech.QUEUE_FLUSH, params, "safety_tts_id")
         }
     }
 

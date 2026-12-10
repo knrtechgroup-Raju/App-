@@ -43,6 +43,7 @@ import com.example.data.WalkSurakshaRepository
 import com.example.data.WalkSurakshaUiState
 import com.example.data.WalkUserRecord
 import com.example.data.MedicationItem
+import com.example.data.defaultFamilyMembers
 import com.example.notifications.ReminderScheduler
 import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
@@ -792,11 +793,123 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
 
     // --- Existing SOS + Location Share ---
 
-    fun triggerSosAlert(source: String = "SOS Button") {
-        val mapLink = SafetyLocationHelper.resolveCurrentMapLink(appContext)
+    fun triggerThreeSecondSosAlert(source: String = "SOS 3s Hold") {
+        val livePoint = uiState.value.liveGpsSession.routePoints.lastOrNull()
+        val (lat, lng) = SafetyLocationHelper.resolveCurrentCoordinatesWithLive(appContext, livePoint)
+        val mapLink = SafetyLocationHelper.buildOsmLocationLink(lat, lng)
         val timeText = SafetyLocationHelper.currentFormattedTime()
         val alertId = "sos_${System.currentTimeMillis()}"
-        val sosMessage = "🚨 SOS! Nenu Danger lo Unna!\n📍 Location: $mapLink\n📷 Live Photo Snapshot Attached [Frame #108]\n🎤 Audio Voice Memo (10s) Recorded & Sent"
+        val helpMessage = SafetyLocationHelper.buildEmergencyHelpMessage(mapLink, timeText)
+
+        val currentMembers = uiState.value.familyMembers.ifEmpty { defaultFamilyMembers() }
+        val updatedMembers = currentMembers.mapIndexed { idx, member ->
+            val isTargetMember = member.name.equals("Indu", ignoreCase = true) ||
+                member.name.equals("Sathish", ignoreCase = true) ||
+                idx < 2
+            if (isTargetMember) {
+                member.copy(
+                    status = FamilySafetyStatus.EMERGENCY,
+                    latitude = lat,
+                    longitude = lng,
+                    lastUpdatedText = "SOS Sent • $timeText"
+                )
+            } else {
+                member
+            }
+        }
+        viewModelScope.launch {
+            repository.saveFamilyMembers(updatedMembers)
+        }
+
+        val targetFamily = updatedMembers.filter {
+            it.name.equals("Indu", ignoreCase = true) ||
+                it.name.equals("Sathish", ignoreCase = true) ||
+                it.status == FamilySafetyStatus.EMERGENCY
+        }.ifEmpty { updatedMembers }
+
+        val recipientNames = targetFamily.map { it.name }.distinct().ifEmpty { listOf("Indu", "Sathish") }
+        val recipientPhones = targetFamily.map { it.phone }.filter { it.isNotBlank() }.ifEmpty {
+            uiState.value.emergencyContacts.map { it.phone }.filter { it.isNotBlank() }
+        }
+        val firstPhone = recipientPhones.firstOrNull()
+            ?: uiState.value.emergencyContacts.firstOrNull { it.phone.isNotBlank() }?.phone
+            ?: "112"
+
+        localControls.update {
+            it.copy(
+                sosAlertState = SosAlertState(),
+                fullScreenEmergencyAlert = FullScreenEmergencyAlertState(
+                    isVisible = true,
+                    headline = "SOS Sent",
+                    alertMessage = "Emergency! I need help",
+                    locationLink = mapLink,
+                    locationLat = lat,
+                    locationLng = lng,
+                    timeText = timeText,
+                    contactPhone = firstPhone,
+                    recipientNames = recipientNames,
+                    recipientPhones = recipientPhones,
+                    isSosSentMode = true,
+                    isSirenPlaying = true
+                ),
+                statusMessage = "SOS Sent to ${recipientNames.joinToString(" & ")}!"
+            )
+        }
+
+        safetyVoiceHelper.speak("SOS Sent! Emergency! I need help. Alert sent to ${recipientNames.joinToString(" and ")}.")
+
+        ReminderScheduler.showNotification(
+            context = appContext,
+            notificationId = 9911,
+            title = "🚨 SOS Sent to ${recipientNames.joinToString(" & ")}",
+            body = helpMessage
+        )
+
+        emergencySirenPlayer.startOneMinuteSiren {
+            localControls.update {
+                it.copy(
+                    fullScreenEmergencyAlert = it.fullScreenEmergencyAlert.copy(isSirenPlaying = false)
+                )
+            }
+        }
+
+        if (uiState.value.isSignedIn) {
+            viewModelScope.launch {
+                firebaseManager.recordSosAlert(
+                    userName = uiState.value.userName,
+                    locationMapLink = mapLink,
+                    timeLabel = timeText,
+                    source = "$source -> ${recipientNames.joinToString(", ")}"
+                )
+                firebaseManager.broadcastFamilySosSignal(
+                    groupCode = uiState.value.familyGroupCode,
+                    alertId = alertId,
+                    userName = uiState.value.userName,
+                    userPhone = uiState.value.userMobile,
+                    locationMapLink = mapLink,
+                    timeLabel = timeText,
+                    source = "SOS Sent • Emergency! I need help"
+                )
+                val emergencySummary = uiState.value.emergencyContacts
+                    .filter { it.phone.isNotBlank() }
+                    .joinToString(", ") { "${it.name} (${it.phone})" }
+                firebaseManager.syncFamilyGroupAndMembers(
+                    groupCode = uiState.value.familyGroupCode,
+                    groupName = uiState.value.familyGroupName,
+                    members = updatedMembers,
+                    emergencyContactsSummary = emergencySummary
+                )
+            }
+        }
+    }
+
+    fun triggerSosAlert(source: String = "SOS Button") {
+        val livePoint = uiState.value.liveGpsSession.routePoints.lastOrNull()
+        val (lat, lng) = SafetyLocationHelper.resolveCurrentCoordinatesWithLive(appContext, livePoint)
+        val mapLink = SafetyLocationHelper.buildOsmLocationLink(lat, lng)
+        val timeText = SafetyLocationHelper.currentFormattedTime()
+        val alertId = "sos_${System.currentTimeMillis()}"
+        val sosMessage = SafetyLocationHelper.buildEmergencyHelpMessage(mapLink, timeText)
 
         markPrimaryFamilyMembersEmergency(timeText)
 
@@ -812,7 +925,7 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
             )
         }
 
-        safetyVoiceHelper.speak("Emergency SOS! Siren ON. Family ki live location pampabadindi.")
+        safetyVoiceHelper.speak("Emergency SOS! Siren ON. Alert sent to Indu and Sathish.")
         emergencySirenPlayer.startOneMinuteSiren {
             localControls.update {
                 it.copy(sosAlertState = it.sosAlertState.copy(isSirenPlaying = false))

@@ -90,6 +90,7 @@ import com.example.data.WalkSurakshaUiState
 import com.example.ui.components.FamilyMapMarker
 import com.example.ui.components.HomeBottomNavigationBar
 import com.example.ui.components.LeafletOsmMapView
+import com.example.ui.components.SosHoldEmergencyCard
 import com.example.ui.theme.InkPrimary
 import com.example.ui.theme.InkSecondary
 import com.example.ui.theme.PureWhite
@@ -261,6 +262,11 @@ fun FamilyGroupScreen(
                     familyGroupCode = uiState.familyGroupCode,
                     primaryContactPhone = primaryFamilyOrEmergencyPhone,
                     onTest30MinInactivity = onTestMissingDetection
+                )
+
+                // 1b. Hold 3-Second SOS Alert Card
+                SosHoldEmergencyCard(
+                    onSosTriggered = onSosClick
                 )
 
                 // 2. Group Code Card (Create / Share Code Ex FAM1234)

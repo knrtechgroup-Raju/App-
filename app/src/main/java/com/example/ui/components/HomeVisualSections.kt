@@ -1,5 +1,7 @@
 package com.example.ui.components
 
+import android.widget.Toast
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -7,6 +9,9 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -51,8 +56,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -64,6 +75,10 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -72,6 +87,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
 import com.example.data.AppDestination
 import com.example.data.WalkSurakshaUiState
 import com.example.ui.theme.AccentSosRed
@@ -1076,6 +1092,164 @@ fun TodaysHealthCardsRow(
 }
 
 @Composable
+fun SosHoldEmergencyCard(
+    onSosTriggered: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    val haptic = LocalHapticFeedback.current
+    val latestOnTriggered by rememberUpdatedState(onSosTriggered)
+
+    var isPressed by remember { mutableStateOf(false) }
+    var holdProgress by remember { mutableFloatStateOf(0f) }
+    var secondsLeft by remember { mutableIntStateOf(3) }
+    var showTapHint by remember { mutableStateOf(false) }
+
+    LaunchedEffect(isPressed) {
+        if (!isPressed) {
+            holdProgress = 0f
+            secondsLeft = 3
+            return@LaunchedEffect
+        }
+        showTapHint = false
+        val startMs = System.currentTimeMillis()
+        val totalMs = 3000L
+        while (isPressed) {
+            val elapsed = System.currentTimeMillis() - startMs
+            holdProgress = (elapsed.toFloat() / totalMs.toFloat()).coerceIn(0f, 1f)
+            secondsLeft = (((totalMs - elapsed) + 999L) / 1000L).toInt().coerceIn(1, 3)
+            if (elapsed >= totalMs) {
+                isPressed = false
+                holdProgress = 0f
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                latestOnTriggered()
+                break
+            }
+            delay(25L)
+        }
+    }
+
+    LaunchedEffect(showTapHint) {
+        if (showTapHint) {
+            delay(2200L)
+            showTapHint = false
+        }
+    }
+
+    Surface(
+        shape = RoundedCornerShape(18.dp),
+        color = AccentSosRedSoft,
+        border = BorderStroke(1.5.dp, AccentSosRed),
+        shadowElevation = 3.dp,
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false)
+                    val downMs = System.currentTimeMillis()
+                    isPressed = true
+                    val upEvent = try {
+                        waitForUpOrCancellation()
+                    } finally {
+                        isPressed = false
+                    }
+                    val heldMs = System.currentTimeMillis() - downMs
+                    if (upEvent != null && heldMs in 40L..2900L) {
+                        showTapHint = true
+                        Toast.makeText(
+                            context,
+                            "Hold SOS button for 3 seconds to alert Indu & Sathish",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                }
+            }
+            .testTag("home_sos_hold_button")
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(62.dp)
+        ) {
+            if (holdProgress > 0f) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(holdProgress)
+                        .height(62.dp)
+                        .background(AccentSosRed)
+                )
+            }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(CircleShape)
+                            .background(if (holdProgress > 0.3f) PureWhite else AccentSosRed),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Warning,
+                            contentDescription = "SOS Hold 3 Seconds",
+                            tint = if (holdProgress > 0.3f) AccentSosRed else PureWhite,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+                    Column {
+                        Text(
+                            text = when {
+                                isPressed -> "Hold SOS... ${secondsLeft}s"
+                                showTapHint -> "Press & Hold 3 Seconds!"
+                                else -> "SOS Emergency • Hold 3 Sec"
+                            },
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.ExtraBold),
+                            color = if (holdProgress > 0.55f) PureWhite else AccentSosRed,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = if (isPressed) {
+                                "Sending alert + Kothagudem location to Indu & Sathish..."
+                            } else {
+                                "Alert Indu & Sathish + Kothagudem GPS"
+                            },
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                            color = if (holdProgress > 0.55f) PureWhite.copy(alpha = 0.92f) else InkPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = if (isPressed) PureWhite else AccentSosRed
+                ) {
+                    Text(
+                        text = if (isPressed) "${secondsLeft}s" else "HOLD 3s",
+                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.ExtraBold),
+                        color = if (isPressed) AccentSosRed else PureWhite,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
 fun HomeBottomNavigationBar(
     activeDestination: AppDestination = AppDestination.WalkAndRun,
     onHomeClick: () -> Unit,
@@ -1086,113 +1260,225 @@ fun HomeBottomNavigationBar(
     onWalkClick: () -> Unit = onProClick,
     onSosClick: () -> Unit = {}
 ) {
-    Box(
-        modifier = Modifier.fillMaxWidth(),
-        contentAlignment = Alignment.BottomCenter
-    ) {
-        Surface(
-            color = PureWhite,
-            shadowElevation = 10.dp,
-            border = BorderStroke(1.dp, Color(0xFFE8ECF2))
-        ) {
-            Row(
+    val context = LocalContext.current
+    val haptic = LocalHapticFeedback.current
+    val latestOnSosClick by rememberUpdatedState(onSosClick)
+
+    var isHoldingFooterSos by remember { mutableStateOf(false) }
+    var footerHoldProgress by remember { mutableFloatStateOf(0f) }
+    var footerSecondsLeft by remember { mutableIntStateOf(3) }
+    var showFooterHoldHint by remember { mutableStateOf(false) }
+
+    LaunchedEffect(isHoldingFooterSos) {
+        if (!isHoldingFooterSos) {
+            footerHoldProgress = 0f
+            footerSecondsLeft = 3
+            return@LaunchedEffect
+        }
+        showFooterHoldHint = false
+        val startMs = System.currentTimeMillis()
+        val totalMs = 3000L
+        while (isHoldingFooterSos) {
+            val elapsed = System.currentTimeMillis() - startMs
+            footerHoldProgress = (elapsed.toFloat() / totalMs.toFloat()).coerceIn(0f, 1f)
+            footerSecondsLeft = (((totalMs - elapsed) + 999L) / 1000L).toInt().coerceIn(1, 3)
+            if (elapsed >= totalMs) {
+                isHoldingFooterSos = false
+                footerHoldProgress = 0f
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                latestOnSosClick()
+                break
+            }
+            delay(25L)
+        }
+    }
+
+    LaunchedEffect(showFooterHoldHint) {
+        if (showFooterHoldHint) {
+            delay(2200L)
+            showFooterHoldHint = false
+        }
+    }
+
+    Column(modifier = Modifier.fillMaxWidth()) {
+        AnimatedVisibility(visible = isHoldingFooterSos || showFooterHoldHint) {
+            Surface(
+                color = AccentSosRed,
+                shape = RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .padding(horizontal = 6.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+                    .testTag("footer_sos_hold_banner")
             ) {
-                BottomBarNavTab(
-                    icon = Icons.Rounded.Home,
-                    label = "Home",
-                    selected = activeDestination == AppDestination.WalkAndRun,
-                    onClick = onHomeClick,
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("footer_home_button")
-                )
-
-                BottomBarNavTab(
-                    icon = Icons.Rounded.Group,
-                    label = "Family",
-                    selected = activeDestination == AppDestination.FamilyGroup || activeDestination == AppDestination.ReferEarn,
-                    onClick = onFriendsClick,
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("footer_friends_button")
-                )
-
-                // Center spacer for floating circular Walk button
-                Spacer(modifier = Modifier.width(68.dp))
-
-                BottomBarNavTab(
-                    icon = Icons.Rounded.EmojiEvents,
-                    label = "Challenge",
-                    selected = activeDestination == AppDestination.Challenges || activeDestination == AppDestination.Leaderboard,
-                    onClick = onReportsClick,
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("footer_reports_button")
-                )
-
-                // Footer SOS Emergency Button
-                Surface(
-                    onClick = onSosClick,
-                    shape = RoundedCornerShape(14.dp),
-                    color = AccentSosRedSoft,
-                    border = BorderStroke(1.dp, AccentSosRed.copy(alpha = 0.35f)),
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(50.dp)
-                        .padding(horizontal = 2.dp)
-                        .testTag("footer_sos_button")
+                Column(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    Column(
-                        modifier = Modifier.fillMaxSize(),
-                        verticalArrangement = Arrangement.Center,
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Warning,
-                            contentDescription = "Emergency SOS",
-                            tint = AccentSosRed,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Text(
-                            text = "SOS",
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontWeight = FontWeight.ExtraBold,
-                                fontSize = 10.sp
-                            ),
-                            color = AccentSosRed,
-                            maxLines = 1
+                    Text(
+                        text = if (isHoldingFooterSos) {
+                            "🚨 Hold SOS ${footerSecondsLeft}s to alert Indu & Sathish..."
+                        } else {
+                            "Press & hold SOS button for 3 seconds to send emergency alert"
+                        },
+                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.ExtraBold),
+                        color = PureWhite,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    if (isHoldingFooterSos) {
+                        LinearProgressIndicator(
+                            progress = { footerHoldProgress },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(5.dp)
+                                .clip(RoundedCornerShape(4.dp)),
+                            color = PureWhite,
+                            trackColor = PureWhite.copy(alpha = 0.28f)
                         )
                     }
                 }
             }
         }
 
-        // Center Floating Circular Orange Walk Button (matching reference style)
-        Surface(
-            onClick = onWalkClick,
-            shape = CircleShape,
-            color = RefOrange,
-            border = BorderStroke(3.dp, PureWhite),
-            shadowElevation = 8.dp,
-            modifier = Modifier
-                .navigationBarsPadding()
-                .offset(y = (-14).dp)
-                .size(56.dp)
-                .testTag("footer_walk_button")
+        Box(
+            modifier = Modifier.fillMaxWidth(),
+            contentAlignment = Alignment.BottomCenter
         ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.DirectionsWalk,
-                    contentDescription = "Start Walking",
-                    tint = PureWhite,
-                    modifier = Modifier.size(28.dp)
-                )
+            Surface(
+                color = PureWhite,
+                shadowElevation = 10.dp,
+                border = BorderStroke(1.dp, Color(0xFFE8ECF2))
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .navigationBarsPadding()
+                        .padding(horizontal = 6.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    BottomBarNavTab(
+                        icon = Icons.Rounded.Home,
+                        label = "Home",
+                        selected = activeDestination == AppDestination.WalkAndRun,
+                        onClick = onHomeClick,
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("footer_home_button")
+                    )
+
+                    BottomBarNavTab(
+                        icon = Icons.Rounded.Group,
+                        label = "Family",
+                        selected = activeDestination == AppDestination.FamilyGroup || activeDestination == AppDestination.ReferEarn,
+                        onClick = onFriendsClick,
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("footer_friends_button")
+                    )
+
+                    // Center spacer for floating circular Walk button
+                    Spacer(modifier = Modifier.width(68.dp))
+
+                    BottomBarNavTab(
+                        icon = Icons.Rounded.EmojiEvents,
+                        label = "Challenge",
+                        selected = activeDestination == AppDestination.Challenges || activeDestination == AppDestination.Leaderboard,
+                        onClick = onReportsClick,
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("footer_reports_button")
+                    )
+
+                    // Footer SOS Emergency Button (Hold 3 seconds)
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = if (isHoldingFooterSos) AccentSosRed else AccentSosRedSoft,
+                        border = BorderStroke(1.5.dp, AccentSosRed),
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(50.dp)
+                            .padding(horizontal = 2.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .pointerInput(Unit) {
+                                awaitEachGesture {
+                                    awaitFirstDown(requireUnconsumed = false)
+                                    val downMs = System.currentTimeMillis()
+                                    isHoldingFooterSos = true
+                                    val upEvent = try {
+                                        waitForUpOrCancellation()
+                                    } finally {
+                                        isHoldingFooterSos = false
+                                    }
+                                    val heldMs = System.currentTimeMillis() - downMs
+                                    if (upEvent != null && heldMs in 40L..2900L) {
+                                        showFooterHoldHint = true
+                                        Toast.makeText(
+                                            context,
+                                            "Hold SOS for 3 seconds",
+                                            Toast.LENGTH_SHORT
+                                        ).show()
+                                    }
+                                }
+                            }
+                            .testTag("footer_sos_button")
+                    ) {
+                        Box(modifier = Modifier.fillMaxSize()) {
+                            if (footerHoldProgress > 0f) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth(footerHoldProgress)
+                                        .fillMaxSize()
+                                        .background(AccentSosRed)
+                                )
+                            }
+                            Column(
+                                modifier = Modifier.fillMaxSize(),
+                                verticalArrangement = Arrangement.Center,
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Warning,
+                                    contentDescription = "Hold 3s for Emergency SOS",
+                                    tint = if (isHoldingFooterSos) PureWhite else AccentSosRed,
+                                    modifier = Modifier.size(19.dp)
+                                )
+                                Text(
+                                    text = if (isHoldingFooterSos) "${footerSecondsLeft}s" else "SOS 3s",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontWeight = FontWeight.ExtraBold,
+                                        fontSize = 10.sp
+                                    ),
+                                    color = if (isHoldingFooterSos) PureWhite else AccentSosRed,
+                                    maxLines = 1
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Center Floating Circular Orange Walk Button (matching reference style)
+            Surface(
+                onClick = onWalkClick,
+                shape = CircleShape,
+                color = RefOrange,
+                border = BorderStroke(3.dp, PureWhite),
+                shadowElevation = 8.dp,
+                modifier = Modifier
+                    .navigationBarsPadding()
+                    .offset(y = (-14).dp)
+                    .size(56.dp)
+                    .testTag("footer_walk_button")
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.DirectionsWalk,
+                        contentDescription = "Start Walking",
+                        tint = PureWhite,
+                        modifier = Modifier.size(28.dp)
+                    )
+                }
             }
         }
     }

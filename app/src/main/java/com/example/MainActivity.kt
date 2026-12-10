@@ -195,9 +195,7 @@ fun WalkSurakshaApp(
     }
 
     val triggerFooterSos: () -> Unit = {
-        runWithLocationPermission {
-            viewModel.triggerSosAlert("Footer SOS Button")
-        }
+        viewModel.triggerThreeSecondSosAlert("Footer SOS Button (3s Hold)")
     }
 
     // Global Safety & Celebration Overlays
@@ -277,9 +275,7 @@ fun WalkSurakshaApp(
                         onUpdateWeeklyGoal = { goal -> viewModel.updateWeeklyStepGoal(goal) },
                         onUpdateWater = { delta -> viewModel.updateWaterGlasses(delta) },
                         onSosClick = {
-                            runWithLocationPermission {
-                                viewModel.triggerSosAlert("Red SOS Button")
-                            }
+                            viewModel.triggerThreeSecondSosAlert("SOS Button (3s Hold)")
                         },
                         onShareLiveLocationClick = {
                             runWithLocationPermission {
