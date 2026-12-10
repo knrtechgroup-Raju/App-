@@ -205,8 +205,8 @@ data class FamilyMemberUi(
     val phone: String,
     val relation: String,
     val status: FamilySafetyStatus = FamilySafetyStatus.SAFE,
-    val latitude: Double = 17.3850,
-    val longitude: Double = 78.4867,
+    val latitude: Double = 17.5525,
+    val longitude: Double = 80.6235,
     val lastUpdatedText: String = "Just now"
 ) {
     val mapLink: String
@@ -230,7 +230,7 @@ data class MissingCheckState(
 data class FullScreenEmergencyAlertState(
     val isVisible: Boolean = false,
     val headline: String = "EMERGENCY! Nanna Padipoyaru!",
-    val locationLink: String = "https://maps.google.com/?q=17.3850,78.4867",
+    val locationLink: String = "https://maps.google.com/?q=17.5525,80.6235",
     val timeText: String = "",
     val contactPhone: String = "",
     val isSirenPlaying: Boolean = false
@@ -307,7 +307,8 @@ data class SosAlertState(
     val isVisible: Boolean = false,
     val triggerSource: String = "Button",
     val mapLink: String = "",
-    val sosMessage: String = ""
+    val sosMessage: String = "",
+    val isSirenPlaying: Boolean = false
 )
 
 sealed interface AiDailyGenState {

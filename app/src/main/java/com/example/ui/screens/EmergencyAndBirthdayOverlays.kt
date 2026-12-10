@@ -407,9 +407,10 @@ fun FullScreenRedEmergencyAlert(
 
                         Button(
                             onClick = {
-                                SafetyLocationHelper.launchWhatsAppOrShare(
+                                SafetyLocationHelper.launchDirectWhatsApp(
                                     context = context,
                                     message = "Nenu Velluthunna! Stay strong. Location: ${state.locationLink}",
+                                    phoneNumber = state.contactPhone,
                                     chooserTitle = "Nenu Velluthunna"
                                 )
                             },

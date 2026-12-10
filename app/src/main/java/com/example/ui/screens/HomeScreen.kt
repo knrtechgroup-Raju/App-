@@ -32,6 +32,7 @@ import androidx.compose.material.icons.rounded.HealthAndSafety
 import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Sms
+import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Warning
 import com.example.data.LocalizedStrings
 import androidx.compose.material3.AlertDialog
@@ -254,6 +255,7 @@ fun HomeScreen(
 fun SosAlertDialog(
     sosAlertState: SosAlertState,
     contacts: List<EmergencyContact>,
+    onStopSiren: () -> Unit = {},
     onManageContacts: () -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -342,6 +344,57 @@ fun SosAlertDialog(
                                 tint = InkPrimary,
                                 modifier = Modifier.size(18.dp)
                             )
+                        }
+                    }
+                }
+
+                if (sosAlertState.isSirenPlaying) {
+                    Surface(
+                        color = SosRed,
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("sos_siren_active_banner")
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.VolumeUp,
+                                    contentDescription = "SOS Siren Playing",
+                                    tint = PureWhite,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Text(
+                                    text = "LOUD SOS SIREN ON (1 Min)",
+                                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.ExtraBold),
+                                    color = PureWhite,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            Surface(
+                                onClick = onStopSiren,
+                                shape = RoundedCornerShape(50),
+                                color = PureWhite,
+                                modifier = Modifier.testTag("sos_stop_siren_button")
+                            ) {
+                                Text(
+                                    text = "Stop Siren",
+                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                    color = SosRed,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                                )
+                            }
                         }
                     }
                 }
@@ -584,9 +637,10 @@ fun SosAlertDialog(
 
                     Button(
                         onClick = {
-                            SafetyLocationHelper.launchWhatsAppOrShare(
+                            SafetyLocationHelper.launchDirectWhatsApp(
                                 context = context,
                                 message = sosAlertState.sosMessage,
+                                phoneNumber = validContacts.firstOrNull()?.phone,
                                 chooserTitle = "Send SOS WhatsApp"
                             )
                         },
@@ -609,6 +663,41 @@ fun SosAlertDialog(
                             maxLines = 1,
                             softWrap = false
                         )
+                    }
+                }
+
+                if (validContacts.isNotEmpty()) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        validContacts.take(3).forEach { contact ->
+                            val labelName = contact.name.ifBlank { contact.phone }.take(10)
+                            OutlinedButton(
+                                onClick = {
+                                    SafetyLocationHelper.launchDirectWhatsApp(
+                                        context = context,
+                                        message = sosAlertState.sosMessage,
+                                        phoneNumber = contact.phone,
+                                        chooserTitle = "WhatsApp $labelName"
+                                    )
+                                },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(40.dp),
+                                shape = RoundedCornerShape(12.dp),
+                                border = BorderStroke(1.dp, SurakshaGreen),
+                                contentPadding = PaddingValues(horizontal = 6.dp)
+                            ) {
+                                Text(
+                                    text = "WA → $labelName",
+                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                    color = StepWinGreenDark,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
                     }
                 }
 

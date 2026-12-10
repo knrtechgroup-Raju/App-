@@ -1,6 +1,14 @@
 package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
+import android.content.pm.PackageManager
+import android.provider.ContactsContract
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
+import androidx.compose.material.icons.rounded.Contacts
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -13,6 +21,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -536,6 +545,64 @@ fun EmergencyContactsScreen(
         }
     }
 
+    val context = LocalContext.current
+    var activePickingSlot by remember { mutableStateOf<Int?>(null) }
+
+    val contactPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickContact()
+    ) { uri ->
+        if (uri != null && activePickingSlot != null) {
+            val slot = activePickingSlot!!
+            val cursor = context.contentResolver.query(uri, null, null, null, null)
+            cursor?.use {
+                if (it.moveToFirst()) {
+                    val nameIdx = it.getColumnIndex(ContactsContract.Contacts.DISPLAY_NAME)
+                    val idIdx = it.getColumnIndex(ContactsContract.Contacts._ID)
+                    val hasPhoneIdx = it.getColumnIndex(ContactsContract.Contacts.HAS_PHONE_NUMBER)
+
+                    val name = if (nameIdx >= 0) it.getString(nameIdx) else ""
+                    val id = if (idIdx >= 0) it.getString(idIdx) else ""
+                    val hasPhone = if (hasPhoneIdx >= 0) it.getInt(hasPhoneIdx) else 0
+
+                    var phone = ""
+                    if (hasPhone > 0 && id.isNotBlank()) {
+                        val pCur = context.contentResolver.query(
+                            ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+                            null,
+                            ContactsContract.CommonDataKinds.Phone.CONTACT_ID + " = ?",
+                            arrayOf(id),
+                            null
+                        )
+                        pCur?.use { pc ->
+                            if (pc.moveToFirst()) {
+                                val numIdx = pc.getColumnIndex(ContactsContract.CommonDataKinds.Phone.NUMBER)
+                                if (numIdx >= 0) {
+                                    phone = pc.getString(numIdx).filter { it.isDigit() || it == '+' }
+                                }
+                            }
+                        }
+                    }
+
+                    val targetIndex = draftContacts.indexOfFirst { c -> c.slotIndex == slot }
+                    if (targetIndex >= 0) {
+                        draftContacts[targetIndex] = draftContacts[targetIndex].copy(
+                            name = name.take(60),
+                            phone = phone.take(13)
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    val contactPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted && activePickingSlot != null) {
+            contactPickerLauncher.launch(null)
+        }
+    }
+
     LaunchedEffect(statusBannerMessage) {
         if (!statusBannerMessage.isNullOrBlank()) {
             snackbarHostState.showSnackbar(statusBannerMessage)
@@ -634,20 +701,48 @@ fun EmergencyContactsScreen(
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             Row(
+                                modifier = Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                horizontalArrangement = Arrangement.SpaceBetween
                             ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.CheckCircle,
-                                    contentDescription = null,
-                                    tint = if (contact.phone.length >= 10) SurakshaGreen else SurakshaOrange,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                                Text(
-                                    text = "Emergency Contact ${contact.slotIndex}",
-                                    style = MaterialTheme.typography.titleSmall,
-                                    color = SurakshaGreenDark
-                                )
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.CheckCircle,
+                                        contentDescription = null,
+                                        tint = if (contact.phone.length >= 10) SurakshaGreen else SurakshaOrange,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Text(
+                                        text = "Emergency Contact ${contact.slotIndex}",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = SurakshaGreenDark
+                                    )
+                                }
+
+                                OutlinedButton(
+                                    onClick = {
+                                        activePickingSlot = contact.slotIndex
+                                        if (ContextCompat.checkSelfPermission(context, android.Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED) {
+                                            contactPickerLauncher.launch(null)
+                                        } else {
+                                            contactPermissionLauncher.launch(android.Manifest.permission.READ_CONTACTS)
+                                        }
+                                    },
+                                    shape = RoundedCornerShape(8.dp),
+                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Contacts,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(14.dp),
+                                        tint = SurakshaGreenDark
+                                    )
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text("Google Contacts", style = MaterialTheme.typography.labelSmall)
+                                }
                             }
 
                             OutlinedTextField(

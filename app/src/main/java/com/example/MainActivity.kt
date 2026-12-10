@@ -204,6 +204,7 @@ fun WalkSurakshaApp(
     SosAlertDialog(
         sosAlertState = uiState.sosAlertState,
         contacts = uiState.emergencyContacts,
+        onStopSiren = { viewModel.stopSosSirenOnly() },
         onManageContacts = {
             viewModel.dismissSosAlert()
             viewModel.navigateTo(AppDestination.EmergencyContacts)
@@ -292,9 +293,15 @@ fun WalkSurakshaApp(
                 }
 
                 AppDestination.LiveGpsTracker -> {
+                    val primaryContactPhone = uiState.emergencyContacts.firstOrNull { it.phone.isNotBlank() }?.phone
+                        ?: uiState.familyMembers.firstOrNull { it.phone.isNotBlank() }?.phone
                     LiveGpsTrackerScreen(
                         session = uiState.liveGpsSession,
                         strings = strings,
+                        primaryContactPhone = primaryContactPhone,
+                        onWebViewLocationUpdate = { lat, lng, acc ->
+                            viewModel.onWebViewGeoLocationUpdate(lat, lng, acc)
+                        },
                         onStartWalk = {
                             runWithLocationPermission {
                                 viewModel.startLiveGpsSession(GpsWalkMode.WALK)

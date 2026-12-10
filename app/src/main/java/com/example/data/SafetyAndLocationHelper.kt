@@ -173,6 +173,10 @@ class EmergencySirenPlayer(context: Context) {
 
 object SafetyLocationHelper {
 
+    const val KOTHAGUDEM_LAT = 17.5525
+    const val KOTHAGUDEM_LNG = 80.6235
+    const val KOTHAGUDEM_ZOOM = 15
+
     fun hasLocationPermission(context: Context): Boolean {
         val fine = ContextCompat.checkSelfPermission(
             context,
@@ -188,10 +192,10 @@ object SafetyLocationHelper {
     @SuppressLint("MissingPermission")
     fun resolveCurrentCoordinates(context: Context): Pair<Double, Double> {
         if (!hasLocationPermission(context)) {
-            return 17.3850 to 78.4867
+            return KOTHAGUDEM_LAT to KOTHAGUDEM_LNG
         }
         val locationManager = context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager
-            ?: return 17.3850 to 78.4867
+            ?: return KOTHAGUDEM_LAT to KOTHAGUDEM_LNG
 
         val providers = listOf(
             LocationManager.GPS_PROVIDER,
@@ -209,10 +213,14 @@ object SafetyLocationHelper {
                 bestLocation = loc
             }
         }
-        return if (bestLocation != null) {
-            bestLocation.latitude to bestLocation.longitude
+        if (bestLocation == null) {
+            return KOTHAGUDEM_LAT to KOTHAGUDEM_LNG
+        }
+        val isUsEmulatorMock = bestLocation.latitude in 37.3..37.5 && bestLocation.longitude in -122.2..-121.9
+        return if (isUsEmulatorMock) {
+            KOTHAGUDEM_LAT to KOTHAGUDEM_LNG
         } else {
-            17.3850 to 78.4867
+            bestLocation.latitude to bestLocation.longitude
         }
     }
 
@@ -241,29 +249,25 @@ object SafetyLocationHelper {
         runCatching { context.startActivity(intent) }
     }
 
+    fun openOpenStreetMap(
+        context: Context,
+        latitude: Double,
+        longitude: Double
+    ) {
+        val osmUri = Uri.parse("https://www.openstreetmap.org/?mlat=$latitude&mlon=$longitude#map=$KOTHAGUDEM_ZOOM/$latitude/$longitude")
+        val osmIntent = Intent(Intent.ACTION_VIEW, osmUri).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        runCatching { context.startActivity(osmIntent) }
+    }
+
     fun openGoogleMaps(
         context: Context,
         latitude: Double,
         longitude: Double,
         label: String = "Walk & Suraksha Live Location"
     ) {
-        val encodedLabel = Uri.encode(label)
-        val geoUri = Uri.parse("geo:$latitude,$longitude?q=$latitude,$longitude($encodedLabel)")
-        val mapsIntent = Intent(Intent.ACTION_VIEW, geoUri).apply {
-            setPackage("com.google.android.apps.maps")
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        }
-        val launchedMaps = runCatching {
-            context.startActivity(mapsIntent)
-            true
-        }.getOrDefault(false)
-        if (!launchedMaps) {
-            val webUri = Uri.parse("https://maps.google.com/?q=$latitude,$longitude")
-            val webIntent = Intent(Intent.ACTION_VIEW, webUri).apply {
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            }
-            runCatching { context.startActivity(webIntent) }
-        }
+        openOpenStreetMap(context, latitude, longitude)
     }
 
     fun launchSmsIntent(context: Context, contacts: List<EmergencyContact>, message: String) {
@@ -280,11 +284,73 @@ object SafetyLocationHelper {
         }
     }
 
-    fun launchWhatsAppOrShare(context: Context, message: String, chooserTitle: String) {
+    fun normalizePhoneForWhatsApp(rawPhone: String): String {
+        val digits = rawPhone.filter { it.isDigit() }
+        if (digits.isBlank()) return ""
+        return when {
+            digits.length == 10 -> "91$digits"
+            digits.length == 11 && digits.startsWith("0") -> "91${digits.drop(1)}"
+            else -> digits
+        }
+    }
+
+    fun launchDirectWhatsApp(
+        context: Context,
+        message: String,
+        phoneNumber: String? = null,
+        chooserTitle: String = "Share on WhatsApp"
+    ) {
+        val encodedText = Uri.encode(message)
+        val cleanPhone = phoneNumber?.let(::normalizePhoneForWhatsApp).orEmpty()
+
+        if (cleanPhone.isNotBlank()) {
+            val directPhoneUri = Uri.parse("whatsapp://send?phone=$cleanPhone&text=$encodedText")
+            for (pkg in listOf("com.whatsapp", "com.whatsapp.w4b", null)) {
+                val intent = Intent(Intent.ACTION_VIEW, directPhoneUri).apply {
+                    if (pkg != null) setPackage(pkg)
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                val started = runCatching {
+                    context.startActivity(intent)
+                    true
+                }.getOrDefault(false)
+                if (started) return
+            }
+
+            val apiUri = Uri.parse("https://api.whatsapp.com/send?phone=$cleanPhone&text=$encodedText")
+            val webIntent = Intent(Intent.ACTION_VIEW, apiUri).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            if (runCatching { context.startActivity(webIntent); true }.getOrDefault(false)) return
+        }
+
+        val textOnlyUri = Uri.parse("whatsapp://send?text=$encodedText")
+        for (pkg in listOf("com.whatsapp", "com.whatsapp.w4b", null)) {
+            val intent = Intent(Intent.ACTION_VIEW, textOnlyUri).apply {
+                if (pkg != null) setPackage(pkg)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            if (runCatching { context.startActivity(intent); true }.getOrDefault(false)) return
+        }
+
         launchSocialShare(
             context = context,
             message = message,
             targetPackage = "com.whatsapp",
+            chooserTitle = chooserTitle
+        )
+    }
+
+    fun launchWhatsAppOrShare(
+        context: Context,
+        message: String,
+        chooserTitle: String,
+        phoneNumber: String? = null
+    ) {
+        launchDirectWhatsApp(
+            context = context,
+            message = message,
+            phoneNumber = phoneNumber,
             chooserTitle = chooserTitle
         )
     }

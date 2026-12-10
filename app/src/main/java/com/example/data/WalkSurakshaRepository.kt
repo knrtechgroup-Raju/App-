@@ -54,24 +54,24 @@ data class StoredProgress(
 
 fun defaultFamilyMembers(): List<FamilyMemberUi> = listOf(
     FamilyMemberUi(
-        id = "fam_priya",
-        name = "Priya Sharma",
+        id = "fam_indu",
+        name = "Indu",
         phone = "9848012345",
-        relation = "Friend",
+        relation = "Family",
         status = FamilySafetyStatus.SAFE,
-        latitude = 17.3850,
-        longitude = 78.4867,
-        lastUpdatedText = "Joined today • +10 Coins"
+        latitude = 17.5568,
+        longitude = 80.6192,
+        lastUpdatedText = "Bhadradri Kothagudem • Safe"
     ),
     FamilyMemberUi(
-        id = "fam_nira",
-        name = "Nira Patel",
+        id = "fam_sathish",
+        name = "Sathish",
         phone = "9848054321",
-        relation = "Friend",
+        relation = "Family",
         status = FamilySafetyStatus.SAFE,
-        latitude = 17.3924,
-        longitude = 78.4712,
-        lastUpdatedText = "Active 5m ago • +10 Coins"
+        latitude = 17.5486,
+        longitude = 80.6288,
+        lastUpdatedText = "Bhadradri Kothagudem • Live"
     )
 )
 
@@ -125,7 +125,12 @@ class WalkSurakshaRepository(private val context: Context) {
 
         val parsedContacts = parseContacts(prefs[Keys.EMERGENCY_CONTACTS])
         val parsedMembers = if (prefs.contains(Keys.FAMILY_MEMBERS)) {
-            parseFamilyMembers(prefs[Keys.FAMILY_MEMBERS])
+            val loaded = parseFamilyMembers(prefs[Keys.FAMILY_MEMBERS])
+            if (loaded.isEmpty() || loaded.all { it.id == "fam_priya" || it.id == "fam_nira" }) {
+                defaultFamilyMembers()
+            } else {
+                loaded
+            }
         } else {
             defaultFamilyMembers()
         }
@@ -511,14 +516,17 @@ class WalkSurakshaRepository(private val context: Context) {
         return raw.split(";").mapNotNull { entry ->
             val parts = entry.split("|")
             if (parts.size >= 8) {
+                val rawLat = parts[5].toDoubleOrNull()
+                val rawLng = parts[6].toDoubleOrNull()
+                val isValidIndia = rawLat != null && rawLng != null && rawLat in 6.0..38.0 && rawLng in 68.0..98.0
                 FamilyMemberUi(
                     id = parts[0],
                     name = parts[1],
                     phone = parts[2],
                     relation = parts[3],
                     status = FamilySafetyStatus.fromRaw(parts[4]),
-                    latitude = parts[5].toDoubleOrNull() ?: 17.3850,
-                    longitude = parts[6].toDoubleOrNull() ?: 78.4867,
+                    latitude = if (isValidIndia) rawLat!! else 17.5525,
+                    longitude = if (isValidIndia) rawLng!! else 80.6235,
                     lastUpdatedText = parts[7]
                 )
             } else {

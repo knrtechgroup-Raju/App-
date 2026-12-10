@@ -1,8 +1,10 @@
 package com.example.ui.screens
 
+import android.Manifest
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -70,7 +72,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
@@ -86,7 +87,9 @@ import com.example.data.FamilySafetyStatus
 import com.example.data.LocalizedStrings
 import com.example.data.SafetyLocationHelper
 import com.example.data.WalkSurakshaUiState
+import com.example.ui.components.FamilyMapMarker
 import com.example.ui.components.HomeBottomNavigationBar
+import com.example.ui.components.LeafletOsmMapView
 import com.example.ui.theme.InkPrimary
 import com.example.ui.theme.InkSecondary
 import com.example.ui.theme.PureWhite
@@ -249,9 +252,14 @@ fun FamilyGroupScreen(
                     .fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
+                val primaryFamilyOrEmergencyPhone = uiState.familyMembers.firstOrNull { it.phone.isNotBlank() }?.phone
+                    ?: uiState.emergencyContacts.firstOrNull { it.phone.isNotBlank() }?.phone
+
                 // 1. Family Live Tracking Map & 30-Min Inactivity Auto-Alert ("Meeru ok na?")
                 FamilyLiveTrackingMapCard(
                     members = uiState.familyMembers,
+                    familyGroupCode = uiState.familyGroupCode,
+                    primaryContactPhone = primaryFamilyOrEmergencyPhone,
                     onTest30MinInactivity = onTestMissingDetection
                 )
 
@@ -332,9 +340,10 @@ fun FamilyGroupScreen(
                                     scope.launch {
                                         snackbarHostState.showSnackbar("Group Code ${uiState.familyGroupCode} copied!")
                                     }
-                                    SafetyLocationHelper.launchWhatsAppOrShare(
+                                    SafetyLocationHelper.launchDirectWhatsApp(
                                         context = context,
                                         message = "Join my Walk & Suraksha Family Safety Group! Code: ${uiState.familyGroupCode}",
+                                        phoneNumber = primaryFamilyOrEmergencyPhone,
                                         chooserTitle = "Share Group Code"
                                     )
                                 },
@@ -502,10 +511,11 @@ fun FamilyGroupScreen(
                                         }
                                         IconButton(
                                             onClick = {
-                                                SafetyLocationHelper.launchWhatsAppOrShare(
-                                                    context,
-                                                    "${member.name} Live Location: ${member.mapLink}",
-                                                    "Member Location"
+                                                SafetyLocationHelper.launchDirectWhatsApp(
+                                                    context = context,
+                                                    message = "${member.name} Live Location: ${member.mapLink}",
+                                                    phoneNumber = member.phone,
+                                                    chooserTitle = "Member Location"
                                                 )
                                             }
                                         ) {
@@ -632,8 +642,45 @@ fun FamilyGroupScreen(
 @Composable
 private fun FamilyLiveTrackingMapCard(
     members: List<com.example.data.FamilyMemberUi>,
+    familyGroupCode: String,
+    primaryContactPhone: String?,
     onTest30MinInactivity: () -> Unit
 ) {
+    val context = LocalContext.current
+    var hasLocationPermission by remember {
+        mutableStateOf(SafetyLocationHelper.hasLocationPermission(context))
+    }
+    var geoPermissionDenied by remember { mutableStateOf(false) }
+
+    val permissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestMultiplePermissions()
+    ) { result ->
+        val granted = result[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
+            result[Manifest.permission.ACCESS_COARSE_LOCATION] == true ||
+            SafetyLocationHelper.hasLocationPermission(context)
+        hasLocationPermission = granted
+        geoPermissionDenied = !granted
+    }
+
+    val familyMarkers = remember(members) {
+        members.mapIndexed { idx, member ->
+            val inIndia = member.latitude in 6.0..38.0 && member.longitude in 68.0..98.0
+            val offsetLat = if (idx % 2 == 0) 0.0043 else -0.0039
+            val offsetLng = if (idx % 2 == 0) -0.0043 else 0.0053
+            val safeLat = if (inIndia) member.latitude else SafetyLocationHelper.KOTHAGUDEM_LAT + offsetLat
+            val safeLng = if (inIndia) member.longitude else SafetyLocationHelper.KOTHAGUDEM_LNG + offsetLng
+            FamilyMapMarker(
+                id = member.id,
+                name = member.name,
+                relation = member.relation,
+                statusLabel = "${member.status.label} • ${member.lastUpdatedText}",
+                isEmergency = member.status == FamilySafetyStatus.EMERGENCY,
+                latitude = safeLat,
+                longitude = safeLng
+            )
+        }
+    }
+
     Card(
         shape = RoundedCornerShape(22.dp),
         colors = CardDefaults.cardColors(containerColor = PureWhite),
@@ -656,14 +703,14 @@ private fun FamilyLiveTrackingMapCard(
                 ) {
                     Icon(Icons.Rounded.LocationOn, contentDescription = null, tint = SurakshaGreen)
                     Text(
-                        text = "Family Live Tracking Map",
+                        text = "Family Live Tracking • Kothagudem",
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                         color = SurakshaGreenDark
                     )
                 }
                 Surface(color = SurakshaGreenSoft, shape = RoundedCornerShape(50)) {
                     Text(
-                        text = "LIVE 🟢",
+                        text = "OSM LIVE 🟢",
                         style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                         color = SurakshaGreenDark,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
@@ -672,71 +719,131 @@ private fun FamilyLiveTrackingMapCard(
             }
 
             Text(
-                text = "Family members andarni okate map lo chudachu. Pillalu School ki vellara, peddalu Intlo unnara live ga kanipistundi!",
+                text = "Bhadradri Kothagudem (${SafetyLocationHelper.KOTHAGUDEM_LAT}, ${SafetyLocationHelper.KOTHAGUDEM_LNG}) lo family members Indu & Sathish live location chudachu!",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
-            // Live Map Canvas representing family member locations (Home, School, Park)
+            if (!hasLocationPermission || geoPermissionDenied) {
+                Surface(
+                    color = SurakshaOrangeSoft,
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, SurakshaOrangeBorder),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("family_location_denied_banner")
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = "Location allow cheyandi (Showing Kothagudem map)",
+                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                            color = InkPrimary,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Button(
+                            onClick = {
+                                permissionLauncher.launch(
+                                    arrayOf(
+                                        Manifest.permission.ACCESS_FINE_LOCATION,
+                                        Manifest.permission.ACCESS_COARSE_LOCATION
+                                    )
+                                )
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = SurakshaOrange, contentColor = PureWhite),
+                            shape = RoundedCornerShape(10.dp)
+                        ) {
+                            Text("Allow", style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                }
+            }
+
+            // Interactive Leaflet + OpenStreetMap centered on Bhadradri Kothagudem with family markers
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(180.dp)
+                    .height(230.dp)
                     .clip(RoundedCornerShape(16.dp))
-                    .background(Color(0xFFF1F8E9)),
-                contentAlignment = Alignment.Center
+                    .background(Color(0xFFEAF4EC))
             ) {
-                Canvas(modifier = Modifier.fillMaxSize()) {
-                    val step = 40.dp.toPx()
-                    var x = step
-                    while (x < size.width) {
-                        drawLine(Color(0xFFDCE7D2), Offset(x, 0f), Offset(x, size.height), strokeWidth = 2f)
-                        x += step
-                    }
-                    var y = step
-                    while (y < size.height) {
-                        drawLine(Color(0xFFDCE7D2), Offset(0f, y), Offset(size.width, y), strokeWidth = 2f)
-                        y += step
-                    }
-
-                    // Home Base (Intlo)
-                    drawCircle(SurakshaGreen, radius = 10.dp.toPx(), center = Offset(size.width * 0.25f, size.height * 0.3f))
-                    // School (Pillalu)
-                    drawCircle(SurakshaOrange, radius = 10.dp.toPx(), center = Offset(size.width * 0.75f, size.height * 0.7f))
-                }
-
-                Column(
+                LeafletOsmMapView(
+                    centerLat = SafetyLocationHelper.KOTHAGUDEM_LAT,
+                    centerLng = SafetyLocationHelper.KOTHAGUDEM_LNG,
+                    defaultZoom = SafetyLocationHelper.KOTHAGUDEM_ZOOM,
+                    familyMarkers = familyMarkers,
+                    hasLocationPermission = hasLocationPermission,
+                    enableWatchPosition = true,
+                    autoFollowUser = false,
+                    onLocationPermissionDenied = {
+                        geoPermissionDenied = true
+                    },
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(12.dp),
-                    verticalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Surface(color = PureWhite, shape = RoundedCornerShape(8.dp), shadowElevation = 2.dp) {
-                            Text(text = "🏠 Intlo (Safe)", style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(6.dp), color = SurakshaGreenDark)
-                        }
-                        Surface(color = PureWhite, shape = RoundedCornerShape(8.dp), shadowElevation = 2.dp) {
-                            Text(text = "🏫 School (Pillalu)", style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(6.dp), color = SurakshaOrange)
-                        }
-                    }
+                        .testTag("family_leaflet_map")
+                )
 
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.Center
-                    ) {
-                        Surface(color = PureWhite, shape = RoundedCornerShape(10.dp), shadowElevation = 3.dp) {
-                            Text(
-                                text = "🟢 ${members.size} Family Members Live on Map",
-                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                                color = SurakshaGreenDark,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                            )
-                        }
-                    }
+                Surface(
+                    color = PureWhite.copy(alpha = 0.94f),
+                    shape = RoundedCornerShape(10.dp),
+                    shadowElevation = 3.dp,
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(8.dp)
+                ) {
+                    Text(
+                        text = "🟢 ${members.size} Members • Bhadradri Kothagudem",
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                        color = SurakshaGreenDark,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                    )
                 }
+            }
+
+            Surface(
+                color = SurakshaGreenSoft,
+                shape = RoundedCornerShape(12.dp),
+                border = BorderStroke(1.dp, SurakshaGreen.copy(alpha = 0.3f)),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        text = "Group: $familyGroupCode • Dual-Device Siren Sync ON",
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                        color = SurakshaGreenDark,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+
+            Button(
+                onClick = {
+                    val mapLink = SafetyLocationHelper.resolveCurrentMapLink(context)
+                    val msg = SafetyLocationHelper.buildSafeLocationMessage(mapLink)
+                    SafetyLocationHelper.launchDirectWhatsApp(
+                        context = context,
+                        message = msg,
+                        phoneNumber = primaryContactPhone,
+                        chooserTitle = "Direct WhatsApp Live Location"
+                    )
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)
+                    .testTag("family_direct_whatsapp_location_button"),
+                shape = RoundedCornerShape(14.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = SurakshaGreen, contentColor = PureWhite)
+            ) {
+                Icon(Icons.Rounded.Share, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(modifier = Modifier.width(8.dp))
+                Text("Direct WhatsApp Live Location", style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold))
             }
 
             // 30-Min Inactivity Auto-Alert Guard

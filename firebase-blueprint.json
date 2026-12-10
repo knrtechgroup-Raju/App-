@@ -176,6 +176,26 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["userId", "date", "mode", "distanceKm", "durationMinutes", "caloriesKcal", "steps", "coins", "routePoints", "createdAt"]
+    },
+    "FamilySosSignal": {
+      "title": "FamilySosSignal",
+      "description": "Real-time family group SOS siren broadcast signal shared between family members via groupCode",
+      "type": "object",
+      "properties": {
+        "groupCode": { "type": "string" },
+        "alertId": { "type": "string" },
+        "triggeredByUid": { "type": "string" },
+        "triggeredByName": { "type": "string" },
+        "triggeredByPhone": { "type": "string" },
+        "locationMapLink": { "type": "string" },
+        "timeLabel": { "type": "string" },
+        "source": { "type": "string" },
+        "status": { "type": "string", "enum": ["EMERGENCY", "SAFE"] },
+        "resolvedByUid": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["groupCode", "alertId", "triggeredByUid", "triggeredByName", "locationMapLink", "timeLabel", "status", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -190,6 +210,7 @@
     "/quiz_results/{resultId}": { "schema": { "$ref": "#/entities/QuizResult" }, "description": "Quiz completion logs" },
     "/sos_alerts/{alertId}": { "schema": { "$ref": "#/entities/SosAlert" }, "description": "Emergency SOS alerts" },
     "/health_tips/{tipId}": { "schema": { "$ref": "#/entities/HealthTip" }, "description": "Gemini daily health tips & TATA quiz" },
-    "/walk_routes/{routeId}": { "schema": { "$ref": "#/entities/WalkRoute" }, "description": "GPS walk & run routes" }
+    "/walk_routes/{routeId}": { "schema": { "$ref": "#/entities/WalkRoute" }, "description": "GPS walk & run routes" },
+    "/family_sos_signals/{groupCode}": { "schema": { "$ref": "#/entities/FamilySosSignal" }, "description": "Real-time family SOS siren broadcast signals" }
   }
 }

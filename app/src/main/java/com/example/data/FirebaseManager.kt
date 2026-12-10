@@ -192,8 +192,8 @@ data class FamilyMemberRecord(
     val phone: String = "",
     val relation: String = "Family",
     val safetyStatus: String = "SAFE",
-    val latitude: Double = 17.3850,
-    val longitude: Double = 78.4867,
+    val latitude: Double = 17.5525,
+    val longitude: Double = 80.6235,
     val lastUpdatedText: String = "Just now",
     @ServerTimestamp val createdAt: Timestamp? = null,
     @ServerTimestamp val updatedAt: Timestamp? = null
@@ -230,6 +230,24 @@ data class WalkRouteRecord(
     val coins: Int = 0,
     val routePoints: List<Map<String, Double>> = emptyList(),
     @ServerTimestamp val createdAt: Timestamp? = null
+)
+
+@Keep
+@IgnoreExtraProperties
+data class FamilySosSignalRecord(
+    @DocumentId val id: String = "",
+    val groupCode: String = "",
+    val alertId: String = "",
+    val triggeredByUid: String = "",
+    val triggeredByName: String = "",
+    val triggeredByPhone: String = "",
+    val locationMapLink: String = "",
+    val timeLabel: String = "",
+    val source: String = "",
+    val status: String = "EMERGENCY",
+    val resolvedByUid: String = "",
+    @ServerTimestamp val createdAt: Timestamp? = null,
+    @ServerTimestamp val updatedAt: Timestamp? = null
 )
 
 class FirebaseManager(context: Context) {
@@ -1033,6 +1051,112 @@ class FirebaseManager(context: Context) {
             handleFirestoreError(e, OperationType.CREATE, docPath)
             Result.failure(e)
         }
+    }
+
+    suspend fun broadcastFamilySosSignal(
+        groupCode: String,
+        alertId: String,
+        userName: String,
+        userPhone: String,
+        locationMapLink: String,
+        timeLabel: String,
+        source: String
+    ): Result<Unit> {
+        val uid = auth.currentUser?.uid?.takeIf { it.isNotBlank() }
+            ?: return Result.failure(IllegalStateException("Not signed in"))
+        val cleanCode = groupCode.uppercase().filter { it.isLetterOrDigit() || it == '_' || it == '-' }.take(16)
+        if (cleanCode.length !in 4..16) {
+            return Result.failure(IllegalArgumentException("Group code must be 4-16 chars"))
+        }
+        val docRef = db.collection("family_sos_signals").document(cleanCode)
+        return try {
+            val existing = docRef.get().await()
+            val createdAtValue: Any = existing.getTimestamp("createdAt") ?: FieldValue.serverTimestamp()
+            val payload = mapOf(
+                "groupCode" to cleanCode,
+                "alertId" to alertId.take(80),
+                "triggeredByUid" to uid,
+                "triggeredByName" to userName.trim().ifBlank { "Walk Hero" }.take(60),
+                "triggeredByPhone" to userPhone.filter { it.isDigit() }.take(15),
+                "locationMapLink" to locationMapLink.take(240),
+                "timeLabel" to timeLabel.take(60),
+                "source" to source.take(80),
+                "status" to "EMERGENCY",
+                "resolvedByUid" to "",
+                "createdAt" to createdAtValue,
+                "updatedAt" to FieldValue.serverTimestamp()
+            )
+            docRef.set(payload).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.WRITE, docRef.path)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun resolveFamilySosSignal(groupCode: String): Result<Unit> {
+        val uid = auth.currentUser?.uid?.takeIf { it.isNotBlank() }
+            ?: return Result.failure(IllegalStateException("Not signed in"))
+        val cleanCode = groupCode.uppercase().filter { it.isLetterOrDigit() || it == '_' || it == '-' }.take(16)
+        if (cleanCode.length !in 4..16) {
+            return Result.failure(IllegalArgumentException("Group code must be 4-16 chars"))
+        }
+        val docRef = db.collection("family_sos_signals").document(cleanCode)
+        return try {
+            val existing = docRef.get().await()
+            if (!existing.exists()) return Result.success(Unit)
+            docRef.update(
+                mapOf(
+                    "status" to "SAFE",
+                    "resolvedByUid" to uid,
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+            ).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, docRef.path)
+            Result.failure(e)
+        }
+    }
+
+    fun observeFamilySosSignal(groupCode: String): Flow<FamilySosSignalRecord?> = flow {
+        val uid = auth.currentUser?.uid
+        val cleanCode = groupCode.uppercase().filter { it.isLetterOrDigit() || it == '_' || it == '-' }.take(16)
+        if (uid.isNullOrBlank() || cleanCode.length !in 4..16) {
+            emit(null)
+            return@flow
+        }
+        val path = "family_sos_signals/$cleanCode"
+        emitAll(
+            db.collection("family_sos_signals")
+                .document(cleanCode)
+                .snapshots()
+                .map { snapshot ->
+                    if (snapshot.exists()) {
+                        snapshot.toObject(
+                            FamilySosSignalRecord::class.java,
+                            DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+                        )
+                    } else {
+                        null
+                    }
+                }
+                .catch { error ->
+                    val firestoreError = generateSequence(error) { it.cause }
+                        .filterIsInstance<FirebaseFirestoreException>()
+                        .firstOrNull()
+                    if (firestoreError == null && error is CancellationException) throw error
+                    val exceptionToLog = firestoreError ?: (error as? Exception)
+                    if (exceptionToLog != null && auth.currentUser?.uid == uid) {
+                        handleFirestoreError(exceptionToLog, OperationType.GET, path)
+                    }
+                    emit(null)
+                }
+        )
     }
 
     companion object {

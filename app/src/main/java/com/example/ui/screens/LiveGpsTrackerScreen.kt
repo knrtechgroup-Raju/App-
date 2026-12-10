@@ -77,14 +77,13 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.example.BuildConfig
 import com.example.R
 import com.example.data.GpsPoint
 import com.example.data.GpsWalkMode
 import com.example.data.LiveGpsSessionState
 import com.example.data.LocalizedStrings
 import com.example.data.SafetyLocationHelper
-import com.example.ui.components.NativeTileMapView
+import com.example.ui.components.LeafletOsmMapView
 import com.example.ui.theme.InkPrimary
 import com.example.ui.theme.PureWhite
 import com.example.ui.theme.RefBlue
@@ -98,20 +97,10 @@ import com.example.ui.theme.SurakshaGreen
 import com.example.ui.theme.SurakshaGreenDark
 import com.example.ui.theme.SurakshaGreenSoft
 import com.example.ui.theme.SurakshaOrange
+import com.example.ui.theme.SurakshaOrangeBorder
+import com.example.ui.theme.SurakshaOrangeSoft
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
-import com.google.android.gms.maps.CameraUpdateFactory
-import com.google.android.gms.maps.model.BitmapDescriptorFactory
-import com.google.android.gms.maps.model.CameraPosition
-import com.google.android.gms.maps.model.LatLng
-import com.google.maps.android.compose.GoogleMap
-import com.google.maps.android.compose.MapProperties
-import com.google.maps.android.compose.MapType
-import com.google.maps.android.compose.MapUiSettings
-import com.google.maps.android.compose.Marker
-import com.google.maps.android.compose.MarkerState
-import com.google.maps.android.compose.Polyline
-import com.google.maps.android.compose.rememberCameraPositionState
 import java.util.Locale
 
 private val MapBlueDot = Color(0xFF0284C7)
@@ -123,6 +112,8 @@ private val MapSatelliteBg = Color(0xFF102027)
 fun LiveGpsTrackerScreen(
     session: LiveGpsSessionState,
     strings: LocalizedStrings,
+    primaryContactPhone: String? = null,
+    onWebViewLocationUpdate: (Double, Double, Float) -> Unit = { _, _, _ -> },
     onStartWalk: () -> Unit,
     onStartRun: () -> Unit,
     onPause: () -> Unit,
@@ -136,24 +127,25 @@ fun LiveGpsTrackerScreen(
 ) {
     BackHandler(onBack = onBack)
     val context = LocalContext.current
-    var isSatelliteMode by remember { mutableStateOf(true) }
+    var isSatelliteMode by remember { mutableStateOf(false) }
     var isControlsLocked by remember { mutableStateOf(false) }
 
-    val hasValidMapsKey = remember {
-        val key = BuildConfig.MAPS_API_KEY
-        key.isNotBlank() && key != "MAPS_API_KEY_DEFAULT_VALUE"
-    }
     var hasLocationPermission by remember {
         mutableStateOf(SafetyLocationHelper.hasLocationPermission(context))
     }
+    var geoPermissionDenied by remember { mutableStateOf(false) }
     var liveDeviceCoords by remember {
         mutableStateOf(SafetyLocationHelper.resolveCurrentCoordinates(context))
     }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestMultiplePermissions()
-    ) { _ ->
-        hasLocationPermission = SafetyLocationHelper.hasLocationPermission(context)
+    ) { result ->
+        val granted = result[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
+            result[Manifest.permission.ACCESS_COARSE_LOCATION] == true ||
+            SafetyLocationHelper.hasLocationPermission(context)
+        hasLocationPermission = granted
+        geoPermissionDenied = !granted
     }
 
     @SuppressLint("MissingPermission")
@@ -166,16 +158,17 @@ fun LiveGpsTrackerScreen(
                 )
             )
         } else {
+            geoPermissionDenied = false
             val client = LocationServices.getFusedLocationProviderClient(context)
             runCatching {
                 client.lastLocation.addOnSuccessListener { loc ->
-                    if (loc != null) {
+                    if (loc != null && !(loc.latitude in 37.3..37.5 && loc.longitude in -122.2..-121.9)) {
                         liveDeviceCoords = loc.latitude to loc.longitude
                     }
                 }
                 client.getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, null)
                     .addOnSuccessListener { loc ->
-                        if (loc != null) {
+                        if (loc != null && !(loc.latitude in 37.3..37.5 && loc.longitude in -122.2..-121.9)) {
                             liveDeviceCoords = loc.latitude to loc.longitude
                         }
                     }
@@ -260,7 +253,7 @@ fun LiveGpsTrackerScreen(
                     }
                     Surface(
                         onClick = {
-                            SafetyLocationHelper.openGoogleMaps(
+                            SafetyLocationHelper.openOpenStreetMap(
                                 context = context,
                                 latitude = currentCoords.first,
                                 longitude = currentCoords.second
@@ -270,10 +263,10 @@ fun LiveGpsTrackerScreen(
                         color = RefBlueSoft,
                         modifier = Modifier
                             .size(38.dp)
-                            .testTag("topbar_open_google_maps_button")
+                            .testTag("topbar_open_osm_button")
                     ) {
                         Box(contentAlignment = Alignment.Center) {
-                            Icon(Icons.Rounded.Map, contentDescription = "Open in Google Maps", tint = RefBlue, modifier = Modifier.size(18.dp))
+                            Icon(Icons.Rounded.Map, contentDescription = "Open in OpenStreetMap", tint = RefBlue, modifier = Modifier.size(18.dp))
                         }
                     }
                 }
@@ -296,7 +289,7 @@ fun LiveGpsTrackerScreen(
                     .fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                // Main Map Card: Native GoogleMap Compose (when MAPS_API_KEY set) OR Crash-Free Satellite Canvas
+                // Main Map Card: Leaflet + OpenStreetMap centered at Bhadradri Kothagudem (17.5525, 80.6235, Zoom 15)
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -308,37 +301,31 @@ fun LiveGpsTrackerScreen(
                     elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)
                 ) {
                     Box(modifier = Modifier.fillMaxSize()) {
-                        val effectivePoints = session.routePoints.ifEmpty {
-                            listOf(GpsPoint(currentCoords.first, currentCoords.second))
-                        }
-                        if (hasValidMapsKey) {
-                            RealGoogleMapView(
-                                points = effectivePoints,
-                                fallbackCoords = currentCoords,
-                                mode = session.mode,
-                                isSatellite = isSatelliteMode,
-                                hasLocationPermission = hasLocationPermission,
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .padding(bottom = 86.dp)
-                                    .testTag("google_map_sdk_view")
-                            )
-                        } else {
-                            NativeTileMapView(
-                                points = effectivePoints,
-                                fallbackCoords = currentCoords,
-                                mode = session.mode,
-                                isTracking = session.isTracking,
-                                isPaused = session.isPaused,
-                                isSatellite = isSatelliteMode,
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .padding(bottom = 86.dp)
-                                    .testTag("live_gps_map_canvas")
-                            )
-                        }
+                        LeafletOsmMapView(
+                            centerLat = SafetyLocationHelper.KOTHAGUDEM_LAT,
+                            centerLng = SafetyLocationHelper.KOTHAGUDEM_LNG,
+                            defaultZoom = SafetyLocationHelper.KOTHAGUDEM_ZOOM,
+                            routePoints = session.routePoints,
+                            isTracking = session.isTracking,
+                            isPaused = session.isPaused,
+                            isSatellite = isSatelliteMode,
+                            hasLocationPermission = hasLocationPermission,
+                            enableWatchPosition = true,
+                            autoFollowUser = true,
+                            onLiveLocationUpdate = { lat, lng, acc ->
+                                liveDeviceCoords = lat to lng
+                                onWebViewLocationUpdate(lat, lng, acc)
+                            },
+                            onLocationPermissionDenied = {
+                                geoPermissionDenied = true
+                            },
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(bottom = 86.dp)
+                                .testTag("live_gps_leaflet_map")
+                        )
 
-                        // Top Overlay: GPS Status Badge (Top-Left) & Satellite/Standard Toggle (Top-Right)
+                        // Top Overlay: GPS Status Badge (Top-Left) & Satellite/OSM Toggle (Top-Right)
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -373,7 +360,7 @@ fun LiveGpsTrackerScreen(
                                             session.isPaused -> "PAUSED"
                                             session.isTracking -> "LIVE • ${session.mode.label.uppercase()}"
                                             isSatelliteMode -> "SATELLITE"
-                                            else -> "STANDARD"
+                                            else -> "OPENSTREETMAP"
                                         },
                                         style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                                         color = SurakshaGreenDark
@@ -396,16 +383,16 @@ fun LiveGpsTrackerScreen(
                                 Icon(Icons.Rounded.Layers, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(5.dp))
                                 Text(
-                                    text = if (isSatelliteMode) "Satellite ON" else "Standard Map",
+                                    text = if (isSatelliteMode) "Satellite ON" else "OSM Street",
                                     style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)
                                 )
                             }
                         }
 
-                        // Open in Google Maps Floating Action Pill (above bottom sheet)
+                        // Open in OpenStreetMap Floating Action Pill (above bottom sheet)
                         Surface(
                             onClick = {
-                                SafetyLocationHelper.openGoogleMaps(
+                                SafetyLocationHelper.openOpenStreetMap(
                                     context = context,
                                     latitude = currentCoords.first,
                                     longitude = currentCoords.second
@@ -416,8 +403,8 @@ fun LiveGpsTrackerScreen(
                             shadowElevation = 4.dp,
                             modifier = Modifier
                                 .align(Alignment.BottomEnd)
-                                .padding(end = 12.dp, bottom = 104.dp)
-                                .testTag("open_google_maps_pill")
+                                .padding(end = 68.dp, bottom = 104.dp)
+                                .testTag("open_osm_pill")
                         ) {
                             Row(
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
@@ -426,12 +413,12 @@ fun LiveGpsTrackerScreen(
                             ) {
                                 Icon(
                                     Icons.Rounded.OpenInNew,
-                                    contentDescription = "Open in Google Maps",
+                                    contentDescription = "Open in OpenStreetMap",
                                     tint = MapBlueDot,
                                     modifier = Modifier.size(15.dp)
                                 )
                                 Text(
-                                    text = "Google Maps",
+                                    text = "OpenStreetMap",
                                     style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                                     color = MapBlueDot
                                 )
@@ -513,24 +500,46 @@ fun LiveGpsTrackerScreen(
                     }
                 }
 
-                if (!hasValidMapsKey) {
+                if (!hasLocationPermission || geoPermissionDenied) {
                     Surface(
-                        color = SurakshaGreenSoft,
+                        color = SurakshaOrangeSoft,
                         shape = RoundedCornerShape(14.dp),
-                        border = BorderStroke(1.dp, SurakshaGreen.copy(alpha = 0.3f)),
-                        modifier = Modifier.fillMaxWidth()
+                        border = BorderStroke(1.dp, SurakshaOrangeBorder),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("location_permission_denied_banner")
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Icon(Icons.Rounded.Map, contentDescription = null, tint = SurakshaGreenDark, modifier = Modifier.size(18.dp))
-                            Text(
-                                text = "Google Maps SDK enabled! Add MAPS_API_KEY in AI Studio Secrets for Google Maps tiles, or tap 'Google Maps' above anytime.",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = SurakshaGreenDark
-                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Icon(Icons.Rounded.Map, contentDescription = null, tint = SurakshaOrange, modifier = Modifier.size(18.dp))
+                                Text(
+                                    text = "Location allow cheyandi (Showing Bhadradri Kothagudem map)",
+                                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                    color = InkPrimary
+                                )
+                            }
+                            Button(
+                                onClick = {
+                                    permissionLauncher.launch(
+                                        arrayOf(
+                                            Manifest.permission.ACCESS_FINE_LOCATION,
+                                            Manifest.permission.ACCESS_COARSE_LOCATION
+                                        )
+                                    )
+                                },
+                                colors = ButtonDefaults.buttonColors(containerColor = SurakshaOrange, contentColor = PureWhite),
+                                shape = RoundedCornerShape(10.dp)
+                            ) {
+                                Text("Allow", style = MaterialTheme.typography.labelSmall)
+                            }
                         }
                     }
                 }
@@ -684,7 +693,12 @@ fun LiveGpsTrackerScreen(
                                     session.caloriesKcal,
                                     mapLink
                                 )
-                                SafetyLocationHelper.launchWhatsAppOrShare(context, shareText, "Share Live Walking Track")
+                                SafetyLocationHelper.launchDirectWhatsApp(
+                                    context = context,
+                                    message = shareText,
+                                    phoneNumber = primaryContactPhone,
+                                    chooserTitle = "Share Live Walking Track"
+                                )
                             },
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -754,32 +768,22 @@ fun LiveGpsTrackerScreen(
                                     )
                                 }
 
-                                if (hasValidMapsKey) {
-                                    RealGoogleMapView(
-                                        points = summary.routePoints,
-                                        fallbackCoords = currentCoords,
-                                        mode = summary.mode,
-                                        isSatellite = isSatelliteMode,
-                                        hasLocationPermission = hasLocationPermission,
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .height(170.dp)
-                                            .clip(RoundedCornerShape(16.dp))
-                                    )
-                                } else {
-                                    NativeTileMapView(
-                                        points = summary.routePoints,
-                                        fallbackCoords = currentCoords,
-                                        mode = summary.mode,
-                                        isTracking = false,
-                                        isPaused = false,
-                                        isSatellite = isSatelliteMode,
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .height(170.dp)
-                                            .clip(RoundedCornerShape(16.dp))
-                                    )
-                                }
+                                LeafletOsmMapView(
+                                    centerLat = summary.routePoints.lastOrNull()?.latitude ?: SafetyLocationHelper.KOTHAGUDEM_LAT,
+                                    centerLng = summary.routePoints.lastOrNull()?.longitude ?: SafetyLocationHelper.KOTHAGUDEM_LNG,
+                                    defaultZoom = SafetyLocationHelper.KOTHAGUDEM_ZOOM,
+                                    routePoints = summary.routePoints,
+                                    isTracking = false,
+                                    isPaused = false,
+                                    isSatellite = isSatelliteMode,
+                                    hasLocationPermission = hasLocationPermission,
+                                    enableWatchPosition = false,
+                                    showRecenterButton = false,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(170.dp)
+                                        .clip(RoundedCornerShape(16.dp))
+                                )
 
                                 Surface(
                                     color = SurakshaGreenSoft,
@@ -802,7 +806,12 @@ fun LiveGpsTrackerScreen(
                                 ) {
                                     Button(
                                         onClick = {
-                                            SafetyLocationHelper.launchSocialShare(context, shareMessage, "com.whatsapp", "Share on WhatsApp")
+                                            SafetyLocationHelper.launchDirectWhatsApp(
+                                                context = context,
+                                                message = shareMessage,
+                                                phoneNumber = primaryContactPhone,
+                                                chooserTitle = "Share on WhatsApp"
+                                            )
                                             onShareSummarySocial()
                                         },
                                         modifier = Modifier
@@ -841,74 +850,6 @@ fun LiveGpsTrackerScreen(
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun RealGoogleMapView(
-    points: List<GpsPoint>,
-    fallbackCoords: Pair<Double, Double>,
-    mode: GpsWalkMode,
-    isSatellite: Boolean,
-    hasLocationPermission: Boolean,
-    modifier: Modifier = Modifier
-) {
-    val latLngs = remember(points, fallbackCoords) {
-        if (points.isNotEmpty()) {
-            points.map { LatLng(it.latitude, it.longitude) }
-        } else {
-            listOf(LatLng(fallbackCoords.first, fallbackCoords.second))
-        }
-    }
-    val currentLatLng = latLngs.last()
-    val startLatLng = latLngs.first()
-
-    val cameraPositionState = rememberCameraPositionState {
-        position = CameraPosition.fromLatLngZoom(currentLatLng, 16.5f)
-    }
-
-    LaunchedEffect(currentLatLng) {
-        cameraPositionState.animate(
-            update = CameraUpdateFactory.newLatLngZoom(currentLatLng, 16.5f),
-            durationMs = 600
-        )
-    }
-
-    val routeColor = if (mode == GpsWalkMode.RUN) SurakshaOrange else SurakshaGreen
-
-    GoogleMap(
-        modifier = modifier,
-        cameraPositionState = cameraPositionState,
-        properties = MapProperties(
-            mapType = if (isSatellite) MapType.HYBRID else MapType.NORMAL,
-            isMyLocationEnabled = hasLocationPermission
-        ),
-        uiSettings = MapUiSettings(
-            zoomControlsEnabled = false,
-            myLocationButtonEnabled = hasLocationPermission,
-            compassEnabled = true
-        )
-    ) {
-        if (latLngs.size >= 2) {
-            Polyline(
-                points = latLngs,
-                color = routeColor,
-                width = 14f
-            )
-            Marker(
-                state = MarkerState(position = startLatLng),
-                title = "Start Point",
-                icon = BitmapDescriptorFactory.defaultMarker(BitmapDescriptorFactory.HUE_GREEN)
-            )
-        }
-        Marker(
-            state = MarkerState(position = currentLatLng),
-            title = "Live Position",
-            snippet = "${mode.label} • Active",
-            icon = BitmapDescriptorFactory.defaultMarker(
-                if (mode == GpsWalkMode.RUN) BitmapDescriptorFactory.HUE_ORANGE else BitmapDescriptorFactory.HUE_AZURE
-            )
-        )
     }
 }
 

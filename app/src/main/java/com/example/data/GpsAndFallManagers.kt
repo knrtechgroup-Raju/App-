@@ -134,7 +134,7 @@ class LiveGpsTrackerManager(context: Context) {
             gpsStatusText = if (hasPerm) {
                 "GPS Live • Acquiring Satellite Fix..."
             } else {
-                "Location permission needed for live GPS"
+                "Location allow cheyandi"
             },
             summary = null
         )
@@ -205,6 +205,18 @@ class LiveGpsTrackerManager(context: Context) {
                 gpsStatusText = "GPS Live • Route Resumed"
             )
         }
+    }
+
+    fun onExternalGeoPosition(latitude: Double, longitude: Double, accuracyMeters: Float = 10f) {
+        val isUsMock = latitude in 37.3..37.5 && longitude in -122.2..-121.9
+        if (isUsMock) return
+        val loc = Location("leaflet_watchPosition").apply {
+            this.latitude = latitude
+            this.longitude = longitude
+            this.accuracy = accuracyMeters
+            this.time = System.currentTimeMillis()
+        }
+        handleNewLocation(loc)
     }
 
     private fun handleNewLocation(loc: Location) {
@@ -301,7 +313,7 @@ class LiveGpsTrackerManager(context: Context) {
     fun recordSimulatedMovementStep() {
         _session.update { current ->
             if (!current.isTracking || current.isPaused) return@update current
-            val last = current.routePoints.lastOrNull() ?: GpsPoint(17.3850, 78.4867)
+            val last = current.routePoints.lastOrNull() ?: GpsPoint(SafetyLocationHelper.KOTHAGUDEM_LAT, SafetyLocationHelper.KOTHAGUDEM_LNG)
             val angle = current.routePoints.size * 0.45
             val nextLat = last.latitude + 0.00045 * kotlin.math.cos(angle * 0.3)
             val nextLng = last.longitude + 0.00052 * kotlin.math.sin(angle * 0.45 + 0.8)

@@ -55,9 +55,11 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -103,6 +105,8 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
     private var fallCountdownJob: Job? = null
     private var missingCountdownJob: Job? = null
     private var gpsTimerJob: Job? = null
+    private val acknowledgedRemoteSosAlertIds = mutableSetOf<String>()
+    private var activeRemoteSosAlertId: String? = null
 
     private val authUidFlow = MutableStateFlow(firebaseManager.currentUserUid())
     private val authListener = FirebaseAuth.AuthStateListener { auth ->
@@ -122,6 +126,17 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
             flowOf(emptyList())
         } else {
             firebaseManager.observeHealthTips().catch { emit(emptyList()) }
+        }
+    }
+
+    private val familySosSignalFlow = combine(
+        authUidFlow,
+        repository.progressFlow.map { it.familyGroupCode }.distinctUntilChanged()
+    ) { uid, code -> uid to code }.flatMapLatest { (uid, code) ->
+        if (uid.isNullOrBlank()) {
+            flowOf(null)
+        } else {
+            firebaseManager.observeFamilySosSignal(code).catch { emit(null) }
         }
     }
 
@@ -262,6 +277,41 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
                     dateStr = state.todayHealthTip.date,
                     tipText = state.todayHealthTip.bodyTelugu
                 )
+            }
+        }
+        viewModelScope.launch {
+            familySosSignalFlow.collect { signal ->
+                val myUid = firebaseManager.currentUserUid()
+                if (signal != null &&
+                    signal.status == "EMERGENCY" &&
+                    !myUid.isNullOrBlank() &&
+                    signal.triggeredByUid != myUid &&
+                    acknowledgedRemoteSosAlertIds.add(signal.alertId)
+                ) {
+                    activeRemoteSosAlertId = signal.alertId
+                    val senderLabel = signal.triggeredByName.ifBlank { "Family Member" }
+                    val headline = "EMERGENCY! $senderLabel (${signal.source.ifBlank { "SOS" }})"
+                    triggerIncomingRemoteEmergencyAlert(
+                        headline = headline,
+                        locationLink = signal.locationMapLink.ifBlank { SafetyLocationHelper.resolveCurrentMapLink(appContext) },
+                        timeText = signal.timeLabel.ifBlank { SafetyLocationHelper.currentFormattedTime() },
+                        senderPhone = signal.triggeredByPhone
+                    )
+                } else if (signal != null &&
+                    signal.status == "SAFE" &&
+                    activeRemoteSosAlertId != null &&
+                    activeRemoteSosAlertId == signal.alertId
+                ) {
+                    activeRemoteSosAlertId = null
+                    emergencySirenPlayer.stop()
+                    localControls.update {
+                        it.copy(
+                            fullScreenEmergencyAlert = FullScreenEmergencyAlertState(),
+                            sosAlertState = it.sosAlertState.copy(isSirenPlaying = false),
+                            statusMessage = "Family SOS marked SAFE."
+                        )
+                    }
+                }
             }
         }
     }
@@ -499,11 +549,16 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
     }
 
     fun markAllFamilySafe() {
+        emergencySirenPlayer.stop()
+        activeRemoteSosAlertId = null
         val updated = uiState.value.familyMembers.map {
             it.copy(status = FamilySafetyStatus.SAFE, lastUpdatedText = "Safe • Just now")
         }
         viewModelScope.launch {
             repository.saveFamilyMembers(updated)
+            if (uiState.value.isSignedIn) {
+                firebaseManager.resolveFamilySosSignal(uiState.value.familyGroupCode)
+            }
             setStatusMessage("All Family Members marked SAFE (Green Dot).")
         }
     }
@@ -571,31 +626,17 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
 
     fun triggerFullScreenEmergencyAlert(
         headline: String = "EMERGENCY! Nanna Padipoyaru!",
-        markFirstMemberEmergency: Boolean = true
+        markFirstMemberEmergency: Boolean = true,
+        broadcastToFamily: Boolean = true
     ) {
         val mapLink = SafetyLocationHelper.resolveCurrentMapLink(appContext)
         val timeText = SafetyLocationHelper.currentFormattedTime()
-        val firstPhone = uiState.value.familyMembers.firstOrNull()?.phone
-            ?: uiState.value.emergencyContacts.firstOrNull { it.phone.isNotBlank() }?.phone
+        val firstPhone = uiState.value.emergencyContacts.firstOrNull { it.phone.isNotBlank() }?.phone
+            ?: uiState.value.familyMembers.firstOrNull { it.phone.isNotBlank() }?.phone
             ?: "112"
 
         if (markFirstMemberEmergency) {
-            val currentMembers = uiState.value.familyMembers
-            if (currentMembers.isNotEmpty()) {
-                val updated = currentMembers.mapIndexed { idx, m ->
-                    if (idx == 0) {
-                        m.copy(
-                            status = FamilySafetyStatus.EMERGENCY,
-                            lastUpdatedText = "EMERGENCY • $timeText"
-                        )
-                    } else {
-                        m
-                    }
-                }
-                viewModelScope.launch {
-                    repository.saveFamilyMembers(updated)
-                }
-            }
+            markPrimaryFamilyMembersEmergency(timeText)
         }
 
         localControls.update {
@@ -614,6 +655,7 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
         safetyVoiceHelper.speak("Emergency! Alert! $headline. Family ki live location pampabadindi.")
 
         if (uiState.value.isSignedIn) {
+            val alertId = "sos_${System.currentTimeMillis()}"
             viewModelScope.launch {
                 firebaseManager.recordSosAlert(
                     userName = uiState.value.userName,
@@ -621,6 +663,17 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
                     timeLabel = timeText,
                     source = headline
                 )
+                if (broadcastToFamily) {
+                    firebaseManager.broadcastFamilySosSignal(
+                        groupCode = uiState.value.familyGroupCode,
+                        alertId = alertId,
+                        userName = uiState.value.userName,
+                        userPhone = uiState.value.userMobile,
+                        locationMapLink = mapLink,
+                        timeLabel = timeText,
+                        source = headline
+                    )
+                }
             }
         }
 
@@ -633,10 +686,68 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
         }
     }
 
+    private fun triggerIncomingRemoteEmergencyAlert(
+        headline: String,
+        locationLink: String,
+        timeText: String,
+        senderPhone: String
+    ) {
+        val fallbackPhone = senderPhone.ifBlank {
+            uiState.value.emergencyContacts.firstOrNull { it.phone.isNotBlank() }?.phone
+                ?: uiState.value.familyMembers.firstOrNull { it.phone.isNotBlank() }?.phone
+                ?: "112"
+        }
+        markPrimaryFamilyMembersEmergency(timeText)
+        localControls.update {
+            it.copy(
+                fullScreenEmergencyAlert = FullScreenEmergencyAlertState(
+                    isVisible = true,
+                    headline = headline,
+                    locationLink = locationLink,
+                    timeText = timeText,
+                    contactPhone = fallbackPhone,
+                    isSirenPlaying = true
+                )
+            )
+        }
+        safetyVoiceHelper.speak("Emergency! Family member SOS siren alert! $headline.")
+        emergencySirenPlayer.startOneMinuteSiren {
+            localControls.update {
+                it.copy(
+                    fullScreenEmergencyAlert = it.fullScreenEmergencyAlert.copy(isSirenPlaying = false)
+                )
+            }
+        }
+    }
+
+    private fun markPrimaryFamilyMembersEmergency(timeText: String) {
+        val currentMembers = uiState.value.familyMembers
+        if (currentMembers.isEmpty()) return
+        val updated = currentMembers.mapIndexed { idx, m ->
+            if (idx < 2) {
+                m.copy(
+                    status = FamilySafetyStatus.EMERGENCY,
+                    lastUpdatedText = "EMERGENCY • $timeText"
+                )
+            } else {
+                m
+            }
+        }
+        viewModelScope.launch {
+            repository.saveFamilyMembers(updated)
+        }
+    }
+
     fun dismissFullScreenEmergencyAlert() {
         emergencySirenPlayer.stop()
+        activeRemoteSosAlertId = null
         localControls.update {
             it.copy(fullScreenEmergencyAlert = FullScreenEmergencyAlertState())
+        }
+        if (uiState.value.isSignedIn) {
+            viewModelScope.launch {
+                firebaseManager.resolveFamilySosSignal(uiState.value.familyGroupCode)
+            }
         }
         setStatusMessage("Siren stopped • Alert acknowledged.")
     }
@@ -683,39 +794,81 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
 
     fun triggerSosAlert(source: String = "SOS Button") {
         val mapLink = SafetyLocationHelper.resolveCurrentMapLink(appContext)
+        val timeText = SafetyLocationHelper.currentFormattedTime()
+        val alertId = "sos_${System.currentTimeMillis()}"
         val sosMessage = "🚨 SOS! Nenu Danger lo Unna!\n📍 Location: $mapLink\n📷 Live Photo Snapshot Attached [Frame #108]\n🎤 Audio Voice Memo (10s) Recorded & Sent"
+
+        markPrimaryFamilyMembersEmergency(timeText)
+
         localControls.update {
             it.copy(
                 sosAlertState = SosAlertState(
                     isVisible = true,
                     triggerSource = source,
                     mapLink = mapLink,
-                    sosMessage = sosMessage
+                    sosMessage = sosMessage,
+                    isSirenPlaying = true
                 )
             )
         }
+
+        safetyVoiceHelper.speak("Emergency SOS! Siren ON. Family ki live location pampabadindi.")
+        emergencySirenPlayer.startOneMinuteSiren {
+            localControls.update {
+                it.copy(sosAlertState = it.sosAlertState.copy(isSirenPlaying = false))
+            }
+        }
+
         if (uiState.value.isSignedIn) {
             viewModelScope.launch {
                 firebaseManager.recordSosAlert(
                     userName = uiState.value.userName,
                     locationMapLink = mapLink,
-                    timeLabel = SafetyLocationHelper.currentFormattedTime(),
+                    timeLabel = timeText,
+                    source = source
+                )
+                firebaseManager.broadcastFamilySosSignal(
+                    groupCode = uiState.value.familyGroupCode,
+                    alertId = alertId,
+                    userName = uiState.value.userName,
+                    userPhone = uiState.value.userMobile,
+                    locationMapLink = mapLink,
+                    timeLabel = timeText,
                     source = source
                 )
             }
         }
     }
 
+    fun stopSosSirenOnly() {
+        emergencySirenPlayer.stop()
+        localControls.update {
+            it.copy(
+                sosAlertState = it.sosAlertState.copy(isSirenPlaying = false),
+                statusMessage = "SOS Siren stopped."
+            )
+        }
+    }
+
     fun dismissSosAlert() {
+        emergencySirenPlayer.stop()
         localControls.update { it.copy(sosAlertState = SosAlertState()) }
+        if (uiState.value.isSignedIn) {
+            viewModelScope.launch {
+                firebaseManager.resolveFamilySosSignal(uiState.value.familyGroupCode)
+            }
+        }
     }
 
     fun shareSafeLiveLocation() {
         val mapLink = SafetyLocationHelper.resolveCurrentMapLink(appContext)
         val msg = SafetyLocationHelper.buildSafeLocationMessage(mapLink)
-        SafetyLocationHelper.launchWhatsAppOrShare(
+        val primaryPhone = uiState.value.emergencyContacts.firstOrNull { it.phone.isNotBlank() }?.phone
+            ?: uiState.value.familyMembers.firstOrNull { it.phone.isNotBlank() }?.phone
+        SafetyLocationHelper.launchDirectWhatsApp(
             context = appContext,
             message = msg,
+            phoneNumber = primaryPhone,
             chooserTitle = "Share Live Location"
         )
     }
@@ -752,6 +905,10 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
 
     fun simulateGpsMovementStep() {
         gpsTrackerManager.recordSimulatedMovementStep()
+    }
+
+    fun onWebViewGeoLocationUpdate(latitude: Double, longitude: Double, accuracyMeters: Float) {
+        gpsTrackerManager.onExternalGeoPosition(latitude, longitude, accuracyMeters)
     }
 
     fun stopLiveGpsSession() {

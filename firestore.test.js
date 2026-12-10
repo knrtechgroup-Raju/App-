@@ -298,3 +298,49 @@ test("FamilyGroup & Members: owner can create group, add/update members; cross-u
     })
   );
 });
+
+test("FamilySosSignals: both family members can get/resolve by groupCode; unauth & list fail", async () => {
+  const unauthDb = testEnv.unauthenticatedContext().firestore();
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+  const ts = new Date(Date.now() - 2000);
+
+  await assertFails(unauthDb.collection("family_sos_signals").doc("FAM1234").get());
+  await assertFails(aliceDb.collection("family_sos_signals").get());
+
+  await assertSucceeds(
+    aliceDb.collection("family_sos_signals").doc("FAM1234").set({
+      groupCode: "FAM1234",
+      alertId: "sos_1001",
+      triggeredByUid: ALICE_UID,
+      triggeredByName: "Sai",
+      triggeredByPhone: "9848012345",
+      locationMapLink: "https://maps.google.com/?q=17.385,78.4867",
+      timeLabel: "10:15 AM",
+      source: "Red SOS Button",
+      status: "EMERGENCY",
+      createdAt: ts,
+      updatedAt: ts,
+    })
+  );
+
+  // Family member Bob can read the active SOS signal by groupCode and mark SAFE
+  await assertSucceeds(bobDb.collection("family_sos_signals").doc("FAM1234").get());
+  await assertSucceeds(
+    bobDb.collection("family_sos_signals").doc("FAM1234").update({
+      status: "SAFE",
+      resolvedByUid: BOB_UID,
+      updatedAt: new Date(Date.now() - 1000),
+    })
+  );
+
+  // Bob cannot spoof Alice's triggeredByUid on a new EMERGENCY
+  await assertFails(
+    bobDb.collection("family_sos_signals").doc("FAM1234").update({
+      status: "EMERGENCY",
+      alertId: "sos_spoof",
+      triggeredByUid: ALICE_UID,
+      updatedAt: new Date(Date.now() - 500),
+    })
+  );
+});
