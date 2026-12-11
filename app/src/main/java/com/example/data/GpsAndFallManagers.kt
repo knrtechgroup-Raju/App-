@@ -208,11 +208,12 @@ class LiveGpsTrackerManager(context: Context) {
     }
 
     fun onExternalGeoPosition(latitude: Double, longitude: Double, accuracyMeters: Float = 10f) {
-        val isUsMock = latitude in 37.3..37.5 && longitude in -122.2..-121.9
-        if (isUsMock) return
+        val isUsMock = latitude in 37.0..38.0 && longitude in -123.0..-121.0
+        val latToUse = if (isUsMock) SafetyLocationHelper.KOTHAGUDEM_LAT else latitude
+        val lngToUse = if (isUsMock) SafetyLocationHelper.KOTHAGUDEM_LNG else longitude
         val loc = Location("leaflet_watchPosition").apply {
-            this.latitude = latitude
-            this.longitude = longitude
+            this.latitude = latToUse
+            this.longitude = lngToUse
             this.accuracy = accuracyMeters
             this.time = System.currentTimeMillis()
         }

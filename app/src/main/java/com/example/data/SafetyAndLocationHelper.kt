@@ -191,11 +191,12 @@ object SafetyLocationHelper {
 
     @SuppressLint("MissingPermission")
     fun resolveCurrentCoordinates(context: Context): Pair<Double, Double> {
+        val baseCoords = KOTHAGUDEM_LAT to KOTHAGUDEM_LNG
         if (!hasLocationPermission(context)) {
-            return KOTHAGUDEM_LAT to KOTHAGUDEM_LNG
+            return baseCoords
         }
         val locationManager = context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager
-            ?: return KOTHAGUDEM_LAT to KOTHAGUDEM_LNG
+            ?: return baseCoords
 
         val providers = listOf(
             LocationManager.GPS_PROVIDER,
@@ -214,13 +215,14 @@ object SafetyLocationHelper {
             }
         }
         if (bestLocation == null) {
-            return KOTHAGUDEM_LAT to KOTHAGUDEM_LNG
+            return baseCoords
         }
-        val isUsEmulatorMock = bestLocation.latitude in 37.3..37.5 && bestLocation.longitude in -122.2..-121.9
-        return if (isUsEmulatorMock) {
-            KOTHAGUDEM_LAT to KOTHAGUDEM_LNG
-        } else {
+        val isUsEmulatorMock = bestLocation.latitude in 37.0..38.0 && bestLocation.longitude in -123.0..-121.0
+        val isIndia = bestLocation.latitude in 8.0..37.5 && bestLocation.longitude in 68.0..97.5
+        return if (isIndia && !isUsEmulatorMock) {
             bestLocation.latitude to bestLocation.longitude
+        } else {
+            KOTHAGUDEM_LAT to KOTHAGUDEM_LNG
         }
     }
 
