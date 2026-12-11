@@ -444,7 +444,10 @@ fun WalkSurakshaApp(
                         onOpenDrawer = openDrawer,
                         onBack = { viewModel.navigateHome() },
                         onNavigate = { dest -> viewModel.navigateTo(dest) },
-                        onSosClick = triggerFooterSos
+                        onSosClick = triggerFooterSos,
+                        onOpenMobileRechargeDialog = { viewModel.openMobileRechargeDialog() },
+                        onDismissMobileRechargeDialog = { viewModel.dismissMobileRechargeDialog() },
+                        onRechargeSubmit = { phone -> viewModel.submitMobileRecharge(phone) }
                     )
                 }
 

@@ -42,6 +42,7 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.CardGiftcard
+import androidx.compose.material.icons.rounded.Phone
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.EmojiEvents
@@ -83,6 +84,8 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -1367,12 +1370,22 @@ fun RewardScreen(
     onOpenDrawer: () -> Unit,
     onBack: () -> Unit,
     onNavigate: (AppDestination) -> Unit = {},
-    onSosClick: () -> Unit = {}
+    onSosClick: () -> Unit = {},
+    onOpenMobileRechargeDialog: () -> Unit = {},
+    onDismissMobileRechargeDialog: () -> Unit = {},
+    onRechargeSubmit: (String) -> Unit = {}
 ) {
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
     val clipboard = LocalClipboardManager.current
     val scope = rememberCoroutineScope()
+
+    if (uiState.showMobileRechargeDialog) {
+        MobileRechargeDialog(
+            onDismiss = onDismissMobileRechargeDialog,
+            onSubmit = onRechargeSubmit
+        )
+    }
 
     LaunchedEffect(uiState.statusBannerMessage) {
         val msg = uiState.statusBannerMessage
@@ -1729,20 +1742,35 @@ fun RewardScreen(
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                             modifier = Modifier.weight(1f)
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(42.dp)
-                                    .clip(CircleShape)
-                                    .background(StepWinGreenSoft),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.CardGiftcard,
-                                    contentDescription = voucher.brand,
-                                    tint = StepWinGreenDark,
-                                    modifier = Modifier.size(21.dp)
-                                )
-                            }
+                        val brandIcon = Icons.Rounded.CardGiftcard
+                        val brandBg = when {
+                            voucher.brand.contains("Amazon", ignoreCase = true) -> Color(0xFFFF9900).copy(alpha = 0.15f)
+                            voucher.brand.contains("Flipkart", ignoreCase = true) -> Color(0xFF2874F0).copy(alpha = 0.15f)
+                            voucher.brand.contains("Zomato", ignoreCase = true) -> Color(0xFFE23744).copy(alpha = 0.15f)
+                            voucher.brand.contains("Recharge", ignoreCase = true) -> Color(0xFF10B981).copy(alpha = 0.15f)
+                            else -> Color(0xFFE91E63).copy(alpha = 0.15f)
+                        }
+                        val brandTint = when {
+                            voucher.brand.contains("Amazon", ignoreCase = true) -> Color(0xFFFF9900)
+                            voucher.brand.contains("Flipkart", ignoreCase = true) -> Color(0xFF2874F0)
+                            voucher.brand.contains("Zomato", ignoreCase = true) -> Color(0xFFE23744)
+                            voucher.brand.contains("Recharge", ignoreCase = true) -> Color(0xFF10B981)
+                            else -> Color(0xFFE91E63)
+                        }
+                        Box(
+                            modifier = Modifier
+                                .size(42.dp)
+                                .clip(CircleShape)
+                                .background(brandBg),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = brandIcon,
+                                contentDescription = voucher.brand,
+                                tint = brandTint,
+                                modifier = Modifier.size(21.dp)
+                            )
+                        }
                             Column {
                                 Text(
                                     text = voucher.brand,
@@ -1832,8 +1860,15 @@ fun RewardScreen(
                             }
                         }
                     } else {
+                        val isRecharge = voucher.brand.contains("Recharge", ignoreCase = true)
                         Button(
-                            onClick = { onRedeemVoucher(voucher) },
+                            onClick = {
+                                if (isRecharge) {
+                                    onOpenMobileRechargeDialog()
+                                } else {
+                                    onRedeemVoucher(voucher)
+                                }
+                            },
                             enabled = uiState.coins >= voucher.costCoins,
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -1911,6 +1946,69 @@ private fun WalletTransactionRow(
             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.ExtraBold),
             color = if (isCredit) StepWinGreenDark else StepWinOrange
         )
+    }
+}
+
+@Composable
+private fun MobileRechargeDialog(
+    onDismiss: () -> Unit,
+    onSubmit: (String) -> Unit
+) {
+    var phoneInput by remember { mutableStateOf("") }
+    Dialog(onDismissRequest = onDismiss) {
+        Card(
+            shape = RoundedCornerShape(24.dp),
+            colors = CardDefaults.cardColors(containerColor = PureWhite),
+            border = BorderStroke(2.dp, Color(0xFF10B981))
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(22.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(64.dp)
+                        .clip(CircleShape)
+                        .background(Color(0xFF10B981).copy(alpha = 0.15f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(Icons.Rounded.Phone, contentDescription = null, tint = Color(0xFF10B981), modifier = Modifier.size(32.dp))
+                }
+                Text(
+                    text = "Mobile Recharge (₹50)",
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
+                    color = InkPrimary
+                )
+                Text(
+                    text = "Enter your 10-digit mobile number for instant Rs 50 top-up (Jio, Airtel, Vi, BSNL):",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = InkSecondary
+                )
+                OutlinedTextField(
+                    value = phoneInput,
+                    onValueChange = { inputStr -> if (inputStr.length <= 10 && inputStr.all { c -> c.isDigit() }) phoneInput = inputStr },
+                    placeholder = { Text("9876543210") },
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Button(
+                    onClick = { onSubmit(phoneInput) },
+                    enabled = phoneInput.length == 10,
+                    modifier = Modifier.fillMaxWidth().height(48.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981), contentColor = PureWhite),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Text("Recharge Now (1000 Coins)", fontWeight = FontWeight.Bold)
+                }
+                TextButton(onClick = onDismiss) {
+                    Text("Cancel", color = InkSecondary)
+                }
+            }
+        }
     }
 }
 

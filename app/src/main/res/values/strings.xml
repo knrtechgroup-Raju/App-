@@ -19,8 +19,8 @@
     <string name="btn_sensor_active">Sensor Live</string>
 
     <!-- Coins Card -->
-    <string name="coins_headline">Coins %1$d = Rs %1$d Voucher FREE</string>
-    <string name="coins_subtitle">1 Coin = ₹1 Free Voucher • Mee walk reward ready ga undi</string>
+    <string name="coins_headline">Coins %1$d = Rs 50 Voucher</string>
+    <string name="coins_subtitle">1000 Coins = ₹50 Free Voucher • Mee walk reward</string>
     <string name="btn_redeem_voucher">Redeem FREE</string>
 
     <!-- Health Score Card -->

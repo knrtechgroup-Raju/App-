@@ -400,6 +400,7 @@ data class WalkSurakshaUiState(
     val last7DaysMetrics: List<DailyFitnessMetric> = emptyList(),
     val medications: List<MedicationItem> = defaultMedicationItems(),
     val activeDestination: AppDestination = AppDestination.WalkAndRun,
+    val showMobileRechargeDialog: Boolean = false,
     val statusBannerMessage: String? = null
 ) {
     val doubleCoinsActive: Boolean
@@ -570,44 +571,44 @@ object WalkSurakshaCatalog {
 
     val voucherCatalog = listOf(
         VoucherItem(
-            id = "amazon_100",
+            id = "amazon_1000",
             brand = "Amazon Voucher",
-            titleTenglish = "100 Coins = Rs 100 Voucher",
-            costCoins = 100,
-            valueRs = 100,
-            code = "AMZ-WS-1009"
-        ),
-        VoucherItem(
-            id = "flipkart_100",
-            brand = "Flipkart Voucher",
-            titleTenglish = "100 Coins = Rs 100 Voucher",
-            costCoins = 100,
-            valueRs = 100,
-            code = "FLK-WS-1084"
-        ),
-        VoucherItem(
-            id = "mobile_recharge_50",
-            brand = "Mobile Recharge",
-            titleTenglish = "50 Coins = Rs 50 Recharge",
-            costCoins = 50,
+            titleTenglish = "1000 Coins = Rs 50 Voucher",
+            costCoins = 1000,
             valueRs = 50,
-            code = "RCH-WS-5027"
+            code = "AMZ-WS-1050"
         ),
         VoucherItem(
-            id = "health_checkup_200",
+            id = "flipkart_1000",
+            brand = "Flipkart Voucher",
+            titleTenglish = "1000 Coins = Rs 50 Voucher",
+            costCoins = 1000,
+            valueRs = 50,
+            code = "FLK-WS-1050"
+        ),
+        VoucherItem(
+            id = "mobile_recharge_1000",
+            brand = "Mobile Recharge",
+            titleTenglish = "1000 Coins = Rs 50 Recharge",
+            costCoins = 1000,
+            valueRs = 50,
+            code = "RCH-WS-1050"
+        ),
+        VoucherItem(
+            id = "health_checkup_1000",
             brand = "Health Checkup",
-            titleTenglish = "200 Coins = Free BP + Sugar Checkup",
-            costCoins = 200,
-            valueRs = 200,
-            code = "HLTH-WS-200"
+            titleTenglish = "1000 Coins = Free BP + Sugar Checkup",
+            costCoins = 1000,
+            valueRs = 50,
+            code = "HLTH-WS-1050"
         ),
         VoucherItem(
-            id = "zomato_150",
+            id = "zomato_1000",
             brand = "Zomato",
-            titleTenglish = "150 Coins = Rs 150 Voucher",
-            costCoins = 150,
-            valueRs = 150,
-            code = "ZMT-WS-1542"
+            titleTenglish = "1000 Coins = Rs 50 Voucher",
+            costCoins = 1000,
+            valueRs = 50,
+            code = "ZMT-WS-1050"
         )
     )
 

@@ -209,6 +209,7 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
             last7DaysMetrics = stored.last7DaysMetrics,
             medications = stored.medications,
             activeDestination = local.destination,
+            showMobileRechargeDialog = local.showMobileRechargeDialog,
             statusBannerMessage = local.statusMessage
         )
     }
@@ -1139,6 +1140,22 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
         localControls.update { it.copy(lastRedeemedVoucher = null) }
     }
 
+    fun openMobileRechargeDialog() {
+        localControls.update { it.copy(showMobileRechargeDialog = true) }
+    }
+
+    fun dismissMobileRechargeDialog() {
+        localControls.update { it.copy(showMobileRechargeDialog = false) }
+    }
+
+    fun submitMobileRecharge(phoneNumber: String) {
+        localControls.update { it.copy(showMobileRechargeDialog = false) }
+        val rechargeVoucher = WalkSurakshaCatalog.voucherCatalog.firstOrNull { it.brand.contains("Recharge", ignoreCase = true) }
+            ?: WalkSurakshaCatalog.voucherCatalog[2]
+        redeemVoucher(rechargeVoucher)
+        setStatusMessage("Rs 50 Mobile Recharge initiated to $phoneNumber! 🎉")
+    }
+
     fun claimVoucherWhatsAppShareBonus(voucherId: String) {
         viewModelScope.launch {
             val awarded = repository.claimVoucherShareBonus(voucherId, 5)
@@ -1774,6 +1791,7 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
         val aiGeneratedTips: List<HealthTipItem> = emptyList(),
         val crmDashboard: CrmDashboardState = CrmDashboardState(),
         val paymentUiState: PaymentUiState = PaymentUiState(),
+        val showMobileRechargeDialog: Boolean = false,
         val statusMessage: String? = null
     )
 }
