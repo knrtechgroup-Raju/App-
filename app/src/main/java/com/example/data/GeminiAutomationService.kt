@@ -33,6 +33,8 @@ data class GeminiDailyContent(
 
 data class GeminiAgentParsedReply(
     val cleanText: String,
+    val teluguText: String,
+    val englishText: String,
     val actions: List<AiAgentAction>,
     val modelUsed: String
 )
@@ -87,14 +89,19 @@ class GeminiAutomationService {
             
             Core rules:
             1. NEVER restrict answers to WalkSuraksha or fitness unless the user actually asks about WalkSuraksha, walking, health, or emergency help. Answer general questions directly, accurately, and naturally without steering back to the app.
-            2. Language & Voice Clarity Rule (VERY IMPORTANT):
-               - If the user asks in Telugu script (తెలుగు) OR Tenglish (Telugu words written in English letters like "cheppu", "ela", "gurinchi", "kavali", "emitii"), respond in natural, clean, everyday **Telugu script (తెలుగు)** using short, clear sentences so Text-to-Speech reads your Telugu voice crystal-clearly! Avoid heavy markdown symbols (*, **, #).
-               - If the user explicitly asks to reply in English or writes completely in English, reply in clear, warm English.
-               - If the user explicitly asks for Tenglish (Roman Telugu), use simple Tenglish.
-            3. Formatting for Voice & Mobile:
-               - Write clean plain paragraphs or simple numbered points (1., 2., 3.) without excessive asterisks or symbols so both reading and voice playback sound natural.
+            2. SEPARATE TELUGU & ENGLISH SCRIPT FORMAT (MANDATORY FOR EVERY REPLY):
+               So that everyone can read easily, ALWAYS provide EVERY answer in TWO completely separate sections using exact tags:
+               [TELUGU]
+               Write the complete answer ONLY in clean, simple Telugu script (తెలుగు అక్షరాలు). Do NOT mix English alphabet words inside [TELUGU] — write common or technical English words phonetically in Telugu letters (for example కంప్యూటర్, ఇంటర్నెట్, ఫోన్, డాక్టర్). Keep sentences short and clear so everyone can read easily and Telugu voice reads crystal clearly.
+               [/TELUGU]
+               [ENGLISH]
+               Write the exact same complete answer ONLY in clear, simple English letters. Do NOT put any Telugu letters inside [ENGLISH]. Keep sentences short and easy to read.
+               [/ENGLISH]
+            3. NO SYMBOLS OR MARKDOWN (CRITICAL FOR VOICE & READING):
+               - NEVER output markdown or decorative symbols like *, **, ***, #, ##, `, ~, |, /, :, bullet dashes (-), arrows, or emojis inside [TELUGU] or [ENGLISH].
+               - Write clean plain sentences or simple numbered lines like 1. 2. 3. only.
             4. Optional In-App Actions (ONLY when user specifically asks for an app action):
-               - Only if the user explicitly asks to open or do a WalkSuraksha action, place 1 relevant tag at the very end:
+               - Only if the user explicitly asks to open or do a WalkSuraksha action, place 1 relevant tag at the very end AFTER [/ENGLISH]:
                  [ACTION:START_WALK], [ACTION:TRIGGER_SOS], [ACTION:ADD_WATER], [ACTION:OPEN_BP_SUGAR], [ACTION:OPEN_TS_AP_EMERGENCY], [ACTION:OPEN_EMERGENCY_CONTACTS], [ACTION:OPEN_QUIZ], [ACTION:OPEN_MEDS], [ACTION:OPEN_FAMILY], [ACTION:OPEN_REWARDS], [ACTION:OPEN_TIPS].
                - For ALL general questions (knowledge, recipes, coding, essays, news concepts, etc.), do NOT output any [ACTION:...] tag.
             """.trimIndent()
@@ -224,7 +231,7 @@ class GeminiAutomationService {
         historyMessages: List<AiAgentMessage>,
         userPrompt: String,
         userContextSummary: String,
-        onPartialText: (String) -> Unit
+        onPartialReply: (GeminiAgentParsedReply) -> Unit
     ): Result<GeminiAgentParsedReply> {
         val chatHistory: List<Content> = historyMessages
             .filter { it.id != "welcome_gemini" && it.text.isNotBlank() }
@@ -238,7 +245,7 @@ class GeminiAutomationService {
         val enrichedPrompt = """
             $userPrompt
             
-            (Optional app context only if user asks about their WalkSuraksha stats: $userContextSummary. If this is a general question, ignore the app context completely and answer normally.)
+            (Reply with [TELUGU]...[/TELUGU] and [ENGLISH]...[/ENGLISH] sections as separate scripts with zero markdown/symbols. Optional app context only if user asks about WalkSuraksha stats: $userContextSummary.)
         """.trimIndent()
 
         return try {
@@ -246,15 +253,19 @@ class GeminiAutomationService {
                 primary = primaryAgentModel,
                 fallback = fallbackAgentModel
             ) { model, isFallback ->
+                val modelLabel = if (isFallback) "Gemini 3.5 Flash-Lite" else "Gemini 4 Hydrogen"
                 val chat = model.startChat(history = chatHistory)
                 val buffer = StringBuilder()
                 chat.sendMessageStream(enrichedPrompt).collect { chunk ->
                     val delta = chunk.text
                     if (!delta.isNullOrEmpty()) {
                         buffer.append(delta)
-                        val cleanPreview = stripActionTagsForPreview(buffer.toString())
-                        if (cleanPreview.isNotBlank()) {
-                            onPartialText(cleanPreview)
+                        val preview = parseAgentReply(buffer.toString(), modelLabel)
+                        if (preview.cleanText.isNotBlank() ||
+                            preview.teluguText.isNotBlank() ||
+                            preview.englishText.isNotBlank()
+                        ) {
+                            onPartialReply(preview)
                         }
                     }
                 }
@@ -303,11 +314,50 @@ class GeminiAutomationService {
             "deadline exceeded"
         )
         private val ACTION_TAG_REGEX = Regex("\\[ACTION:([A-Z0-9_]+)]")
+        private val TELUGU_CHAR_REGEX = Regex("[\\u0C00-\\u0C7F]")
 
-        fun stripActionTagsForPreview(raw: String): String =
-            raw.replace(ACTION_TAG_REGEX, "")
+        private fun cleanFormattingSymbols(raw: String): String {
+            return raw
+                .replace(ACTION_TAG_REGEX, "")
                 .replace(Regex("\\[ACTION:[^\\]]*$"), "")
+                .replace(Regex("\\[/?(?:TELUGU|ENGLISH)]", RegexOption.IGNORE_CASE), "")
+                .replace(Regex("\\[/?(?:TEL|ENG)[A-Z]*$"), "")
+                .replace("**", "")
+                .replace("*", "")
+                .replace("`", "")
+                .replace("~", "")
+                .replace("|", " ")
+                .replace(Regex("(?m)^#{1,6}\\s*"), "")
+                .replace(Regex("(?m)^\\s*[-•]\\s+"), "")
+                .replace(Regex("[ \\t]{2,}"), " ")
+                .replace(Regex("\\n{3,}"), "\n\n")
                 .trim()
+        }
+
+        private fun extractSection(raw: String, tagName: String): String? {
+            val startTag = "[$tagName]"
+            val endTag = "[/$tagName]"
+            val startIdx = raw.indexOf(startTag, ignoreCase = true)
+            if (startIdx < 0) return null
+            val contentStart = startIdx + startTag.length
+            val endIdx = raw.indexOf(endTag, startIndex = contentStart, ignoreCase = true)
+            val slice = if (endIdx >= 0) {
+                raw.substring(contentStart, endIdx)
+            } else {
+                // While streaming, stop cleanly before the next section tag if present
+                val nextTagIdx = listOf("[TELUGU]", "[ENGLISH]", "[ACTION:")
+                    .filter { !it.equals(startTag, ignoreCase = true) }
+                    .mapNotNull { marker ->
+                        raw.indexOf(marker, startIndex = contentStart, ignoreCase = true)
+                            .takeIf { it >= 0 }
+                    }
+                    .minOrNull()
+                if (nextTagIdx != null) raw.substring(contentStart, nextTagIdx) else raw.substring(contentStart)
+            }
+            return cleanFormattingSymbols(slice)
+        }
+
+        fun stripActionTagsForPreview(raw: String): String = cleanFormattingSymbols(raw)
 
         fun parseAgentReply(raw: String, modelUsed: String): GeminiAgentParsedReply {
             val foundActions = ACTION_TAG_REGEX.findAll(raw)
@@ -315,9 +365,30 @@ class GeminiAutomationService {
                 .distinct()
                 .take(3)
                 .toList()
-            val cleanText = raw.replace(ACTION_TAG_REGEX, "").trim()
+
+            val taggedTelugu = extractSection(raw, "TELUGU")
+            val taggedEnglish = extractSection(raw, "ENGLISH")
+
+            val (teluguText, englishText) = if (taggedTelugu != null || taggedEnglish != null) {
+                taggedTelugu.orEmpty() to taggedEnglish.orEmpty()
+            } else {
+                // Fallback: separate lines by Telugu script vs English script if model omitted tags
+                val cleaned = cleanFormattingSymbols(raw)
+                val lines = cleaned.lines().map { it.trim() }.filter { it.isNotBlank() }
+                val teLines = lines.filter { TELUGU_CHAR_REGEX.containsMatchIn(it) }
+                val enLines = lines.filter { !TELUGU_CHAR_REGEX.containsMatchIn(it) }
+                teLines.joinToString("\n") to enLines.joinToString("\n")
+            }
+
+            val combinedClean = listOf(teluguText, englishText)
+                .filter { it.isNotBlank() }
+                .joinToString("\n\n")
+                .ifBlank { cleanFormattingSymbols(raw) }
+
             return GeminiAgentParsedReply(
-                cleanText = cleanText,
+                cleanText = combinedClean,
+                teluguText = teluguText,
+                englishText = englishText,
                 actions = foundActions,
                 modelUsed = modelUsed
             )

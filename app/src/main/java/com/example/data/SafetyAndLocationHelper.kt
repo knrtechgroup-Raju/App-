@@ -565,18 +565,20 @@ class SafetyVoiceHelper(context: Context) : TextToSpeech.OnInitListener {
     }
 
     private fun sanitizeForSpeech(raw: String): String {
+        val isTelugu = TELUGU_CHAR_REGEX.containsMatchIn(raw)
         return raw
             .replace(Regex("https?://\\S+"), "")
             .replace(Regex("\\[ACTION:[A-Z0-9_]+]"), "")
-            .replace("**", "")
-            .replace("*", "")
-            .replace("`", "")
-            .replace("#", "")
-            .replace("•", ". ")
-            .replace("—", ", ")
-            .replace("–", ", ")
-            .replace(Regex("[\\uD83C-\\uDBFF\\uDC00-\\uDFFF]+"), " ")
-            .replace(Regex("\\s*\\n+\\s*"), ". ")
+            .replace("%", if (isTelugu) " శాతం " else " percent ")
+            .replace("&", if (isTelugu) " మరియు " else " and ")
+            .replace("₹", if (isTelugu) " రూపాయలు " else " rupees ")
+            .replace(Regex("[:;|•—–\\n\\r]+"), ". ")
+            .replace("/", " ")
+            .replace(Regex("(?<![a-zA-Z])'|'(?![a-zA-Z])"), " ")
+            // Keep only Unicode letters, combining marks (Telugu vowel/consonant matras), digits, whitespace, in-word apostrophe, and basic pause punctuation
+            .replace(Regex("[^\\p{L}\\p{M}\\p{N}\\s,.!?।']"), " ")
+            .replace(Regex("\\s+([,.!?।])"), "$1")
+            .replace(Regex("([,.!?।]){2,}"), "$1")
             .replace(Regex("\\s{2,}"), " ")
             .trim()
     }

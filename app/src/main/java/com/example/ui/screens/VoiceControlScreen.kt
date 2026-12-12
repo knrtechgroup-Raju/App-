@@ -1,6 +1,9 @@
 package com.example.ui.screens
 
 import android.Manifest
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.speech.RecognitionListener
@@ -37,6 +40,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.DirectionsRun
@@ -46,6 +50,7 @@ import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CardGiftcard
 import androidx.compose.material.icons.rounded.ContactEmergency
+import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.FamilyRestroom
 import androidx.compose.material.icons.rounded.Lightbulb
@@ -258,6 +263,15 @@ fun VoiceControlScreen(
         }
     }
 
+    fun copyToClipboard(label: String, textToCopy: String) {
+        if (textToCopy.isBlank()) return
+        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+        clipboard?.setPrimaryClip(ClipData.newPlainText(label, textToCopy))
+        scope.launch {
+            snackbarHostState.showSnackbar("$label copied!")
+        }
+    }
+
     Scaffold(
         containerColor = RefCanvasBg,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
@@ -284,7 +298,7 @@ fun VoiceControlScreen(
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = "Real Gemini AI • Ask Anything in Telugu / English",
+                                text = "తెలుగు & English Separate • Copy Ready",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = PureWhite.copy(alpha = 0.9f),
                                 maxLines = 1,
@@ -409,7 +423,8 @@ fun VoiceControlScreen(
                 items(agentState.messages, key = { it.id }) { msg ->
                     GeminiChatBubble(
                         message = msg,
-                        onSpeak = { onSpeakMessage(msg.text) },
+                        onSpeak = onSpeakMessage,
+                        onCopy = { label, textToCopy -> copyToClipboard(label, textToCopy) },
                         onActionClick = onExecuteAction
                     )
                 }
@@ -417,7 +432,9 @@ fun VoiceControlScreen(
                 if (agentState.status is AiAgentStatus.Loading || agentState.status is AiAgentStatus.Streaming) {
                     item(key = "streaming_bubble") {
                         GeminiStreamingBubble(
-                            streamingText = agentState.streamingText
+                            streamingText = agentState.streamingText,
+                            streamingTeluguText = agentState.streamingTeluguText,
+                            streamingEnglishText = agentState.streamingEnglishText
                         )
                     }
                 }
@@ -629,7 +646,8 @@ private fun ContextBadgePill(
 @Composable
 private fun GeminiChatBubble(
     message: AiAgentMessage,
-    onSpeak: () -> Unit,
+    onSpeak: (String) -> Unit,
+    onCopy: (label: String, text: String) -> Unit,
     onActionClick: (AiAgentAction) -> Unit
 ) {
     if (message.isUser) {
@@ -643,18 +661,49 @@ private fun GeminiChatBubble(
                 shadowElevation = 1.dp,
                 modifier = Modifier.widthIn(max = 310.dp)
             ) {
-                Text(
-                    text = message.text,
-                    style = MaterialTheme.typography.bodyMedium.copy(
-                        fontFamily = NotoSansTeluguFamily,
-                        lineHeight = 22.sp
-                    ),
-                    color = PureWhite,
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
-                )
+                Row(
+                    modifier = Modifier.padding(start = 14.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    SelectionContainer(modifier = Modifier.weight(1f, fill = false)) {
+                        Text(
+                            text = message.text,
+                            style = MaterialTheme.typography.bodyMedium.copy(
+                                fontFamily = NotoSansTeluguFamily,
+                                lineHeight = 22.sp
+                            ),
+                            color = PureWhite,
+                            modifier = Modifier.padding(vertical = 2.dp)
+                        )
+                    }
+                    IconButton(
+                        onClick = { onCopy("Question", message.text) },
+                        modifier = Modifier.minimumInteractiveComponentSize()
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.ContentCopy,
+                            contentDescription = "Copy question",
+                            tint = PureWhite.copy(alpha = 0.85f),
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                }
             }
         }
     } else {
+        val hasSeparateScripts = message.teluguText.isNotBlank() || message.englishText.isNotBlank()
+        val copyAllPayload = buildString {
+            if (message.teluguText.isNotBlank()) {
+                append("తెలుగు:\n").append(message.teluguText)
+            }
+            if (message.englishText.isNotBlank()) {
+                if (isNotEmpty()) append("\n\n")
+                append("English:\n").append(message.englishText)
+            }
+            if (isEmpty()) append(message.text)
+        }
+
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.Start
@@ -664,11 +713,11 @@ private fun GeminiChatBubble(
                 shape = RoundedCornerShape(topStart = 4.dp, topEnd = 18.dp, bottomStart = 18.dp, bottomEnd = 18.dp),
                 border = BorderStroke(1.dp, RefBlueBorder),
                 shadowElevation = 2.dp,
-                modifier = Modifier.fillMaxWidth(0.93f)
+                modifier = Modifier.fillMaxWidth(0.95f)
             ) {
                 Column(
                     modifier = Modifier.padding(14.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -702,27 +751,79 @@ private fun GeminiChatBubble(
                             )
                         }
 
-                        IconButton(
-                            onClick = onSpeak,
-                            modifier = Modifier.minimumInteractiveComponentSize()
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
-                                contentDescription = "Read aloud",
-                                tint = RefBlue,
-                                modifier = Modifier.size(18.dp)
-                            )
+                            Surface(
+                                onClick = { onCopy("Full reply", copyAllPayload) },
+                                color = RefCanvasBg,
+                                shape = RoundedCornerShape(8.dp),
+                                border = BorderStroke(1.dp, RefBlueBorder),
+                                modifier = Modifier
+                                    .minimumInteractiveComponentSize()
+                                    .testTag("copy_all_${message.id}")
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.ContentCopy,
+                                        contentDescription = "Copy all text",
+                                        tint = RefBlueDark,
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                    Text(
+                                        text = if (message.teluguText.isNotBlank() && message.englishText.isNotBlank()) "Copy All" else "Copy",
+                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                        color = RefBlueDark
+                                    )
+                                }
+                            }
                         }
                     }
 
-                    Text(
-                        text = message.text,
-                        style = MaterialTheme.typography.bodyMedium.copy(
-                            fontFamily = NotoSansTeluguFamily,
-                            lineHeight = 23.sp
-                        ),
-                        color = InkPrimary
-                    )
+                    if (hasSeparateScripts) {
+                        if (message.teluguText.isNotBlank()) {
+                            ScriptAnswerBox(
+                                languageTitle = "తెలుగు (Telugu)",
+                                text = message.teluguText,
+                                containerColor = SurakshaGreenSoft,
+                                borderColor = SurakshaGreenBorder,
+                                accentColor = SurakshaGreenDark,
+                                copyTag = "copy_telugu_${message.id}",
+                                speakTag = "speak_telugu_${message.id}",
+                                onCopy = { onCopy("Telugu text", message.teluguText) },
+                                onSpeak = { onSpeak(message.teluguText) }
+                            )
+                        }
+                        if (message.englishText.isNotBlank()) {
+                            ScriptAnswerBox(
+                                languageTitle = "English",
+                                text = message.englishText,
+                                containerColor = RefBlueSoft,
+                                borderColor = RefBlueBorder,
+                                accentColor = RefBlueDark,
+                                copyTag = "copy_english_${message.id}",
+                                speakTag = "speak_english_${message.id}",
+                                onCopy = { onCopy("English text", message.englishText) },
+                                onSpeak = { onSpeak(message.englishText) }
+                            )
+                        }
+                    } else {
+                        SelectionContainer {
+                            Text(
+                                text = message.text,
+                                style = MaterialTheme.typography.bodyMedium.copy(
+                                    fontFamily = NotoSansTeluguFamily,
+                                    lineHeight = 23.sp
+                                ),
+                                color = InkPrimary
+                            )
+                        }
+                    }
 
                     if (message.actions.isNotEmpty()) {
                         FlowRow(
@@ -765,16 +866,124 @@ private fun GeminiChatBubble(
 }
 
 @Composable
-private fun GeminiStreamingBubble(streamingText: String) {
+private fun ScriptAnswerBox(
+    languageTitle: String,
+    text: String,
+    containerColor: Color,
+    borderColor: Color,
+    accentColor: Color,
+    copyTag: String,
+    speakTag: String,
+    onCopy: () -> Unit,
+    onSpeak: () -> Unit
+) {
+    Surface(
+        color = containerColor,
+        shape = RoundedCornerShape(14.dp),
+        border = BorderStroke(1.dp, borderColor),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Surface(
+                    color = accentColor.copy(alpha = 0.12f),
+                    shape = RoundedCornerShape(50)
+                ) {
+                    Text(
+                        text = languageTitle,
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontFamily = NotoSansTeluguFamily,
+                            fontWeight = FontWeight.Bold
+                        ),
+                        color = accentColor,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                    )
+                }
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    IconButton(
+                        onClick = onSpeak,
+                        modifier = Modifier
+                            .minimumInteractiveComponentSize()
+                            .testTag(speakTag)
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
+                            contentDescription = "Listen $languageTitle",
+                            tint = accentColor,
+                            modifier = Modifier.size(19.dp)
+                        )
+                    }
+                    Surface(
+                        onClick = onCopy,
+                        color = PureWhite,
+                        shape = RoundedCornerShape(8.dp),
+                        border = BorderStroke(1.dp, borderColor),
+                        modifier = Modifier
+                            .minimumInteractiveComponentSize()
+                            .testTag(copyTag)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.ContentCopy,
+                                contentDescription = "Copy $languageTitle",
+                                tint = accentColor,
+                                modifier = Modifier.size(14.dp)
+                            )
+                            Text(
+                                text = "Copy",
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                color = accentColor
+                            )
+                        }
+                    }
+                }
+            }
+
+            SelectionContainer {
+                Text(
+                    text = text,
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        fontFamily = NotoSansTeluguFamily,
+                        fontSize = 15.sp,
+                        lineHeight = 24.sp
+                    ),
+                    color = InkPrimary
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun GeminiStreamingBubble(
+    streamingText: String,
+    streamingTeluguText: String,
+    streamingEnglishText: String
+) {
     Surface(
         color = PureWhite,
         shape = RoundedCornerShape(topStart = 4.dp, topEnd = 18.dp, bottomStart = 18.dp, bottomEnd = 18.dp),
         border = BorderStroke(1.dp, RefBlueBorder),
-        modifier = Modifier.fillMaxWidth(0.90f)
+        modifier = Modifier.fillMaxWidth(0.95f)
     ) {
         Column(
             modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -786,12 +995,74 @@ private fun GeminiStreamingBubble(streamingText: String) {
                     color = RefBlue
                 )
                 Text(
-                    text = if (streamingText.isBlank()) "Gemini AI thinking..." else "Gemini AI typing...",
+                    text = if (streamingText.isBlank() && streamingTeluguText.isBlank() && streamingEnglishText.isBlank()) {
+                        "Gemini AI thinking..."
+                    } else {
+                        "Gemini AI typing (తెలుగు + English)..."
+                    },
                     style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                     color = RefBlueDark
                 )
             }
-            if (streamingText.isNotBlank()) {
+            if (streamingTeluguText.isNotBlank()) {
+                Surface(
+                    color = SurakshaGreenSoft,
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.dp, SurakshaGreenBorder),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text(
+                            text = "తెలుగు (Telugu)",
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontFamily = NotoSansTeluguFamily,
+                                fontWeight = FontWeight.Bold
+                            ),
+                            color = SurakshaGreenDark
+                        )
+                        Text(
+                            text = streamingTeluguText,
+                            style = MaterialTheme.typography.bodyMedium.copy(
+                                fontFamily = NotoSansTeluguFamily,
+                                fontSize = 15.sp,
+                                lineHeight = 24.sp
+                            ),
+                            color = InkPrimary
+                        )
+                    }
+                }
+            }
+            if (streamingEnglishText.isNotBlank()) {
+                Surface(
+                    color = RefBlueSoft,
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.dp, RefBlueBorder),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text(
+                            text = "English",
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                            color = RefBlueDark
+                        )
+                        Text(
+                            text = streamingEnglishText,
+                            style = MaterialTheme.typography.bodyMedium.copy(
+                                fontSize = 15.sp,
+                                lineHeight = 23.sp
+                            ),
+                            color = InkPrimary
+                        )
+                    }
+                }
+            }
+            if (streamingTeluguText.isBlank() && streamingEnglishText.isBlank() && streamingText.isNotBlank()) {
                 Text(
                     text = streamingText,
                     style = MaterialTheme.typography.bodyMedium.copy(

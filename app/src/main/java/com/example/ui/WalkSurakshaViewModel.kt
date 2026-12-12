@@ -2119,7 +2119,9 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
                 aiAgent = controls.aiAgent.copy(
                     messages = priorHistory + userMsg,
                     status = AiAgentStatus.Loading,
-                    streamingText = ""
+                    streamingText = "",
+                    streamingTeluguText = "",
+                    streamingEnglishText = ""
                 )
             )
         }
@@ -2138,12 +2140,14 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
                 historyMessages = priorHistory,
                 userPrompt = query,
                 userContextSummary = contextSummary,
-                onPartialText = { partial ->
+                onPartialReply = { partial ->
                     localControls.update { controls ->
                         controls.copy(
                             aiAgent = controls.aiAgent.copy(
                                 status = AiAgentStatus.Streaming,
-                                streamingText = partial
+                                streamingText = partial.cleanText,
+                                streamingTeluguText = partial.teluguText,
+                                streamingEnglishText = partial.englishText
                             )
                         )
                     }
@@ -2154,6 +2158,8 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
                         id = "ai_${System.currentTimeMillis()}",
                         isUser = false,
                         text = reply.cleanText,
+                        teluguText = reply.teluguText,
+                        englishText = reply.englishText,
                         actions = reply.actions,
                         modelLabel = reply.modelUsed
                     )
@@ -2163,12 +2169,17 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
                             aiAgent = controls.aiAgent.copy(
                                 messages = controls.aiAgent.messages + aiMsg,
                                 status = AiAgentStatus.Idle,
-                                streamingText = ""
+                                streamingText = "",
+                                streamingTeluguText = "",
+                                streamingEnglishText = ""
                             )
                         )
                     }
-                    if (shouldSpeak && reply.cleanText.isNotBlank()) {
-                        safetyVoiceHelper.speakConversational(reply.cleanText)
+                    if (shouldSpeak) {
+                        val voiceText = reply.teluguText.ifBlank { reply.cleanText }
+                        if (voiceText.isNotBlank()) {
+                            safetyVoiceHelper.speakConversational(voiceText)
+                        }
                     }
                 },
                 onFailure = { error ->
@@ -2178,7 +2189,9 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
                                 status = AiAgentStatus.Error(
                                     error.localizedMessage ?: "Gemini AI failed. Please check internet and try again."
                                 ),
-                                streamingText = ""
+                                streamingText = "",
+                                streamingTeluguText = "",
+                                streamingEnglishText = ""
                             )
                         )
                     }

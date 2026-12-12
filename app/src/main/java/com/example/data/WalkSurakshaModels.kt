@@ -407,6 +407,8 @@ data class AiAgentMessage(
     val id: String,
     val isUser: Boolean,
     val text: String,
+    val teluguText: String = "",
+    val englishText: String = "",
     val actions: List<AiAgentAction> = emptyList(),
     val modelLabel: String = "Gemini AI"
 )
@@ -417,13 +419,17 @@ data class AiAgentUiState(
         AiAgentMessage(
             id = "welcome_gemini",
             isUser = false,
-            text = "నమస్తే! నేను మీ Real Gemini AI ని. జనరల్ నాలెడ్జ్, చదువు, కోడింగ్, వంటలు, వ్యవసాయం, ఆరోగ్యం లేదా ఏ విషయమైనా తెలుగు లేదా ఇంగ్లీష్‌లో అడగండి — వెంటనే సమాధానం చెబుతాను!",
+            text = "నమస్తే! నేను మీ జెమిని ఏఐ ని. ఏ విషయమైనా తెలుగు లేదా ఇంగ్లీష్ లో అడగండి.\n\nHello! I am your Gemini AI. Ask me anything in Telugu or English.",
+            teluguText = "నమస్తే! నేను మీ జెమిని ఏఐ ని. జనరల్ నాలెడ్జ్, చదువు, కోడింగ్, వంటలు, వ్యవసాయం, ఆరోగ్యం లేదా ఏ విషయమైనా తెలుగు లేదా ఇంగ్లీష్ లో అడగండి. వెంటనే సమాధానం చెబుతాను.",
+            englishText = "Hello! I am your Gemini AI assistant. Ask me anything about general knowledge, studies, coding, recipes, farming, health, or daily life in Telugu or English.",
             actions = emptyList(),
             modelLabel = "Gemini AI"
         )
     ),
     val status: AiAgentStatus = AiAgentStatus.Idle,
     val streamingText: String = "",
+    val streamingTeluguText: String = "",
+    val streamingEnglishText: String = "",
     val voiceOutputEnabled: Boolean = true
 )
 
