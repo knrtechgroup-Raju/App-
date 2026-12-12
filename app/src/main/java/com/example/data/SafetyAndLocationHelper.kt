@@ -20,6 +20,7 @@ import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.speech.tts.TextToSpeech
+import android.util.Log
 import androidx.core.content.ContextCompat
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -466,21 +467,135 @@ object SafetyLocationHelper {
     }
 }
 
+internal object SpeechTextSanitizer {
+    private val TELUGU_CHAR_REGEX = Regex("[\\u0C00-\\u0C7F]")
+    private val URL_REGEX = Regex("https?://\\S+")
+    private val SECTION_TAG_REGEX = Regex("\\[/?(?:TELUGU|ENGLISH)]", RegexOption.IGNORE_CASE)
+    private val ACTION_TAG_REGEX = Regex("\\[ACTION:[A-Z0-9_]+]")
+    private val DECIMAL_REGEX = Regex("(\\d+)\\.(\\d+)")
+    private val LIST_ITEM_DOT_REGEX = Regex("(^|\\s)(\\d+)\\.(?=\\s|$)")
+    private val PERCENT_REGEX = Regex("(\\d)\\s*%")
+    private val RUPEE_REGEX = Regex("₹\\s*(\\d+)")
+    private val NON_SPEECH_CHARS_REGEX = Regex("[^\\p{L}\\p{M}\\p{N}\\s]")
+    private val WHITESPACE_REGEX = Regex("\\s+")
+    private val SENTENCE_SPLIT_REGEX = Regex("[.!?।\\n\\r:;—–|]+")
+    private val HAS_WORD_CHAR_REGEX = Regex("[\\p{L}\\p{N}]")
+
+    fun containsTelugu(text: String): Boolean = TELUGU_CHAR_REGEX.containsMatchIn(text)
+
+    fun normalizeSpokenTokens(raw: String): String {
+        val isTelugu = containsTelugu(raw)
+        return raw
+            .replace(URL_REGEX, " ")
+            .replace(SECTION_TAG_REGEX, " ")
+            .replace(ACTION_TAG_REGEX, " ")
+            .replace(DECIMAL_REGEX) { match ->
+                val pointWord = if (isTelugu) " పాయింట్ " else " point "
+                "${match.groupValues[1]}$pointWord${match.groupValues[2]}"
+            }
+            .replace(LIST_ITEM_DOT_REGEX) { match ->
+                "${match.groupValues[1]}${match.groupValues[2]} "
+            }
+            .replace(PERCENT_REGEX) { m ->
+                "${m.groupValues[1]} ${if (isTelugu) "శాతం" else "percent"} "
+            }
+            .replace(RUPEE_REGEX) { m ->
+                "${m.groupValues[1]} ${if (isTelugu) "రూపాయలు" else "rupees"} "
+            }
+            .replace("&", if (isTelugu) " మరియు " else " and ")
+            .replace("’", "'")
+            .replace(Regex("\\b([a-zA-Z]+)'m\\b", RegexOption.IGNORE_CASE), "$1 am")
+            .replace(Regex("\\b([a-zA-Z]+)'re\\b", RegexOption.IGNORE_CASE), "$1 are")
+            .replace(Regex("\\b([a-zA-Z]+)'ll\\b", RegexOption.IGNORE_CASE), "$1 will")
+            .replace(Regex("\\b([a-zA-Z]+)'ve\\b", RegexOption.IGNORE_CASE), "$1 have")
+            .replace(Regex("\\bcan't\\b", RegexOption.IGNORE_CASE), "cannot")
+            .replace(Regex("\\bwon't\\b", RegexOption.IGNORE_CASE), "will not")
+            .replace(Regex("\\bdon't\\b", RegexOption.IGNORE_CASE), "do not")
+            .replace(Regex("\\bdoesn't\\b", RegexOption.IGNORE_CASE), "does not")
+            .replace(Regex("\\bdidn't\\b", RegexOption.IGNORE_CASE), "did not")
+            .replace(Regex("\\bisn't\\b", RegexOption.IGNORE_CASE), "is not")
+            .replace(Regex("\\baren't\\b", RegexOption.IGNORE_CASE), "are not")
+            .replace(Regex("\\bit's\\b", RegexOption.IGNORE_CASE), "it is")
+            .replace(Regex("\\bthat's\\b", RegexOption.IGNORE_CASE), "that is")
+    }
+
+    fun stripAllSymbolsForTts(raw: String): String {
+        return raw
+            .replace(NON_SPEECH_CHARS_REGEX, " ")
+            .replace(WHITESPACE_REGEX, " ")
+            .trim()
+    }
+
+    fun sanitizeForSpeech(raw: String): String {
+        return stripAllSymbolsForTts(normalizeSpokenTokens(raw))
+    }
+
+    fun splitIntoReadableSentences(rawText: String): List<String> {
+        val normalized = normalizeSpokenTokens(rawText)
+        if (normalized.isBlank()) return emptyList()
+        val parts = normalized
+            .split(SENTENCE_SPLIT_REGEX)
+            .map { stripAllSymbolsForTts(it) }
+            .filter { it.isNotBlank() && HAS_WORD_CHAR_REGEX.containsMatchIn(it) }
+        if (parts.isEmpty()) {
+            return listOfNotNull(
+                stripAllSymbolsForTts(normalized)
+                    .takeIf { it.isNotBlank() && HAS_WORD_CHAR_REGEX.containsMatchIn(it) }
+                    ?.take(1500)
+            )
+        }
+
+        val merged = mutableListOf<String>()
+        var current = StringBuilder()
+        for (part in parts) {
+            val partIsTelugu = containsTelugu(part)
+            val currentIsTelugu = containsTelugu(current.toString())
+            if (current.isNotEmpty() && (current.length + part.length > 220 || partIsTelugu != currentIsTelugu)) {
+                merged.add(current.toString().trim())
+                current = StringBuilder(part)
+            } else {
+                if (current.isNotEmpty()) current.append(' ')
+                current.append(part)
+            }
+        }
+        if (current.isNotEmpty()) {
+            merged.add(current.toString().trim())
+        }
+        return merged.take(24)
+    }
+}
+
 class SafetyVoiceHelper(context: Context) : TextToSpeech.OnInitListener {
+    private val appContext = context.applicationContext
     private val mainHandler = Handler(Looper.getMainLooper())
-    private var tts: TextToSpeech? = TextToSpeech(context.applicationContext, this)
+    private var tts: TextToSpeech? = createTtsInstance()
     private var isInitialized = false
     private var pendingSpeech: Triple<String, Int, String?>? = null // text, mode (0=alarm, 1=english, 2=teluguSmart, 3=conversational), romanized
     private val speechQueue = ArrayDeque<String>()
     private var activeStreamType = AudioManager.STREAM_MUSIC
+    private var playbackToken = 0L
 
     companion object {
+        private const val TAG = "SafetyVoiceHelper"
         private const val MODE_ALARM = 0
         private const val MODE_ENGLISH = 1
         private const val MODE_TELUGU_SMART = 2
         private const val MODE_CONVERSATIONAL = 3
         private const val UTTERANCE_CONVERSATIONAL_PREFIX = "gemini_conv_"
-        private val TELUGU_CHAR_REGEX = Regex("[\\u0C00-\\u0C7F]")
+    }
+
+    private fun createTtsInstance(): TextToSpeech? {
+        return runCatching { TextToSpeech(appContext, this) }
+            .onFailure { Log.w(TAG, "Failed to construct TextToSpeech", it) }
+            .getOrNull()
+    }
+
+    private fun ensureTtsEngine(): TextToSpeech? {
+        if (tts == null) {
+            isInitialized = false
+            tts = createTtsInstance()
+        }
+        return tts
     }
 
     override fun onInit(status: Int) {
@@ -494,16 +609,16 @@ class SafetyVoiceHelper(context: Context) : TextToSpeech.OnInitListener {
             tts?.setOnUtteranceProgressListener(object : android.speech.tts.UtteranceProgressListener() {
                 override fun onStart(utteranceId: String?) = Unit
                 override fun onDone(utteranceId: String?) {
-                    if (utteranceId?.startsWith(UTTERANCE_CONVERSATIONAL_PREFIX) == true) {
-                        mainHandler.post { speakNextQueuedSentence() }
-                    }
+                    handleUtteranceFinished(utteranceId)
                 }
 
                 @Deprecated("Deprecated in Java")
                 override fun onError(utteranceId: String?) {
-                    if (utteranceId?.startsWith(UTTERANCE_CONVERSATIONAL_PREFIX) == true) {
-                        mainHandler.post { speakNextQueuedSentence() }
-                    }
+                    handleUtteranceFinished(utteranceId)
+                }
+
+                override fun onError(utteranceId: String?, errorCode: Int) {
+                    handleUtteranceFinished(utteranceId)
                 }
             })
 
@@ -521,6 +636,21 @@ class SafetyVoiceHelper(context: Context) : TextToSpeech.OnInitListener {
                     else -> speak(text)
                 }
             }
+        } else {
+            Log.w(TAG, "TextToSpeech init failed with status=$status")
+            isInitialized = false
+        }
+    }
+
+    private fun handleUtteranceFinished(utteranceId: String?) {
+        val prefix = "${UTTERANCE_CONVERSATIONAL_PREFIX}${playbackToken}_"
+        if (utteranceId?.startsWith(prefix) == true) {
+            val tokenSnapshot = playbackToken
+            mainHandler.post {
+                if (tokenSnapshot == playbackToken) {
+                    speakNextQueuedSentence(tokenSnapshot)
+                }
+            }
         }
     }
 
@@ -530,6 +660,10 @@ class SafetyVoiceHelper(context: Context) : TextToSpeech.OnInitListener {
         val voices = runCatching { engine.voices }.getOrNull().orEmpty()
         val matchingVoice = voices
             .filter { voice ->
+                val features = runCatching { voice.features }.getOrNull().orEmpty()
+                val isNotInstalled = features.contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED) ||
+                    features.any { it.equals("notInstalled", ignoreCase = true) }
+                if (isNotInstalled) return@filter false
                 if (preferTelugu) {
                     voice.locale.language.equals("te", ignoreCase = true)
                 } else {
@@ -549,151 +683,162 @@ class SafetyVoiceHelper(context: Context) : TextToSpeech.OnInitListener {
             if (res != TextToSpeech.ERROR) return true
         }
 
-        val langRes = engine.setLanguage(targetLocale)
+        val langRes = runCatching { engine.setLanguage(targetLocale) }.getOrDefault(TextToSpeech.LANG_NOT_SUPPORTED)
         if (langRes != TextToSpeech.LANG_MISSING_DATA && langRes != TextToSpeech.LANG_NOT_SUPPORTED) {
             return true
         }
         if (!preferTelugu) {
-            engine.setLanguage(Locale.US)
+            runCatching { engine.setLanguage(Locale.US) }
             return true
         }
-        val enInRes = engine.setLanguage(Locale("en", "IN"))
+        val enInRes = runCatching { engine.setLanguage(Locale("en", "IN")) }.getOrDefault(TextToSpeech.LANG_NOT_SUPPORTED)
         if (enInRes == TextToSpeech.LANG_MISSING_DATA || enInRes == TextToSpeech.LANG_NOT_SUPPORTED) {
-            engine.setLanguage(Locale.US)
+            runCatching { engine.setLanguage(Locale.US) }
         }
         return false
     }
 
-    private fun sanitizeForSpeech(raw: String): String {
-        val isTelugu = TELUGU_CHAR_REGEX.containsMatchIn(raw)
-        return raw
-            .replace(Regex("https?://\\S+"), "")
-            .replace(Regex("\\[ACTION:[A-Z0-9_]+]"), "")
-            .replace("%", if (isTelugu) " శాతం " else " percent ")
-            .replace("&", if (isTelugu) " మరియు " else " and ")
-            .replace("₹", if (isTelugu) " రూపాయలు " else " rupees ")
-            .replace(Regex("[:;|•—–\\n\\r]+"), ". ")
-            .replace("/", " ")
-            .replace(Regex("(?<![a-zA-Z])'|'(?![a-zA-Z])"), " ")
-            // Keep only Unicode letters, combining marks (Telugu vowel/consonant matras), digits, whitespace, in-word apostrophe, and basic pause punctuation
-            .replace(Regex("[^\\p{L}\\p{M}\\p{N}\\s,.!?।']"), " ")
-            .replace(Regex("\\s+([,.!?।])"), "$1")
-            .replace(Regex("([,.!?।]){2,}"), "$1")
-            .replace(Regex("\\s{2,}"), " ")
-            .trim()
-    }
-
-    private fun splitIntoReadableSentences(cleanText: String): List<String> {
-        if (cleanText.isBlank()) return emptyList()
-        val parts = cleanText
-            .split(Regex("(?<=[.!?।])\\s+"))
-            .map { it.trim() }
-            .filter { it.isNotBlank() }
-        if (parts.isEmpty()) return listOf(cleanText.take(1500))
-
-        val merged = mutableListOf<String>()
-        var current = StringBuilder()
-        for (part in parts) {
-            val partIsTelugu = TELUGU_CHAR_REGEX.containsMatchIn(part)
-            val currentIsTelugu = TELUGU_CHAR_REGEX.containsMatchIn(current.toString())
-            if (current.isNotEmpty() && (current.length + part.length > 260 || partIsTelugu != currentIsTelugu)) {
-                merged.add(current.toString().trim())
-                current = StringBuilder(part)
-            } else {
-                if (current.isNotEmpty()) current.append(' ')
-                current.append(part)
+    private fun speakWithFallback(
+        engine: TextToSpeech,
+        text: String,
+        queueMode: Int,
+        params: android.os.Bundle,
+        utteranceId: String,
+        preferTelugu: Boolean
+    ) {
+        val res = runCatching { engine.speak(text, queueMode, params, utteranceId) }
+            .getOrDefault(TextToSpeech.ERROR)
+        if (res == TextToSpeech.ERROR) {
+            Log.w(TAG, "TTS speak returned ERROR; resetting locale and retrying")
+            val fallbackLocale = if (preferTelugu) Locale("te", "IN") else Locale.US
+            val langRes = runCatching { engine.setLanguage(fallbackLocale) }.getOrDefault(TextToSpeech.LANG_NOT_SUPPORTED)
+            if (langRes == TextToSpeech.LANG_MISSING_DATA || langRes == TextToSpeech.LANG_NOT_SUPPORTED) {
+                runCatching { engine.setLanguage(Locale.US) }
             }
+            runCatching { engine.speak(text, queueMode, params, utteranceId) }
         }
-        if (current.isNotEmpty()) {
-            merged.add(current.toString().trim())
-        }
-        return merged.take(12)
     }
 
-    private fun speakNextQueuedSentence() {
+    private fun speakNextQueuedSentence(expectedToken: Long) {
+        if (expectedToken != playbackToken) return
         val engine = tts ?: return
         val next = speechQueue.removeFirstOrNull() ?: return
-        val hasTelugu = TELUGU_CHAR_REGEX.containsMatchIn(next)
+        val pureSpokenText = SpeechTextSanitizer.stripAllSymbolsForTts(next)
+        if (pureSpokenText.isBlank()) {
+            speakNextQueuedSentence(expectedToken)
+            return
+        }
+        val hasTelugu = SpeechTextSanitizer.containsTelugu(pureSpokenText)
         applyBestLocaleVoice(preferTelugu = hasTelugu)
         engine.setSpeechRate(if (hasTelugu) 0.90f else 0.93f)
         engine.setPitch(1.0f)
         val params = android.os.Bundle().apply {
             putString(TextToSpeech.Engine.KEY_PARAM_STREAM, activeStreamType.toString())
         }
-        engine.speak(next, TextToSpeech.QUEUE_FLUSH, params, "${UTTERANCE_CONVERSATIONAL_PREFIX}${System.nanoTime()}")
+        val utteranceId = "${UTTERANCE_CONVERSATIONAL_PREFIX}${expectedToken}_${System.nanoTime()}"
+        speakWithFallback(engine, pureSpokenText, TextToSpeech.QUEUE_FLUSH, params, utteranceId, hasTelugu)
     }
 
     fun speakConversational(text: String) {
-        val clean = sanitizeForSpeech(text)
-        if (clean.isBlank()) return
-        if (!isInitialized) {
-            pendingSpeech = Triple(clean, MODE_CONVERSATIONAL, null)
+        val sentences = SpeechTextSanitizer.splitIntoReadableSentences(text)
+        if (sentences.isEmpty()) return
+        val engine = ensureTtsEngine()
+        if (!isInitialized || engine == null) {
+            pendingSpeech = Triple(text, MODE_CONVERSATIONAL, null)
             return
         }
+        playbackToken++
+        val token = playbackToken
         speechQueue.clear()
-        tts?.stop()
         activeStreamType = AudioManager.STREAM_MUSIC
-        tts?.setAudioAttributes(
-            AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_MEDIA)
-                .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-                .build()
-        )
-        speechQueue.addAll(splitIntoReadableSentences(clean))
-        speakNextQueuedSentence()
+        runCatching {
+            engine.setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_MEDIA)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                    .build()
+            )
+        }
+        val params = android.os.Bundle().apply {
+            putString(TextToSpeech.Engine.KEY_PARAM_STREAM, activeStreamType.toString())
+        }
+
+        val firstHasTelugu = SpeechTextSanitizer.containsTelugu(sentences.first())
+        val isSingleLanguage = sentences.all { SpeechTextSanitizer.containsTelugu(it) == firstHasTelugu }
+        if (isSingleLanguage) {
+            // Queue all same-language sentences directly into TextToSpeech without callback round-trips
+            applyBestLocaleVoice(preferTelugu = firstHasTelugu)
+            engine.setSpeechRate(if (firstHasTelugu) 0.90f else 0.93f)
+            engine.setPitch(1.0f)
+            sentences.forEachIndexed { index, sentence ->
+                val queueMode = if (index == 0) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD
+                val utteranceId = "gemini_direct_${token}_$index"
+                speakWithFallback(engine, sentence, queueMode, params, utteranceId, firstHasTelugu)
+            }
+        } else {
+            speechQueue.addAll(sentences)
+            speakNextQueuedSentence(token)
+        }
     }
 
     fun speak(text: String) {
-        val clean = sanitizeForSpeech(text)
+        val clean = SpeechTextSanitizer.sanitizeForSpeech(text)
         if (clean.isBlank()) return
-        if (isInitialized) {
+        val engine = ensureTtsEngine()
+        if (isInitialized && engine != null) {
+            playbackToken++
             speechQueue.clear()
-            val hasTelugu = TELUGU_CHAR_REGEX.containsMatchIn(clean)
+            val hasTelugu = SpeechTextSanitizer.containsTelugu(clean)
             applyBestLocaleVoice(preferTelugu = hasTelugu)
-            tts?.setSpeechRate(0.92f)
-            tts?.setPitch(1.0f)
+            engine.setSpeechRate(0.92f)
+            engine.setPitch(1.0f)
             val params = android.os.Bundle().apply {
                 putString(TextToSpeech.Engine.KEY_PARAM_STREAM, AudioManager.STREAM_ALARM.toString())
             }
-            tts?.speak(clean, TextToSpeech.QUEUE_FLUSH, params, "safety_tts_id")
+            speakWithFallback(engine, clean, TextToSpeech.QUEUE_FLUSH, params, "safety_tts_id", hasTelugu)
         } else {
             pendingSpeech = Triple(clean, MODE_ALARM, null)
         }
     }
 
     fun speakTeluguSmart(teluguScript: String, romanizedTelugu: String) {
-        if (isInitialized) {
+        val engine = ensureTtsEngine()
+        if (isInitialized && engine != null) {
+            playbackToken++
             speechQueue.clear()
             val hasTelugu = applyBestLocaleVoice(preferTelugu = true)
             val textToSpeak = if (hasTelugu) {
-                sanitizeForSpeech(teluguScript)
+                SpeechTextSanitizer.sanitizeForSpeech(teluguScript)
             } else {
                 applyBestLocaleVoice(preferTelugu = false)
-                sanitizeForSpeech(romanizedTelugu)
+                SpeechTextSanitizer.sanitizeForSpeech(romanizedTelugu)
             }
-            tts?.setSpeechRate(0.90f)
-            tts?.setPitch(1.0f)
+            if (textToSpeak.isBlank()) return
+            engine.setSpeechRate(0.90f)
+            engine.setPitch(1.0f)
             val params = android.os.Bundle().apply {
                 putString(TextToSpeech.Engine.KEY_PARAM_STREAM, AudioManager.STREAM_MUSIC.toString())
             }
-            tts?.speak(textToSpeak, TextToSpeech.QUEUE_FLUSH, params, "sarvam_telugu_tts_id")
+            speakWithFallback(engine, textToSpeak, TextToSpeech.QUEUE_FLUSH, params, "sarvam_telugu_tts_id", hasTelugu)
         } else {
             pendingSpeech = Triple(teluguScript, MODE_TELUGU_SMART, romanizedTelugu)
         }
     }
 
     fun speakEnglish(text: String) {
-        val clean = sanitizeForSpeech(text)
+        val clean = SpeechTextSanitizer.sanitizeForSpeech(text)
         if (clean.isBlank()) return
-        if (isInitialized) {
+        val engine = ensureTtsEngine()
+        if (isInitialized && engine != null) {
+            playbackToken++
             speechQueue.clear()
             applyBestLocaleVoice(preferTelugu = false)
-            tts?.setSpeechRate(0.94f)
-            tts?.setPitch(1.0f)
+            engine.setSpeechRate(0.94f)
+            engine.setPitch(1.0f)
             val params = android.os.Bundle().apply {
                 putString(TextToSpeech.Engine.KEY_PARAM_STREAM, AudioManager.STREAM_MUSIC.toString())
             }
-            tts?.speak(clean, TextToSpeech.QUEUE_FLUSH, params, "voice_agent_tts_id")
+            speakWithFallback(engine, clean, TextToSpeech.QUEUE_FLUSH, params, "voice_agent_tts_id", false)
         } else {
             pendingSpeech = Triple(clean, MODE_ENGLISH, null)
         }
@@ -704,18 +849,22 @@ class SafetyVoiceHelper(context: Context) : TextToSpeech.OnInitListener {
     }
 
     fun stop() {
+        playbackToken++
         pendingSpeech = null
         speechQueue.clear()
         runCatching { tts?.stop() }
     }
 
     fun shutdown() {
+        playbackToken++
         pendingSpeech = null
         speechQueue.clear()
+        isInitialized = false
         runCatching {
             tts?.stop()
             tts?.shutdown()
         }
+        tts = null
     }
 }
 
