@@ -22,18 +22,23 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.Calculate
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.LocalDining
 import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.MonitorHeart
 import androidx.compose.material.icons.rounded.Scale
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -42,6 +47,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -57,13 +63,22 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.BmiRecord
 import com.example.data.BpSugarRecord
-import com.example.data.LocalizedStrings
 import com.example.ui.components.AccentLeftBorderCard
+import com.example.ui.components.BpSugarFoodAndDietSection
+import com.example.ui.components.BpSugarTrendChartSection
+import com.example.ui.theme.AccentTipsTeal
+import com.example.ui.theme.AccentTipsTealDark
+import com.example.ui.theme.AccentTipsTealSoft
 import com.example.ui.theme.PureWhite
+import com.example.ui.theme.RefBlue
+import com.example.ui.theme.RefBlueBorder
+import com.example.ui.theme.RefBlueDark
+import com.example.ui.theme.RefBlueSoft
 import com.example.ui.theme.SurakshaGreen
 import com.example.ui.theme.SurakshaGreenDark
 import com.example.ui.theme.SurakshaGreenSoft
@@ -331,6 +346,12 @@ fun BmiCalculatorScreen(
     }
 }
 
+private enum class BpSugarSectionTab(val label: String) {
+    LOG("Log"),
+    CHARTS("Charts"),
+    DIET("Food & Diet")
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BpSugarTrackerScreen(
@@ -343,6 +364,7 @@ fun BpSugarTrackerScreen(
     BackHandler(onBack = onBack)
 
     val snackbarHostState = remember { SnackbarHostState() }
+    var selectedSection by remember { mutableStateOf(BpSugarSectionTab.LOG) }
     var systolicInput by remember { mutableStateOf("120") }
     var diastolicInput by remember { mutableStateOf("80") }
     var sugarInput by remember { mutableStateOf("100") }
@@ -353,10 +375,12 @@ fun BpSugarTrackerScreen(
 
     val savedHistory = remember {
         mutableStateListOf(
-            BpSugarRecord("1", 120, 80, 98, "Normal BP", "Normal Sugar", "Yesterday"),
+            BpSugarRecord("1", 120, 80, 98, "Normal BP", "Normal Sugar", "Today"),
             BpSugarRecord("2", 132, 86, 115, "Prehypertension (High)", "Prediabetes", "3 Days Ago")
         )
     }
+
+    val latestRecord = savedHistory.firstOrNull() ?: BpSugarRecord("default", 120, 80, 100)
 
     LaunchedEffect(statusBannerMessage) {
         if (!statusBannerMessage.isNullOrBlank()) {
@@ -373,7 +397,11 @@ fun BpSugarTrackerScreen(
                 title = {
                     Column {
                         Text(text = "BP & Sugar Tracker", style = MaterialTheme.typography.titleLarge, color = PureWhite)
-                        Text(text = "Blood Pressure & Blood Sugar • +5 Coins", style = MaterialTheme.typography.labelSmall, color = PureWhite.copy(alpha = 0.9f))
+                        Text(
+                            text = "Daily/Weekly/Monthly Charts • Food & Diet",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = PureWhite.copy(alpha = 0.9f)
+                        )
                     }
                 },
                 navigationIcon = {
@@ -405,183 +433,305 @@ fun BpSugarTrackerScreen(
                     .fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                // Input Form Card
-                AccentLeftBorderCard(
-                    accentColor = SurakshaOrange,
-                    cornerRadius = 18.dp
+                // Top Navigation Chips: Log | Charts (Daily/Weekly/Monthly) | Food & Diet
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(18.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    BpSugarSectionTab.entries.forEach { tab ->
+                        val isSelected = selectedSection == tab
+                        val activeColor = when (tab) {
+                            BpSugarSectionTab.LOG -> SurakshaOrange
+                            BpSugarSectionTab.CHARTS -> RefBlue
+                            BpSugarSectionTab.DIET -> AccentTipsTeal
+                        }
+                        FilterChip(
+                            selected = isSelected,
+                            onClick = { selectedSection = tab },
+                            label = {
+                                Text(
+                                    text = tab.label,
+                                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = activeColor,
+                                selectedLabelColor = PureWhite,
+                                containerColor = PureWhite,
+                                labelColor = MaterialTheme.colorScheme.onSurface
+                            ),
+                            border = FilterChipDefaults.filterChipBorder(
+                                enabled = true,
+                                selected = isSelected,
+                                borderColor = activeColor.copy(alpha = 0.35f),
+                                selectedBorderColor = activeColor
+                            ),
+                            modifier = Modifier
+                                .weight(1f)
+                                .minimumInteractiveComponentSize()
+                                .testTag("bp_sugar_section_${tab.name.lowercase()}")
+                        )
+                    }
+                }
+
+                when (selectedSection) {
+                    BpSugarSectionTab.LOG -> {
+                        // Input Form Card
+                        AccentLeftBorderCard(
+                            accentColor = SurakshaOrange,
+                            cornerRadius = 18.dp
                         ) {
-                            Icon(Icons.Rounded.MonitorHeart, contentDescription = null, tint = SurakshaOrange)
-                            Text(
-                                text = "Log BP & Blood Sugar (Rakta Potu & Sarkaru)",
-                                style = MaterialTheme.typography.titleMedium,
-                                color = SurakshaGreenDark
-                            )
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(18.dp),
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Icon(Icons.Rounded.MonitorHeart, contentDescription = null, tint = SurakshaOrange)
+                                    Text(
+                                        text = "Log BP & Blood Sugar (Rakta Potu & Sugar)",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = SurakshaGreenDark
+                                    )
+                                }
+
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    OutlinedTextField(
+                                        value = systolicInput,
+                                        onValueChange = { systolicInput = it.filter { c -> c.isDigit() } },
+                                        label = { Text("Systolic (Ex: 120)") },
+                                        singleLine = true,
+                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .testTag("bp_systolic_input")
+                                    )
+                                    OutlinedTextField(
+                                        value = diastolicInput,
+                                        onValueChange = { diastolicInput = it.filter { c -> c.isDigit() } },
+                                        label = { Text("Diastolic (Ex: 80)") },
+                                        singleLine = true,
+                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .testTag("bp_diastolic_input")
+                                    )
+                                }
+
+                                OutlinedTextField(
+                                    value = sugarInput,
+                                    onValueChange = { sugarInput = it.filter { c -> c.isDigit() } },
+                                    label = { Text("Blood Sugar mg/dL (Ex: 100)") },
+                                    singleLine = true,
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .testTag("sugar_input")
+                                )
+
+                                Button(
+                                    onClick = {
+                                        val sys = systolicInput.toIntOrNull() ?: 120
+                                        val dia = diastolicInput.toIntOrNull() ?: 80
+                                        val sug = sugarInput.toIntOrNull() ?: 100
+
+                                        val bpStat = when {
+                                            sys < 120 && dia < 80 -> "Normal BP (Sureshtam)"
+                                            sys in 120..129 && dia < 80 -> "Elevated BP (Konchem Jagratha)"
+                                            sys in 130..139 || dia in 80..89 -> "High Stage 1 BP (Doctor ki chupinchandi)"
+                                            else -> "High Stage 2 BP / Urgent (Aarogyam Meduku)"
+                                        }
+
+                                        val sugarStat = when {
+                                            sug < 100 -> "Normal Fasting Sugar"
+                                            sug in 100..125 -> "Prediabetes (Sugar Konchem Ekkuva)"
+                                            else -> "Diabetes / High Sugar (Sugar Jagratha)"
+                                        }
+
+                                        lastBpStatus = bpStat
+                                        lastSugarStatus = sugarStat
+                                        hasLogged = true
+                                        savedHistory.add(
+                                            0,
+                                            BpSugarRecord(
+                                                id = System.currentTimeMillis().toString(),
+                                                systolic = sys,
+                                                diastolic = dia,
+                                                bloodSugarMgDl = sug,
+                                                bpStatus = bpStat,
+                                                sugarStatus = sugarStat,
+                                                date = "Just Now"
+                                            )
+                                        )
+                                        onSaveBpSugarRecord(sys, dia, sug, bpStat, sugarStat)
+                                    },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(50.dp)
+                                        .testTag("save_bp_sugar_button"),
+                                    shape = RoundedCornerShape(14.dp),
+                                    colors = ButtonDefaults.buttonColors(containerColor = SurakshaOrange, contentColor = PureWhite)
+                                ) {
+                                    Icon(Icons.Rounded.Favorite, contentDescription = null)
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(
+                                        text = "Save Record & Earn +5 Coins",
+                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
+                                    )
+                                }
+                            }
                         }
 
+                        // Quick Jump Row to Charts & Food Diet Chart
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            OutlinedTextField(
-                                value = systolicInput,
-                                onValueChange = { systolicInput = it.filter { c -> c.isDigit() } },
-                                label = { Text("Systolic (Ex: 120)") },
-                                singleLine = true,
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            OutlinedButton(
+                                onClick = { selectedSection = BpSugarSectionTab.CHARTS },
+                                shape = RoundedCornerShape(14.dp),
+                                border = BorderStroke(1.dp, RefBlueBorder),
+                                colors = ButtonDefaults.outlinedButtonColors(
+                                    containerColor = RefBlueSoft,
+                                    contentColor = RefBlueDark
+                                ),
                                 modifier = Modifier
                                     .weight(1f)
-                                    .testTag("bp_systolic_input")
-                            )
-                            OutlinedTextField(
-                                value = diastolicInput,
-                                onValueChange = { diastolicInput = it.filter { c -> c.isDigit() } },
-                                label = { Text("Diastolic (Ex: 80)") },
-                                singleLine = true,
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .testTag("bp_diastolic_input")
-                            )
-                        }
-
-                        OutlinedTextField(
-                            value = sugarInput,
-                            onValueChange = { sugarInput = it.filter { c -> c.isDigit() } },
-                            label = { Text("Blood Sugar mg/dL (Ex: 100)") },
-                            singleLine = true,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("sugar_input")
-                        )
-
-                        Button(
-                            onClick = {
-                                val sys = systolicInput.toIntOrNull() ?: 120
-                                val dia = diastolicInput.toIntOrNull() ?: 80
-                                val sug = sugarInput.toIntOrNull() ?: 100
-
-                                val bpStat = when {
-                                    sys < 120 && dia < 80 -> "Normal BP (Sureshtam)"
-                                    sys in 120..129 && dia < 80 -> "Elevated BP (Konchem Jagratha)"
-                                    sys in 130..139 || dia in 80..89 -> "High Stage 1 BP (Doctor ki chupinchandi)"
-                                    else -> "High Stage 2 BP / Urgent (Aarogyam Meduku)"
-                                }
-
-                                val sugarStat = when {
-                                    sug < 100 -> "Normal Fasting Sugar"
-                                    sug in 100..125 -> "Prediabetes (Sugar Konchem Ekkuva)"
-                                    else -> "Diabetes / High Sugar (Sugar Jagratha)"
-                                }
-
-                                lastBpStatus = bpStat
-                                lastSugarStatus = sugarStat
-                                hasLogged = true
-                                savedHistory.add(0, BpSugarRecord(System.currentTimeMillis().toString(), sys, dia, sug, bpStat, sugarStat, "Just Now"))
-                                onSaveBpSugarRecord(sys, dia, sug, bpStat, sugarStat)
-                            },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(50.dp)
-                                .testTag("save_bp_sugar_button"),
-                            shape = RoundedCornerShape(14.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = SurakshaOrange, contentColor = PureWhite)
-                        ) {
-                            Icon(Icons.Rounded.Favorite, contentDescription = null)
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = "Save Record & Earn +5 Coins",
-                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
-                            )
-                        }
-                    }
-                }
-
-                // Result Card
-                if (hasLogged) {
-                    AccentLeftBorderCard(
-                        accentColor = SurakshaGreen,
-                        cornerRadius = 18.dp,
-                        modifier = Modifier.testTag("bp_sugar_result_card")
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(18.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Text(
-                                text = "Latest Check Evaluation",
-                                style = MaterialTheme.typography.titleSmall,
-                                color = SurakshaGreenDark
-                            )
-                            Text(
-                                text = "• Blood Pressure: $lastBpStatus",
-                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Text(
-                                text = "• Blood Sugar: $lastSugarStatus",
-                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Text(
-                                text = "Roju walk chesthe BP & Sugar control lo untayi!",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                }
-
-                // History List
-                Text(
-                    text = "BP & Sugar History Logs",
-                    style = MaterialTheme.typography.titleSmall,
-                    color = SurakshaOrange,
-                    modifier = Modifier.padding(top = 8.dp)
-                )
-
-                savedHistory.forEach { rec ->
-                    Surface(
-                        color = PureWhite,
-                        shape = RoundedCornerShape(14.dp),
-                        border = BorderStroke(1.dp, SurakshaGreenSoft),
-                        shadowElevation = 2.dp,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(14.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
+                                    .height(50.dp)
+                                    .testTag("quick_open_charts_btn")
+                            ) {
+                                Icon(Icons.Rounded.BarChart, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
                                 Text(
-                                    text = "BP: ${rec.systolic}/${rec.diastolic} mmHg • Sugar: ${rec.bloodSugarMgDl} mg/dL",
-                                    style = MaterialTheme.typography.titleSmall,
-                                    color = SurakshaGreenDark
-                                )
-                                Text(
-                                    text = "${rec.bpStatus} | ${rec.sugarStatus} • ${rec.date}",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    text = "D/W/M Charts",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
-                            Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = SurakshaGreen)
+                            OutlinedButton(
+                                onClick = { selectedSection = BpSugarSectionTab.DIET },
+                                shape = RoundedCornerShape(14.dp),
+                                border = BorderStroke(1.dp, AccentTipsTeal.copy(alpha = 0.4f)),
+                                colors = ButtonDefaults.outlinedButtonColors(
+                                    containerColor = AccentTipsTealSoft,
+                                    contentColor = AccentTipsTealDark
+                                ),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(50.dp)
+                                    .testTag("quick_open_diet_btn")
+                            ) {
+                                Icon(Icons.Rounded.LocalDining, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = "Food & Diet",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
                         }
+
+                        // Result Card
+                        if (hasLogged) {
+                            AccentLeftBorderCard(
+                                accentColor = SurakshaGreen,
+                                cornerRadius = 18.dp,
+                                modifier = Modifier.testTag("bp_sugar_result_card")
+                            ) {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(18.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Text(
+                                        text = "Latest Check Evaluation",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = SurakshaGreenDark
+                                    )
+                                    Text(
+                                        text = "• Blood Pressure: $lastBpStatus",
+                                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                    Text(
+                                        text = "• Blood Sugar: $lastSugarStatus",
+                                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                    Text(
+                                        text = "Roju walk chesthe BP & Sugar control lo untayi!",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        }
+
+                        // History List
+                        Text(
+                            text = "BP & Sugar History Logs",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = SurakshaOrange,
+                            modifier = Modifier.padding(top = 4.dp)
+                        )
+
+                        savedHistory.forEach { rec ->
+                            Surface(
+                                color = PureWhite,
+                                shape = RoundedCornerShape(14.dp),
+                                border = BorderStroke(1.dp, SurakshaGreenSoft),
+                                shadowElevation = 2.dp,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(14.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = "BP: ${rec.systolic}/${rec.diastolic} mmHg • Sugar: ${rec.bloodSugarMgDl} mg/dL",
+                                            style = MaterialTheme.typography.titleSmall,
+                                            color = SurakshaGreenDark
+                                        )
+                                        Text(
+                                            text = "${rec.bpStatus} | ${rec.sugarStatus} • ${rec.date}",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                    Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = SurakshaGreen)
+                                }
+                            }
+                        }
+                    }
+
+                    BpSugarSectionTab.CHARTS -> {
+                        BpSugarTrendChartSection(history = savedHistory)
+                    }
+
+                    BpSugarSectionTab.DIET -> {
+                        BpSugarFoodAndDietSection(
+                            latestSystolic = latestRecord.systolic,
+                            latestDiastolic = latestRecord.diastolic,
+                            latestSugarMgDl = latestRecord.bloodSugarMgDl
+                        )
                     }
                 }
             }
         }
     }
 }
+

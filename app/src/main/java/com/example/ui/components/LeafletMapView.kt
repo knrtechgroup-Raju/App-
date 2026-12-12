@@ -62,9 +62,12 @@ private class LeafletJsBridge(
     fun onPositionUpdate(lat: Double, lng: Double, accuracy: Double) {
         if (lat.isNaN() || lng.isNaN()) return
         val isUsMock = lat in 37.0..38.0 && lng in -123.0..-121.0
-        val isIndia = lat in 8.0..37.5 && lng in 68.0..97.5
+        val isIndia = lat in 6.5..37.5 && lng in 68.0..97.5
         val finalLat = if (isIndia && !isUsMock) lat else SafetyLocationHelper.KOTHAGUDEM_LAT
         val finalLng = if (isIndia && !isUsMock) lng else SafetyLocationHelper.KOTHAGUDEM_LNG
+        if (isIndia && !isUsMock) {
+            SafetyLocationHelper.updateFreshCoordinates(finalLat, finalLng)
+        }
         mainHandler.post {
             onGeoPosition(finalLat, finalLng, accuracy.toFloat().coerceAtLeast(1f))
         }
@@ -111,13 +114,22 @@ fun LeafletOsmMapView(
         )
     }
 
-    val htmlContent = remember(centerLat, centerLng, defaultZoom, autoFollowUser) {
+    val htmlContent = remember(defaultZoom, autoFollowUser) {
         buildLeafletHtml(
             initialLat = centerLat,
             initialLng = centerLng,
             initialZoom = defaultZoom,
             initialFollowUser = autoFollowUser
         )
+    }
+
+    // Pan live user marker when real GPS coordinates update before walk starts
+    LaunchedEffect(pageLoaded, centerLat, centerLng, routePoints.isEmpty()) {
+        val wv = webViewRef ?: return@LaunchedEffect
+        if (!pageLoaded) return@LaunchedEffect
+        if (routePoints.isEmpty()) {
+            wv.evaluateJavascript("if (window.updateLiveCenter) { window.updateLiveCenter($centerLat, $centerLng); }", null)
+        }
     }
 
     // Push route points and tracking state into Leaflet
@@ -490,6 +502,12 @@ private fun buildLeafletHtml(
             className: m.isEmergency ? 'family-label family-label-emergency' : 'family-label'
           });
         });
+      };
+
+      window.updateLiveCenter = function(lat, lng) {
+        if (!isTracking && routeCoords.length === 0) {
+          updateBlueDotAndRoute(lat, lng, false);
+        }
       };
 
       window.recenterMap = function() {

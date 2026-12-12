@@ -101,6 +101,13 @@ import com.example.ui.theme.AccentSosRed
 import com.example.ui.theme.PureWhite
 import com.example.ui.theme.SurakshaGreen
 import com.example.ui.theme.SurakshaGreenDark
+import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.ui.text.style.TextOverflow
+import com.example.ui.theme.InkPrimary
+import com.example.ui.theme.InkSecondary
+import com.example.ui.theme.SurakshaGreenBorder
+import com.example.ui.theme.SurakshaGreenSoft
 import com.example.ui.theme.SurakshaOrange
 import kotlinx.coroutines.delay
 import kotlin.math.sin
@@ -529,12 +536,14 @@ fun EmergencyContactsScreen(
     contacts: List<EmergencyContact>,
     statusBannerMessage: String?,
     onSaveContacts: (List<EmergencyContact>) -> Unit,
+    initialTabIndex: Int = 0,
     onDismissBanner: () -> Unit,
     onOpenDrawer: () -> Unit,
     onBack: () -> Unit
 ) {
     BackHandler(onBack = onBack)
 
+    var selectedTab by remember(initialTabIndex) { mutableIntStateOf(initialTabIndex.coerceIn(0, 1)) }
     val snackbarHostState = remember { SnackbarHostState() }
     val draftContacts = remember(contacts) {
         mutableStateListOf<EmergencyContact>().apply {
@@ -623,14 +632,16 @@ fun EmergencyContactsScreen(
                 title = {
                     Column {
                         Text(
-                            text = "Emergency Contacts",
+                            text = if (selectedTab == 0) "Emergency Contacts" else "TS & AP Emergency",
                             style = MaterialTheme.typography.titleLarge,
                             color = PureWhite
                         )
                         Text(
-                            text = "Add 3 Family Contacts for SOS & Shake Alert",
+                            text = "3 Family SOS • Hospitals • Police • Fire • ACB",
                             style = MaterialTheme.typography.labelSmall,
-                            color = PureWhite.copy(alpha = 0.9f)
+                            color = PureWhite.copy(alpha = 0.92f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 },
@@ -648,7 +659,9 @@ fun EmergencyContactsScreen(
                         }
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = SurakshaGreen)
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = if (selectedTab == 0) SurakshaGreen else AccentSosRed
+                )
             )
         }
     ) { innerPadding ->
@@ -656,38 +669,107 @@ fun EmergencyContactsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .verticalScroll(rememberScrollState())
-                .navigationBarsPadding()
-                .padding(16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Column(
-                modifier = Modifier
-                    .widthIn(max = 600.dp)
-                    .fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+            // Unified Tab Switcher: Family 3 SOS Contacts vs TS & AP Nearby Directory
+            Surface(
+                color = PureWhite,
+                shadowElevation = 2.dp,
+                modifier = Modifier.fillMaxWidth()
             ) {
-                AccentLeftBorderCard(
-                    accentColor = AccentSosRed,
-                    cornerRadius = 16.dp
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Row(
-                        modifier = Modifier.padding(start = 18.dp, end = 14.dp, top = 14.dp, bottom = 14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    Surface(
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
+                        shape = RoundedCornerShape(14.dp),
+                        border = BorderStroke(1.dp, SurakshaGreenBorder.copy(alpha = 0.6f)),
+                        modifier = Modifier
+                            .widthIn(max = 600.dp)
+                            .fillMaxWidth()
                     ) {
-                        Icon(
-                            imageVector = Icons.Rounded.ContactEmergency,
-                            contentDescription = null,
-                            tint = AccentSosRed
-                        )
-                        Text(
-                            text = "SOS press chesinappudu leda phone 3 times shake chesinappudu ee 3 numbers ki location message veltundi.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            EmergencyUnifiedTabButton(
+                                selected = selectedTab == 0,
+                                label = "3 Family SOS",
+                                icon = Icons.Rounded.ContactEmergency,
+                                activeColor = SurakshaGreen,
+                                inactiveContainerColor = SurakshaGreenSoft,
+                                inactiveContentColor = SurakshaGreenDark,
+                                inactiveBorderColor = SurakshaGreenBorder,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .testTag("tab_family_sos"),
+                                onClick = { selectedTab = 0 }
+                            )
+                            EmergencyUnifiedTabButton(
+                                selected = selectedTab == 1,
+                                label = "TS & AP Nearby",
+                                icon = Icons.Rounded.Shield,
+                                activeColor = AccentSosRed,
+                                inactiveContainerColor = AccentSosRed,
+                                inactiveContentColor = PureWhite,
+                                inactiveBorderColor = AccentSosRed,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .testTag("tab_ts_ap_nearby"),
+                                onClick = { selectedTab = 1 }
+                            )
+                        }
                     }
                 }
+            }
+
+            if (selectedTab == 1) {
+                TsApEmergencyDirectoryContent(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                )
+            } else {
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .navigationBarsPadding()
+                        .padding(16.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .widthIn(max = 600.dp)
+                            .fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        AccentLeftBorderCard(
+                            accentColor = AccentSosRed,
+                            cornerRadius = 16.dp
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(start = 18.dp, end = 14.dp, top = 14.dp, bottom = 14.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.ContactEmergency,
+                                    contentDescription = null,
+                                    tint = AccentSosRed
+                                )
+                                Text(
+                                    text = "SOS press chesinappudu leda phone 3 times shake chesinappudu ee 3 numbers ki location message & AI Telugu call veltundi.",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+                        }
 
                 draftContacts.forEachIndexed { idx, contact ->
                     AccentLeftBorderCard(
@@ -777,26 +859,75 @@ fun EmergencyContactsScreen(
                     }
                 }
 
-                Button(
-                    onClick = { onSaveContacts(draftContacts.toList()) },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(50.dp)
-                        .testTag("save_contacts_button"),
-                    shape = RoundedCornerShape(14.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = SurakshaGreen,
-                        contentColor = PureWhite
-                    )
-                ) {
-                    Icon(Icons.Rounded.Save, contentDescription = null)
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = "Save 3 Emergency Contacts",
-                        style = MaterialTheme.typography.labelLarge
-                    )
+                    Button(
+                        onClick = { onSaveContacts(draftContacts.toList()) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(50.dp)
+                            .testTag("save_contacts_button"),
+                        shape = RoundedCornerShape(14.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = SurakshaGreen,
+                            contentColor = PureWhite
+                        )
+                    ) {
+                        Icon(Icons.Rounded.Save, contentDescription = null)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "Save 3 Emergency Contacts",
+                            style = MaterialTheme.typography.labelLarge
+                        )
+                    }
+                    }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun EmergencyUnifiedTabButton(
+    selected: Boolean,
+    label: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    activeColor: Color,
+    inactiveContainerColor: Color,
+    inactiveContentColor: Color,
+    inactiveBorderColor: Color,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    Surface(
+        color = if (selected) activeColor else inactiveContainerColor,
+        shape = RoundedCornerShape(10.dp),
+        border = if (selected) null else BorderStroke(1.dp, inactiveBorderColor),
+        shadowElevation = if (selected) 3.dp else 0.dp,
+        modifier = modifier
+            .height(48.dp)
+            .clip(RoundedCornerShape(10.dp))
+            .clickable(onClick = onClick)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 8.dp),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = if (selected) PureWhite else inactiveContentColor,
+                modifier = Modifier.size(18.dp)
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                color = if (selected) PureWhite else inactiveContentColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }

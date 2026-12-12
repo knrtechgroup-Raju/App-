@@ -291,8 +291,8 @@ fun WeeklySummaryChartCard(
                             Text(
                                 text = formattedBarValue,
                                 style = MaterialTheme.typography.labelSmall.copy(
-                                    fontSize = 10.sp,
-                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                                    fontSize = 12.sp,
+                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold
                                 ),
                                 color = if (isSelected) accentColor else MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1

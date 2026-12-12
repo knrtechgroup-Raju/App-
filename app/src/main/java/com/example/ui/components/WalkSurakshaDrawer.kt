@@ -32,13 +32,11 @@ import androidx.compose.material.icons.rounded.FamilyRestroom
 import androidx.compose.material.icons.rounded.HealthAndSafety
 import androidx.compose.material.icons.rounded.Leaderboard
 import androidx.compose.material.icons.rounded.Lightbulb
-import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.MyLocation
 import androidx.compose.material.icons.rounded.Publish
 import androidx.compose.material.icons.rounded.Quiz
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Share
-import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.compose.material.icons.rounded.WorkspacePremium
 import androidx.compose.material3.HorizontalDivider
@@ -57,6 +55,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.AppDestination
@@ -119,14 +118,14 @@ fun WalkSurakshaDrawerSheet(
     val familySafetyItems = listOf(
         DrawerNavEntry(AppDestination.FamilyGroup, strings.navFamilyGroup, "FAM Code • Fall Guard", Icons.Rounded.FamilyRestroom, "drawer_family_group"),
         DrawerNavEntry(AppDestination.LiveGpsTracker, strings.navLiveGps, "Male Walker & Route", Icons.Rounded.MyLocation, "drawer_live_gps"),
-        DrawerNavEntry(AppDestination.EmergencyContacts, strings.navContacts, "3 SOS Contacts", Icons.Rounded.ContactEmergency, "drawer_contacts")
+        DrawerNavEntry(AppDestination.EmergencyContacts, strings.navContacts, "3 SOS • TS & AP Nearby", Icons.Rounded.ContactEmergency, "drawer_contacts")
     )
 
     val userEmail = com.google.firebase.Firebase.auth.currentUser?.email.orEmpty()
     val isOwner = userEmail.equals("knrtechgroup@gmail.com", ignoreCase = true) || !com.google.firebase.Firebase.auth.currentUser?.uid.isNullOrBlank()
 
     val settingsAdminItems = listOf(
-        DrawerNavEntry(AppDestination.VoiceControl, "Voice Control", "Vani AI Assistant", Icons.Rounded.Mic, "drawer_voice_control"),
+        DrawerNavEntry(AppDestination.VoiceControl, "Gemini AI Agent", "Telugu & English AI", Icons.Rounded.AutoAwesome, "drawer_voice_control"),
         DrawerNavEntry(AppDestination.Settings, strings.navSettings, "Language & FCM Alerts", Icons.Rounded.Settings, "drawer_settings")
     ) + if (isOwner) {
         listOf(
@@ -254,7 +253,10 @@ fun WalkSurakshaDrawerSheet(
 
             // 4. Family Safety
             familySafetyItems.forEach { item ->
-                DrawerNavItemRow(item, currentDestination == item.destination) {
+                val isSelected = currentDestination == item.destination ||
+                    (item.destination == AppDestination.EmergencyContacts &&
+                        currentDestination == AppDestination.TsApEmergencyDirectory)
+                DrawerNavItemRow(item, isSelected) {
                     onSelectDestination(item.destination)
                 }
             }
@@ -282,21 +284,12 @@ private fun DrawerNavItemRow(
 ) {
     NavigationDrawerItem(
         label = {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = item.label,
-                    style = MaterialTheme.typography.titleSmall
-                )
-                    Text(
-                    text = item.subLabelTenglish,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = if (selected) SurakshaGreenDark else MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
+            Text(
+                text = item.label,
+                style = MaterialTheme.typography.titleSmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         },
         selected = selected,
         onClick = onClick,

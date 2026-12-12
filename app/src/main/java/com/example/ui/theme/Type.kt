@@ -8,117 +8,127 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.example.R
 
-// Register only Normal weight for static .ttf resources so Android synthesizes
-// crisp Bold / SemiBold strokes instead of flattening bold headings to 400 weight.
-val PoppinsFontFamily = FontFamily(
-    Font(R.font.poppins, FontWeight.Normal)
+val PlusJakartaDisplayFamily = FontFamily(
+    Font(R.font.plus_jakarta_sans, FontWeight.Normal)
 )
 
-val InterFontFamily = FontFamily(
-    Font(R.font.inter, FontWeight.Normal)
+val NotoSansBodyFamily = FontFamily(
+    Font(R.font.noto_sans, FontWeight.Normal)
 )
 
-// Crystal-clear high-contrast Material 3 Typography scale
+val NotoSansTeluguFamily = FontFamily(
+    Font(R.font.noto_sans_telugu, FontWeight.Normal)
+)
+
+// Backwards-compatible aliases kept crisp with Noto Sans + Plus Jakarta Sans
+val PoppinsFontFamily = PlusJakartaDisplayFamily
+val InterFontFamily = NotoSansBodyFamily
+
+// High-legibility Material 3 Typography scale (crisp strokes, generous line heights, clear sizes)
 val WalkSurakshaTypography = Typography(
     displayLarge = TextStyle(
-        fontFamily = PoppinsFontFamily,
+        fontFamily = PlusJakartaDisplayFamily,
         fontWeight = FontWeight.Bold,
-        fontSize = 48.sp,
-        lineHeight = 56.sp,
-        letterSpacing = (-0.5).sp
+        fontSize = 46.sp,
+        lineHeight = 54.sp,
+        letterSpacing = (-0.25).sp
     ),
     displayMedium = TextStyle(
-        fontFamily = PoppinsFontFamily,
+        fontFamily = PlusJakartaDisplayFamily,
         fontWeight = FontWeight.Bold,
-        fontSize = 40.sp,
-        lineHeight = 48.sp,
-        letterSpacing = (-0.25).sp
+        fontSize = 38.sp,
+        lineHeight = 46.sp,
+        letterSpacing = (-0.15).sp
     ),
     displaySmall = TextStyle(
-        fontFamily = PoppinsFontFamily,
-        fontWeight = FontWeight.ExtraBold,
-        fontSize = 36.sp,
-        lineHeight = 44.sp,
-        letterSpacing = (-0.25).sp
+        fontFamily = PlusJakartaDisplayFamily,
+        fontWeight = FontWeight.Bold,
+        fontSize = 34.sp,
+        lineHeight = 42.sp,
+        letterSpacing = 0.sp
     ),
     headlineLarge = TextStyle(
-        fontFamily = PoppinsFontFamily,
+        fontFamily = PlusJakartaDisplayFamily,
         fontWeight = FontWeight.Bold,
-        fontSize = 30.sp,
-        lineHeight = 38.sp
+        fontSize = 28.sp,
+        lineHeight = 36.sp,
+        letterSpacing = 0.sp
     ),
     headlineMedium = TextStyle(
-        fontFamily = PoppinsFontFamily,
+        fontFamily = PlusJakartaDisplayFamily,
         fontWeight = FontWeight.Bold,
-        fontSize = 26.sp,
-        lineHeight = 34.sp
+        fontSize = 24.sp,
+        lineHeight = 32.sp,
+        letterSpacing = 0.sp
     ),
     headlineSmall = TextStyle(
-        fontFamily = PoppinsFontFamily,
+        fontFamily = PlusJakartaDisplayFamily,
         fontWeight = FontWeight.Bold,
-        fontSize = 22.sp,
-        lineHeight = 28.sp
+        fontSize = 21.sp,
+        lineHeight = 28.sp,
+        letterSpacing = 0.sp
     ),
     titleLarge = TextStyle(
-        fontFamily = PoppinsFontFamily,
+        fontFamily = PlusJakartaDisplayFamily,
         fontWeight = FontWeight.Bold,
         fontSize = 20.sp,
-        lineHeight = 28.sp
+        lineHeight = 28.sp,
+        letterSpacing = 0.sp
     ),
     titleMedium = TextStyle(
-        fontFamily = InterFontFamily,
-        fontWeight = FontWeight.Bold,
+        fontFamily = NotoSansBodyFamily,
+        fontWeight = FontWeight.SemiBold,
         fontSize = 17.sp,
         lineHeight = 24.sp,
         letterSpacing = 0.1.sp
     ),
     titleSmall = TextStyle(
-        fontFamily = InterFontFamily,
-        fontWeight = FontWeight.Bold,
-        fontSize = 15.sp,
+        fontFamily = NotoSansBodyFamily,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 15.5.sp,
         lineHeight = 22.sp,
         letterSpacing = 0.1.sp
     ),
     bodyLarge = TextStyle(
-        fontFamily = InterFontFamily,
+        fontFamily = NotoSansBodyFamily,
         fontWeight = FontWeight.Normal,
         fontSize = 16.sp,
         lineHeight = 24.sp,
         letterSpacing = 0.15.sp
     ),
     bodyMedium = TextStyle(
-        fontFamily = InterFontFamily,
+        fontFamily = NotoSansBodyFamily,
         fontWeight = FontWeight.Normal,
-        fontSize = 14.5.sp,
-        lineHeight = 21.sp,
+        fontSize = 15.sp,
+        lineHeight = 22.sp,
         letterSpacing = 0.15.sp
     ),
     bodySmall = TextStyle(
-        fontFamily = InterFontFamily,
+        fontFamily = NotoSansBodyFamily,
         fontWeight = FontWeight.Normal,
-        fontSize = 13.sp,
-        lineHeight = 18.sp,
+        fontSize = 13.5.sp,
+        lineHeight = 19.sp,
         letterSpacing = 0.15.sp
     ),
     labelLarge = TextStyle(
-        fontFamily = InterFontFamily,
-        fontWeight = FontWeight.Bold,
+        fontFamily = NotoSansBodyFamily,
+        fontWeight = FontWeight.SemiBold,
         fontSize = 15.sp,
-        lineHeight = 20.sp,
+        lineHeight = 21.sp,
         letterSpacing = 0.1.sp
     ),
     labelMedium = TextStyle(
-        fontFamily = InterFontFamily,
+        fontFamily = NotoSansBodyFamily,
         fontWeight = FontWeight.SemiBold,
-        fontSize = 13.sp,
-        lineHeight = 18.sp,
+        fontSize = 13.5.sp,
+        lineHeight = 19.sp,
         letterSpacing = 0.15.sp
     ),
     labelSmall = TextStyle(
-        fontFamily = InterFontFamily,
+        fontFamily = NotoSansBodyFamily,
         fontWeight = FontWeight.SemiBold,
-        fontSize = 12.sp,
-        lineHeight = 16.sp,
-        letterSpacing = 0.2.sp
+        fontSize = 12.5.sp,
+        lineHeight = 17.sp,
+        letterSpacing = 0.15.sp
     )
 )

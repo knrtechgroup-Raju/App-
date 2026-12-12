@@ -33,6 +33,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.DirectionsWalk
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CardGiftcard
 import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.Favorite
@@ -122,7 +123,8 @@ fun HomeTopHeaderBar(
     onOpenAccount: () -> Unit,
     onSosClick: () -> Unit,
     onRewardsClick: () -> Unit,
-    onOpenSettings: () -> Unit
+    onOpenSettings: () -> Unit,
+    onOpenGeminiAgent: () -> Unit = {}
 ) {
     val displayName = userName.ifBlank { "Sai" }
     val brandTitle = remember {
@@ -176,8 +178,28 @@ fun HomeTopHeaderBar(
 
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                horizontalArrangement = Arrangement.spacedBy(5.dp)
             ) {
+                Surface(
+                    onClick = onOpenGeminiAgent,
+                    shape = CircleShape,
+                    color = RefBlueSoft,
+                    border = BorderStroke(1.dp, RefBlueBorder),
+                    shadowElevation = 1.dp,
+                    modifier = Modifier
+                        .size(38.dp)
+                        .testTag("home_gemini_agent_button")
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Rounded.AutoAwesome,
+                            contentDescription = "Ask Gemini AI Agent",
+                            tint = RefBlue,
+                            modifier = Modifier.size(19.dp)
+                        )
+                    }
+                }
+
                 Surface(
                     onClick = onOpenAccount,
                     shape = CircleShape,
@@ -276,8 +298,8 @@ fun HomeTopHeaderBar(
                     ) {
                         Text(
                             text = "₹",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
                             color = PureWhite
                         )
                     }
@@ -449,15 +471,15 @@ fun HeroStepsProgressSection(
                         )
                         Text(
                             text = "TODAY'S STEPS",
-                            fontSize = 9.sp,
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
                             color = InkSecondary,
-                            letterSpacing = 0.4.sp
+                            letterSpacing = 0.3.sp
                         )
                         Text(
                             text = formatter.format(uiState.todaySteps),
                             fontSize = 26.sp,
-                            fontWeight = FontWeight.ExtraBold,
+                            fontWeight = FontWeight.Bold,
                             color = InkPrimary
                         )
                         Text(
@@ -695,9 +717,9 @@ fun DailyChallengePromoCard(
                         color = InkSecondary
                     )
                     CountdownChip("05")
-                    Text(":", fontWeight = FontWeight.Bold, color = InkSecondary, fontSize = 11.sp)
+                    Text(":", fontWeight = FontWeight.Bold, color = InkSecondary, fontSize = 13.sp)
                     CountdownChip("18")
-                    Text(":", fontWeight = FontWeight.Bold, color = InkSecondary, fontSize = 11.sp)
+                    Text(":", fontWeight = FontWeight.Bold, color = InkSecondary, fontSize = 13.sp)
                     CountdownChip("45")
                 }
             }
@@ -843,7 +865,7 @@ private fun ParticipantBubble(letter: String, color: Color) {
         Box(contentAlignment = Alignment.Center) {
             Text(
                 text = letter,
-                fontSize = 10.sp,
+                fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
                 color = PureWhite
             )
@@ -1446,8 +1468,8 @@ fun HomeBottomNavigationBar(
                                 Text(
                                     text = if (isHoldingFooterSos) "${footerSecondsLeft}s" else "SOS 3s",
                                     style = MaterialTheme.typography.labelSmall.copy(
-                                        fontWeight = FontWeight.ExtraBold,
-                                        fontSize = 10.sp
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 11.5.sp
                                     ),
                                     color = if (isHoldingFooterSos) PureWhite else AccentSosRed,
                                     maxLines = 1
@@ -1512,8 +1534,8 @@ private fun BottomBarNavTab(
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelSmall.copy(
-                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                    fontSize = 11.sp
+                    fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
+                    fontSize = 12.sp
                 ),
                 color = if (selected) RefBlue else InkSecondary,
                 maxLines = 1,

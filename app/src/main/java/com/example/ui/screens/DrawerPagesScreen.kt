@@ -1183,8 +1183,8 @@ fun ChallengesScreen(
                                     Text(
                                         text = formatter.format(value),
                                         style = MaterialTheme.typography.labelSmall.copy(
-                                            fontSize = 10.sp,
-                                            fontWeight = FontWeight.ExtraBold
+                                            fontSize = 11.5.sp,
+                                            fontWeight = FontWeight.Bold
                                         ),
                                         color = StepWinGreenDark,
                                         modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp),
@@ -1194,7 +1194,7 @@ fun ChallengesScreen(
                             } else {
                                 Text(
                                     text = if (value >= 1000) String.format(Locale.US, "%.1fk", value / 1000f) else "$value",
-                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.5.sp),
                                     color = InkSecondary,
                                     maxLines = 1
                                 )

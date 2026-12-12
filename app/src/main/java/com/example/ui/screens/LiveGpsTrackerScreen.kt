@@ -99,6 +99,11 @@ import com.example.ui.theme.SurakshaGreenSoft
 import com.example.ui.theme.SurakshaOrange
 import com.example.ui.theme.SurakshaOrangeBorder
 import com.example.ui.theme.SurakshaOrangeSoft
+import androidx.compose.runtime.DisposableEffect
+import android.os.Looper
+import com.google.android.gms.location.LocationCallback
+import com.google.android.gms.location.LocationRequest
+import com.google.android.gms.location.LocationResult
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
 import java.util.Locale
@@ -162,18 +167,43 @@ fun LiveGpsTrackerScreen(
             val client = LocationServices.getFusedLocationProviderClient(context)
             runCatching {
                 client.lastLocation.addOnSuccessListener { loc ->
-                    if (loc != null && !(loc.latitude in 37.3..37.5 && loc.longitude in -122.2..-121.9)) {
+                    if (loc != null && SafetyLocationHelper.isValidIndianCoordinate(loc.latitude, loc.longitude)) {
+                        SafetyLocationHelper.updateFreshCoordinates(loc.latitude, loc.longitude)
                         liveDeviceCoords = loc.latitude to loc.longitude
                     }
                 }
                 client.getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, null)
                     .addOnSuccessListener { loc ->
-                        if (loc != null && !(loc.latitude in 37.3..37.5 && loc.longitude in -122.2..-121.9)) {
+                        if (loc != null && SafetyLocationHelper.isValidIndianCoordinate(loc.latitude, loc.longitude)) {
+                            SafetyLocationHelper.updateFreshCoordinates(loc.latitude, loc.longitude)
                             liveDeviceCoords = loc.latitude to loc.longitude
                         }
                     }
             }
         }
+    }
+
+    @SuppressLint("MissingPermission")
+    DisposableEffect(hasLocationPermission) {
+        if (!hasLocationPermission) return@DisposableEffect onDispose {}
+        val client = LocationServices.getFusedLocationProviderClient(context)
+        val req = LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, 3000L)
+            .setMinUpdateIntervalMillis(1500L)
+            .setMaxUpdates(15)
+            .build()
+        val cb = object : LocationCallback() {
+            override fun onLocationResult(result: LocationResult) {
+                val best = result.locations
+                    .filter { SafetyLocationHelper.isValidIndianCoordinate(it.latitude, it.longitude) }
+                    .minByOrNull { it.accuracy }
+                if (best != null) {
+                    SafetyLocationHelper.updateFreshCoordinates(best.latitude, best.longitude)
+                    liveDeviceCoords = best.latitude to best.longitude
+                }
+            }
+        }
+        runCatching { client.requestLocationUpdates(req, cb, Looper.getMainLooper()) }
+        onDispose { runCatching { client.removeLocationUpdates(cb) } }
     }
 
     val currentCoords = remember(session.routePoints, liveDeviceCoords) {

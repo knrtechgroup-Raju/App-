@@ -30,17 +30,17 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.CallEnd
 import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.CloudDone
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.PhoneInTalk
 import androidx.compose.material.icons.rounded.RecordVoiceOver
 import androidx.compose.material.icons.rounded.RingVolume
-import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -76,19 +76,23 @@ import androidx.compose.ui.window.DialogProperties
 import com.example.data.SafetyLocationHelper
 import com.example.data.VoiceAgentResponseStatus
 import com.example.data.WhatsAppVoiceAgentState
+import com.example.ui.theme.NotoSansTeluguFamily
 import com.example.ui.theme.PureWhite
-import com.example.ui.theme.SurakshaGreen
 import com.example.ui.theme.SurakshaOrange
 import kotlinx.coroutines.delay
 import java.util.Locale
 
-private val WhatsAppDeepBg = Color(0xFF061914)
-private val WhatsAppMidBg = Color(0xFF0A3226)
-private val WhatsAppEmerald = Color(0xFF25D366)
-private val WhatsAppTeal = Color(0xFF128C7E)
-private val SosUrgentRed = Color(0xFFE53935)
-private val SosUrgentCrimson = Color(0xFFB71C1C)
-private val SarvamGold = Color(0xFFFFD54F)
+private val SosObsidianTop = Color(0xFF0A0F1A)
+private val SosObsidianMid = Color(0xFF0F172A)
+private val SosCardSurface = Color(0xFF162033)
+private val SosCardBorder = Color(0xFF26354D)
+private val SosEmerald = Color(0xFF22C55E)
+private val SosEmeraldSoft = Color(0xFF14532D)
+private val SosCrimson = Color(0xFFDC2626)
+private val SosCrimsonBright = Color(0xFFEF4444)
+private val SosAmber = Color(0xFFFBBF24)
+private val SosTextPrimary = Color(0xFFF8FAFC)
+private val SosTextSecondary = Color(0xFFCBD5E1)
 
 @Composable
 fun WhatsAppVoiceAgentSosScreen(
@@ -127,9 +131,7 @@ fun WhatsAppVoiceAgentSosScreen(
     }
 
     val liveTeluguShown = remember(teluguWords, visibleTeluguWords, state.isCallConnected) {
-        if (!state.isCallConnected) {
-            state.teluguTranscript
-        } else if (visibleTeluguWords >= teluguWords.size) {
+        if (!state.isCallConnected || visibleTeluguWords >= teluguWords.size) {
             state.teluguTranscript
         } else {
             teluguWords.take(visibleTeluguWords).joinToString(" ") + " ▍"
@@ -142,10 +144,20 @@ fun WhatsAppVoiceAgentSosScreen(
         String.format(Locale.US, "%02d:%02d", mins, secs)
     }
 
-    val pulseTransition = rememberInfiniteTransition(label = "sarvamVoiceAgentPulse")
+    val cleanVoiceModeLabel = remember(state.backendRequestStatus, state.isDemoFallbackVoice) {
+        when {
+            state.backendRequestStatus.contains("Exception", ignoreCase = true) ||
+                state.backendRequestStatus.contains("unreachable", ignoreCase = true) ->
+                "Voice Backup Ready"
+            state.isDemoFallbackVoice -> "Telugu AI Voice Active"
+            else -> state.backendRequestStatus.ifBlank { "Live Voice Connected" }
+        }
+    }
+
+    val pulseTransition = rememberInfiniteTransition(label = "sarvamSosPulse")
     val pulseScale by pulseTransition.animateFloat(
         initialValue = 1.0f,
-        targetValue = 1.18f,
+        targetValue = 1.14f,
         animationSpec = infiniteRepeatable(
             animation = tween(900, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Reverse
@@ -175,202 +187,236 @@ fun WhatsAppVoiceAgentSosScreen(
                 .fillMaxSize()
                 .background(
                     Brush.verticalGradient(
-                        colors = listOf(WhatsAppDeepBg, WhatsAppMidBg, Color(0xFF072219))
+                        colors = listOf(SosObsidianTop, SosObsidianMid, Color(0xFF090E17))
                     )
                 )
                 .statusBarsPadding()
                 .navigationBarsPadding()
                 .testTag("whatsapp_voice_agent_sos_screen"),
-            contentAlignment = Alignment.Center
+            contentAlignment = Alignment.TopCenter
         ) {
             Column(
                 modifier = Modifier
                     .widthIn(max = 560.dp)
                     .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 20.dp, vertical = 16.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.SpaceBetween
             ) {
+                // 1. TOP COMPACT LIVE SOS HEADER
                 Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(11.dp)
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    // Top SOS & Bhadradri Kothagudem Live Badge
-                    Surface(
-                        color = SosUrgentRed.copy(alpha = 0.22f),
-                        shape = RoundedCornerShape(50),
-                        border = BorderStroke(1.dp, SosUrgentRed.copy(alpha = 0.85f))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        // Pulsing Live SOS Badge
+                        Surface(
+                            color = SosCrimson.copy(alpha = 0.22f),
+                            shape = RoundedCornerShape(50),
+                            border = BorderStroke(1.dp, SosCrimsonBright.copy(alpha = 0.7f))
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(9.dp)
-                                    .clip(CircleShape)
-                                    .background(SosUrgentRed)
-                            )
-                            Text(
-                                text = "SOS LIVE • ${state.locationLabel.uppercase()}",
-                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.ExtraBold),
-                                color = PureWhite
-                            )
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(8.dp)
+                                        .clip(CircleShape)
+                                        .background(SosCrimsonBright)
+                                )
+                                Text(
+                                    text = "LIVE SOS • ${state.locationLabel.substringBefore(",")}",
+                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                    color = SosTextPrimary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+
+                        // Call Timer + Voice Mode Pill
+                        Surface(
+                            color = SosCardSurface,
+                            shape = RoundedCornerShape(50),
+                            border = BorderStroke(1.dp, SosCardBorder),
+                            modifier = Modifier.testTag("voice_agent_backend_status_pill")
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(7.dp)
+                                        .clip(CircleShape)
+                                        .background(if (state.isCallConnected) SosEmerald else SosAmber)
+                                )
+                                Text(
+                                    text = callDurationFormatted,
+                                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                    color = SosTextPrimary
+                                )
+                            }
                         }
                     }
 
-                    // Main Sarvam AI Calling Indu in Telugu Title
-                    Text(
-                        text = state.titleText,
-                        style = MaterialTheme.typography.headlineSmall.copy(
-                            fontWeight = FontWeight.ExtraBold,
-                            lineHeight = 30.sp
-                        ),
-                        color = PureWhite,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.testTag("voice_agent_title")
-                    )
-
-                    // Live Call Status Chip: "Call Ringing..." -> "Call Connected - AI Speaking in Telugu"
+                    // Horizontal Caller Hero Card (Compact & Crisp)
                     Surface(
-                        color = if (state.isCallConnected) {
-                            WhatsAppEmerald.copy(alpha = 0.22f)
-                        } else {
-                            SarvamGold.copy(alpha = 0.20f)
-                        },
-                        shape = RoundedCornerShape(50),
-                        border = BorderStroke(
-                            1.2.dp,
-                            if (state.isCallConnected) WhatsAppEmerald else SarvamGold
-                        ),
-                        modifier = Modifier.testTag("voice_agent_live_status_badge")
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Icon(
-                                imageVector = if (state.isCallConnected) {
-                                    Icons.Rounded.PhoneInTalk
-                                } else {
-                                    Icons.Rounded.RingVolume
-                                },
-                                contentDescription = null,
-                                tint = if (state.isCallConnected) WhatsAppEmerald else SarvamGold,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Text(
-                                text = "${state.callLiveStatus}  •  $callDurationFormatted",
-                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.ExtraBold),
-                                color = if (state.isCallConnected) WhatsAppEmerald else SarvamGold,
-                                modifier = Modifier.testTag("voice_agent_live_status_text")
-                            )
-                        }
-                    }
-
-                    // Backend /sos-alert Sync & Demo Mode Pill
-                    Surface(
-                        color = PureWhite.copy(alpha = 0.09f),
-                        shape = RoundedCornerShape(12.dp),
+                        color = SosCardSurface,
+                        shape = RoundedCornerShape(18.dp),
                         border = BorderStroke(
                             1.dp,
-                            if (state.isDemoFallbackVoice) SarvamGold.copy(alpha = 0.55f) else WhatsAppEmerald.copy(alpha = 0.45f)
+                            if (state.isCallConnected) SosEmerald.copy(alpha = 0.45f) else SosAmber.copy(alpha = 0.45f)
                         ),
-                        modifier = Modifier.testTag("voice_agent_backend_status_pill")
+                        modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            Icon(
-                                imageVector = Icons.Rounded.CloudDone,
-                                contentDescription = null,
-                                tint = if (state.isDemoFallbackVoice) SarvamGold else WhatsAppEmerald,
-                                modifier = Modifier.size(15.dp)
-                            )
-                            Text(
-                                text = state.backendRequestStatus,
-                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                                color = PureWhite.copy(alpha = 0.92f)
-                            )
-                        }
-                    }
-
-                    // Pulsing Sarvam AI Voice Agent Avatar + Waveform
-                    Box(
-                        modifier = Modifier.size(96.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(92.dp)
-                                .scale(pulseScale)
-                                .clip(CircleShape)
-                                .background(
-                                    if (state.isCallConnected) WhatsAppEmerald.copy(alpha = 0.24f) else SarvamGold.copy(alpha = 0.20f)
-                                )
-                        )
-                        Box(
-                            modifier = Modifier
-                                .size(72.dp)
-                                .clip(CircleShape)
-                                .background(
-                                    Brush.linearGradient(listOf(WhatsAppTeal, WhatsAppEmerald))
-                                ),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.RecordVoiceOver,
-                                contentDescription = "Sarvam AI Telugu Voice Agent",
-                                tint = PureWhite,
-                                modifier = Modifier.size(34.dp)
-                            )
-                        }
-                    }
-
-                    // Live Audio Waveform Visualizer
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp),
-                        modifier = Modifier.height(24.dp)
-                    ) {
-                        val baseHeights = listOf(0.45f, 0.85f, 0.6f, 1.0f, 0.7f, 0.9f, 0.5f, 0.8f, 0.45f)
-                        baseHeights.forEachIndexed { idx, factor ->
-                            val dynamicFactor = if (idx % 2 == 0) waveBarPhase else (1.25f - waveBarPhase)
-                            val barHeight = if (state.isCallConnected) {
-                                (8f + 15f * factor * dynamicFactor.coerceIn(0.3f, 1f)).dp
-                            } else {
-                                (6f + 6f * dynamicFactor).dp
-                            }
+                            // Compact Pulsing Voice Avatar
                             Box(
-                                modifier = Modifier
-                                    .width(4.dp)
-                                    .height(barHeight)
-                                    .clip(RoundedCornerShape(50))
-                                    .background(if (state.isCallConnected) WhatsAppEmerald else SarvamGold)
-                            )
+                                modifier = Modifier.size(56.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(54.dp)
+                                        .scale(pulseScale)
+                                        .clip(CircleShape)
+                                        .background(
+                                            if (state.isCallConnected) SosEmerald.copy(alpha = 0.22f)
+                                            else SosAmber.copy(alpha = 0.20f)
+                                        )
+                                )
+                                Box(
+                                    modifier = Modifier
+                                        .size(44.dp)
+                                        .clip(CircleShape)
+                                        .background(
+                                            Brush.linearGradient(
+                                                colors = if (state.isCallConnected) listOf(Color(0xFF15803D), SosEmerald)
+                                                else listOf(Color(0xFFD97706), SosAmber)
+                                            )
+                                        ),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.RecordVoiceOver,
+                                        contentDescription = "Sarvam AI Voice Agent",
+                                        tint = PureWhite,
+                                        modifier = Modifier.size(22.dp)
+                                    )
+                                }
+                            }
+
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(3.dp)
+                            ) {
+                                Text(
+                                    text = state.titleText,
+                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                    color = SosTextPrimary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.testTag("voice_agent_title")
+                                )
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                    modifier = Modifier.testTag("voice_agent_live_status_badge")
+                                ) {
+                                    Icon(
+                                        imageVector = if (state.isCallConnected) Icons.Rounded.PhoneInTalk else Icons.Rounded.RingVolume,
+                                        contentDescription = null,
+                                        tint = if (state.isCallConnected) SosEmerald else SosAmber,
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                    Text(
+                                        text = state.callLiveStatus,
+                                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                                        color = if (state.isCallConnected) SosEmerald else SosAmber,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.testTag("voice_agent_live_status_text")
+                                    )
+                                }
+                                Text(
+                                    text = buildString {
+                                        if (state.familyPhone.isNotBlank()) {
+                                            append("${state.familyName} (${state.familyPhone}) • ")
+                                        }
+                                        if (state.responseStatus == VoiceAgentResponseStatus.CALLING) {
+                                            append("Repeating up to 1 min until response")
+                                        } else {
+                                            append(cleanVoiceModeLabel)
+                                        }
+                                    },
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = SosTextSecondary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+
+                            // Compact Inline Equalizer Bars
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(3.dp),
+                                modifier = Modifier.height(26.dp)
+                            ) {
+                                val heights = listOf(0.45f, 0.9f, 0.65f, 1.0f, 0.55f)
+                                heights.forEachIndexed { idx, factor ->
+                                    val dyn = if (idx % 2 == 0) waveBarPhase else (1.25f - waveBarPhase)
+                                    val barH = if (state.isCallConnected) {
+                                        (8f + 16f * factor * dyn.coerceIn(0.3f, 1f)).dp
+                                    } else {
+                                        (6f + 6f * dyn).dp
+                                    }
+                                    Box(
+                                        modifier = Modifier
+                                            .width(3.5.dp)
+                                            .height(barH)
+                                            .clip(RoundedCornerShape(50))
+                                            .background(if (state.isCallConnected) SosEmerald else SosAmber)
+                                    )
+                                }
+                            }
                         }
                     }
+                }
 
-                    // Dynamic Status Banner when Family Responds (1 or 2)
+                // 2. SCROLLABLE MIDDLE CONTENT (Transcript, Response Banner & Live Location)
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
                     AnimatedVisibility(visible = state.responseStatus == VoiceAgentResponseStatus.FAMILY_COMING) {
                         Surface(
-                            color = WhatsAppEmerald,
-                            shape = RoundedCornerShape(18.dp),
-                            shadowElevation = 6.dp,
+                            color = SosEmeraldSoft,
+                            shape = RoundedCornerShape(16.dp),
+                            border = BorderStroke(1.2.dp, SosEmerald),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .testTag("voice_agent_family_coming_banner")
                         ) {
                             Column(
                                 modifier = Modifier.padding(14.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
@@ -379,43 +425,33 @@ fun WhatsAppVoiceAgentSosScreen(
                                     Icon(
                                         imageVector = Icons.Rounded.CheckCircle,
                                         contentDescription = null,
-                                        tint = WhatsAppDeepBg,
-                                        modifier = Modifier.size(24.dp)
+                                        tint = SosEmerald,
+                                        modifier = Modifier.size(22.dp)
                                     )
                                     Text(
                                         text = "Family is on the way! Stay on call",
-                                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
-                                        color = WhatsAppDeepBg,
+                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                        color = PureWhite,
                                         modifier = Modifier.testTag("voice_agent_family_coming_text")
                                     )
                                 }
                                 Text(
-                                    text = "Live Bhadradri Kothagudem location shared on WhatsApp with Indu & Family.",
-                                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
-                                    color = WhatsAppDeepBg.copy(alpha = 0.9f),
-                                    textAlign = TextAlign.Center
+                                    text = "Live location shared on WhatsApp with Indu & Family.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = SosTextSecondary
                                 )
                                 OutlinedButton(
                                     onClick = onResendWhatsAppLocation,
-                                    shape = RoundedCornerShape(12.dp),
-                                    border = BorderStroke(1.dp, WhatsAppDeepBg.copy(alpha = 0.65f)),
-                                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                                    shape = RoundedCornerShape(10.dp),
+                                    border = BorderStroke(1.dp, SosEmerald),
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                                     modifier = Modifier
                                         .minimumInteractiveComponentSize()
                                         .testTag("voice_agent_resend_whatsapp_button")
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Share,
-                                        contentDescription = null,
-                                        tint = WhatsAppDeepBg,
-                                        modifier = Modifier.size(16.dp)
-                                    )
+                                    Icon(Icons.Rounded.Share, contentDescription = null, tint = SosEmerald, modifier = Modifier.size(16.dp))
                                     Spacer(modifier = Modifier.width(6.dp))
-                                    Text(
-                                        text = "Open / Resend WhatsApp Location",
-                                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                                        color = WhatsAppDeepBg
-                                    )
+                                    Text("Open WhatsApp Location", color = PureWhite, style = MaterialTheme.typography.labelLarge)
                                 }
                             }
                         }
@@ -423,8 +459,9 @@ fun WhatsAppVoiceAgentSosScreen(
 
                     AnimatedVisibility(visible = state.responseStatus == VoiceAgentResponseStatus.CALLING_112) {
                         Surface(
-                            color = SurakshaOrange,
-                            shape = RoundedCornerShape(18.dp),
+                            color = SurakshaOrange.copy(alpha = 0.22f),
+                            shape = RoundedCornerShape(16.dp),
+                            border = BorderStroke(1.dp, SurakshaOrange),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .testTag("voice_agent_calling_112_banner")
@@ -434,39 +471,34 @@ fun WhatsAppVoiceAgentSosScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.PhoneInTalk,
-                                    contentDescription = null,
-                                    tint = PureWhite,
-                                    modifier = Modifier.size(24.dp)
-                                )
-                                Column(modifier = Modifier.weight(1f)) {
+                                Icon(Icons.Rounded.PhoneInTalk, contentDescription = null, tint = SurakshaOrange, modifier = Modifier.size(22.dp))
+                                Column {
                                     Text(
                                         text = "Connecting 112 Emergency Control Room...",
-                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.ExtraBold),
+                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                                         color = PureWhite
                                     )
                                     Text(
-                                        text = "Stay calm. Share Bhadradri Kothagudem GPS location.",
+                                        text = "Stay calm. Share your GPS coordinates if asked.",
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = PureWhite.copy(alpha = 0.92f)
+                                        color = SosTextSecondary
                                     )
                                 }
                             }
                         }
                     }
 
-                    // Bilingual Telugu + English Live Voice Transcript Card
+                    // Live Bilingual Voice Transcript Card
                     Surface(
-                        color = PureWhite.copy(alpha = 0.10f),
-                        shape = RoundedCornerShape(20.dp),
-                        border = BorderStroke(1.dp, WhatsAppEmerald.copy(alpha = 0.45f)),
+                        color = SosCardSurface,
+                        shape = RoundedCornerShape(18.dp),
+                        border = BorderStroke(1.dp, SosCardBorder),
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("voice_agent_transcript_card")
                     ) {
                         Column(
-                            modifier = Modifier.padding(16.dp),
+                            modifier = Modifier.padding(14.dp),
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             Row(
@@ -481,111 +513,120 @@ fun WhatsAppVoiceAgentSosScreen(
                                     Icon(
                                         imageVector = Icons.Rounded.GraphicEq,
                                         contentDescription = null,
-                                        tint = WhatsAppEmerald,
+                                        tint = SosEmerald,
                                         modifier = Modifier.size(18.dp)
                                     )
                                     Text(
-                                        text = "SARVAM AI TRANSCRIPT • TELUGU + ENGLISH",
-                                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.ExtraBold),
-                                        color = WhatsAppEmerald
+                                        text = "Live AI Voice Transcript",
+                                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                                        color = SosEmerald
                                     )
                                 }
 
-                                IconButton(
+                                Surface(
                                     onClick = onReplayAiVoice,
+                                    color = SosEmerald.copy(alpha = 0.16f),
+                                    shape = RoundedCornerShape(50),
                                     modifier = Modifier
                                         .minimumInteractiveComponentSize()
                                         .testTag("voice_agent_replay_button")
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.VolumeUp,
-                                        contentDescription = "Replay Telugu Voice",
-                                        tint = PureWhite
-                                    )
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.VolumeUp,
+                                            contentDescription = "Replay Telugu Voice",
+                                            tint = SosEmerald,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                        Text(
+                                            text = "Replay",
+                                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                            color = SosEmerald
+                                        )
+                                    }
                                 }
                             }
 
-                            // Highlighted Live Spoken Telugu Transcript
+                            // Telugu Voice Script (Crisp Noto Sans Telugu)
                             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Text(
-                                    text = "తెలుగు వాయిస్ (Telugu Voice)",
-                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                    color = SarvamGold
+                                    text = "తెలుగు వాయిస్ • Telugu",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontFamily = NotoSansTeluguFamily,
+                                        fontWeight = FontWeight.Bold
+                                    ),
+                                    color = SosAmber
                                 )
                                 Text(
                                     text = state.teluguScriptTranscript,
-                                    style = MaterialTheme.typography.bodyMedium.copy(
-                                        fontWeight = FontWeight.Bold,
-                                        lineHeight = 22.sp
+                                    style = MaterialTheme.typography.bodyLarge.copy(
+                                        fontFamily = NotoSansTeluguFamily,
+                                        fontWeight = FontWeight.Medium,
+                                        lineHeight = 24.sp
                                     ),
-                                    color = PureWhite,
+                                    color = SosTextPrimary,
                                     modifier = Modifier.testTag("voice_agent_telugu_script_text")
                                 )
                                 Text(
                                     text = "\"$liveTeluguShown\"",
-                                    style = MaterialTheme.typography.titleSmall.copy(
-                                        fontWeight = FontWeight.ExtraBold,
-                                        lineHeight = 22.sp
+                                    style = MaterialTheme.typography.bodyMedium.copy(
+                                        fontWeight = FontWeight.SemiBold,
+                                        lineHeight = 21.sp
                                     ),
-                                    color = SarvamGold,
+                                    color = SosAmber,
                                     modifier = Modifier.testTag("voice_agent_telugu_transcript_text")
                                 )
                             }
 
-                            HorizontalDivider(color = PureWhite.copy(alpha = 0.16f))
+                            HorizontalDivider(color = SosCardBorder)
 
-                            // English Transcript Section
-                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            // English Transcript
+                            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                 Text(
-                                    text = "ENGLISH TRANSCRIPT",
+                                    text = "English Translation",
                                     style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                    color = WhatsAppEmerald
+                                    color = SosEmerald
                                 )
                                 Text(
                                     text = "\"${state.aiTranscript}\"",
-                                    style = MaterialTheme.typography.bodyMedium.copy(
-                                        fontWeight = FontWeight.SemiBold,
-                                        lineHeight = 22.sp
-                                    ),
-                                    color = PureWhite.copy(alpha = 0.92f),
+                                    style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 21.sp),
+                                    color = SosTextSecondary,
                                     modifier = Modifier.testTag("voice_agent_transcript_text")
                                 )
                             }
 
-                            // Backend-Only Key Security Pill
-                            Surface(
-                                color = PureWhite.copy(alpha = 0.08f),
-                                shape = RoundedCornerShape(10.dp)
+                            // Clean Privacy Footnote
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Security,
-                                        contentDescription = null,
-                                        tint = WhatsAppEmerald,
-                                        modifier = Modifier.size(14.dp)
-                                    )
-                                    Text(
-                                        text = "${state.voiceEngineLabel} • API Key Backend Only",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = PureWhite.copy(alpha = 0.8f)
-                                    )
-                                }
+                                Icon(
+                                    imageVector = Icons.Rounded.Shield,
+                                    contentDescription = null,
+                                    tint = SosEmerald,
+                                    modifier = Modifier.size(14.dp)
+                                )
+                                Text(
+                                    text = "Sarvam AI Voice • Encrypted Emergency Alert",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = SosTextSecondary
+                                )
                             }
                         }
                     }
 
-                    // Live Bhadradri Kothagudem Location Card
+                    // Compact GPS Location Strip (Tap to view OpenStreetMap)
                     Surface(
-                        color = PureWhite.copy(alpha = 0.08f),
-                        shape = RoundedCornerShape(16.dp),
-                        border = BorderStroke(1.dp, PureWhite.copy(alpha = 0.22f)),
+                        color = SosCardSurface,
+                        shape = RoundedCornerShape(14.dp),
+                        border = BorderStroke(1.dp, SosCardBorder),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(16.dp))
+                            .clip(RoundedCornerShape(14.dp))
                             .clickable {
                                 SafetyLocationHelper.openOpenStreetMap(
                                     context = context,
@@ -596,124 +637,148 @@ fun WhatsAppVoiceAgentSosScreen(
                             .testTag("voice_agent_location_card")
                     ) {
                         Row(
-                            modifier = Modifier.padding(12.dp),
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.LocationOn,
                                 contentDescription = "Live Location",
-                                tint = WhatsAppEmerald,
-                                modifier = Modifier.size(22.dp)
+                                tint = SosEmerald,
+                                modifier = Modifier.size(20.dp)
                             )
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = "${state.locationLabel} (${String.format(Locale.US, "%.4f", state.locationLat)}, ${String.format(Locale.US, "%.4f", state.locationLng)})",
                                     style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                                    color = PureWhite
+                                    color = SosTextPrimary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                                 Text(
-                                    text = state.locationLink,
+                                    text = "Tap to open live GPS pin on map",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = PureWhite.copy(alpha = 0.78f),
+                                    color = SosTextSecondary
+                                )
+                            }
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                                contentDescription = null,
+                                tint = SosTextSecondary
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(4.dp))
+                }
+
+                // 3. PINNED BOTTOM ACTION DOCK (Always visible cleanly above Gesture / Navigation Bar)
+                Surface(
+                    color = SosObsidianTop,
+                    shadowElevation = 10.dp,
+                    border = BorderStroke(1.dp, SosCardBorder),
+                    shape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = "QUICK EMERGENCY ACTIONS",
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                            color = SosTextSecondary,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+
+                        // Primary Action: 1 - I am Coming to Help
+                        Button(
+                            onClick = onFamilyComingToHelp,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(48.dp)
+                                .testTag("voice_agent_btn_coming_help"),
+                            shape = RoundedCornerShape(14.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = SosEmerald,
+                                contentColor = PureWhite
+                            )
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.CheckCircle,
+                                contentDescription = null,
+                                modifier = Modifier.size(19.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = "1 - I am Coming to Help",
+                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+
+                        // Secondary Row: 2 - Call 112 | End Call • I'm Safe
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Button(
+                                onClick = onCall112,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(48.dp)
+                                    .testTag("voice_agent_btn_call_112"),
+                                shape = RoundedCornerShape(14.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = SosCrimson,
+                                    contentColor = PureWhite
+                                )
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Call,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = "2 - Call 112",
+                                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+
+                            OutlinedButton(
+                                onClick = onEndCallSafe,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(48.dp)
+                                    .testTag("voice_agent_end_call_button"),
+                                shape = RoundedCornerShape(14.dp),
+                                border = BorderStroke(1.2.dp, SosCardBorder),
+                                colors = ButtonDefaults.outlinedButtonColors(
+                                    containerColor = SosCardSurface,
+                                    contentColor = PureWhite
+                                )
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.CallEnd,
+                                    contentDescription = null,
+                                    tint = SosCrimsonBright,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = "I'm Safe",
+                                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
                             }
                         }
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(12.dp))
-
-                // Bottom Demo Family Response Buttons + End Call
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Text(
-                        text = "FAMILY RESPONSE DEMO",
-                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.ExtraBold),
-                        color = PureWhite.copy(alpha = 0.72f),
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-
-                    Button(
-                        onClick = onFamilyComingToHelp,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(54.dp)
-                            .testTag("voice_agent_btn_coming_help"),
-                        shape = RoundedCornerShape(16.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = SurakshaGreen,
-                            contentColor = PureWhite
-                        )
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.CheckCircle,
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = "1 - I am Coming to Help",
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-
-                    Button(
-                        onClick = onCall112,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(54.dp)
-                            .testTag("voice_agent_btn_call_112"),
-                        shape = RoundedCornerShape(16.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = SosUrgentRed,
-                            contentColor = PureWhite
-                        )
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Call,
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = "2 - Call 112",
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-
-                    OutlinedButton(
-                        onClick = onEndCallSafe,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(50.dp)
-                            .testTag("voice_agent_end_call_button"),
-                        shape = RoundedCornerShape(16.dp),
-                        border = BorderStroke(1.2.dp, PureWhite.copy(alpha = 0.45f)),
-                        colors = ButtonDefaults.outlinedButtonColors(
-                            containerColor = SosUrgentCrimson.copy(alpha = 0.25f),
-                            contentColor = PureWhite
-                        )
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.CallEnd,
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = "End Call • I'm Safe",
-                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
-                        )
                     }
                 }
             }

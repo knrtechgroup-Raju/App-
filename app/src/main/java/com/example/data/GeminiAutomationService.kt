@@ -2,11 +2,21 @@ package com.example.data
 
 import android.util.Log
 import com.google.firebase.Firebase
+import com.google.firebase.ai.GenerativeModel
 import com.google.firebase.ai.ai
+import com.google.firebase.ai.type.Content
+import com.google.firebase.ai.type.QuotaExceededException
+import com.google.firebase.ai.type.RequestTimeoutException
 import com.google.firebase.ai.type.Schema
+import com.google.firebase.ai.type.ServerException
+import com.google.firebase.ai.type.ThinkingLevel
+import com.google.firebase.ai.type.content
 import com.google.firebase.ai.type.generationConfig
+import com.google.firebase.ai.type.thinkingConfig
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withTimeout
 import org.json.JSONObject
 
@@ -19,6 +29,12 @@ data class GeminiDailyContent(
     val quizOptions: List<String>,
     val correctIndex: Int,
     val explanation: String
+)
+
+data class GeminiAgentParsedReply(
+    val cleanText: String,
+    val actions: List<AiAgentAction>,
+    val modelUsed: String
 )
 
 class GeminiAutomationService {
@@ -41,14 +57,104 @@ class GeminiAutomationService {
         )
     )
 
-    private val dailyModel by lazy {
+    private fun dailyConfig(level: ThinkingLevel) = generationConfig {
+        responseMimeType = "application/json"
+        responseSchema = dailySchema
+        maxOutputTokens = 4096
+        thinkingConfig = thinkingConfig {
+            thinkingLevel = level
+        }
+    }
+
+    private val primaryDailyModel by lazy {
         Firebase.ai.generativeModel(
-            modelName = "gemini-3.8-flash",
+            modelName = PRIMARY_MODEL,
+            generationConfig = dailyConfig(ThinkingLevel.LOW)
+        )
+    }
+
+    private val fallbackDailyModel by lazy {
+        Firebase.ai.generativeModel(
+            modelName = FALLBACK_MODEL,
+            generationConfig = dailyConfig(ThinkingLevel.MINIMAL)
+        )
+    }
+
+    private val agentSystemInstruction = content {
+        text(
+            """
+            You are Google Gemini AI integrated inside WalkSuraksha. Act as a full, intelligent, general-purpose AI assistant capable of answering ANY question across EVERY topic — science, technology, coding, math, history, general knowledge, Telangana & Andhra Pradesh culture/geography, cooking recipes, farming, education, jobs, business, creative writing, daily life, health, and more — just like the real Gemini AI app.
+            
+            Core rules:
+            1. NEVER restrict answers to WalkSuraksha or fitness unless the user actually asks about WalkSuraksha, walking, health, or emergency help. Answer general questions directly, accurately, and naturally without steering back to the app.
+            2. Language & Voice Clarity Rule (VERY IMPORTANT):
+               - If the user asks in Telugu script (తెలుగు) OR Tenglish (Telugu words written in English letters like "cheppu", "ela", "gurinchi", "kavali", "emitii"), respond in natural, clean, everyday **Telugu script (తెలుగు)** using short, clear sentences so Text-to-Speech reads your Telugu voice crystal-clearly! Avoid heavy markdown symbols (*, **, #).
+               - If the user explicitly asks to reply in English or writes completely in English, reply in clear, warm English.
+               - If the user explicitly asks for Tenglish (Roman Telugu), use simple Tenglish.
+            3. Formatting for Voice & Mobile:
+               - Write clean plain paragraphs or simple numbered points (1., 2., 3.) without excessive asterisks or symbols so both reading and voice playback sound natural.
+            4. Optional In-App Actions (ONLY when user specifically asks for an app action):
+               - Only if the user explicitly asks to open or do a WalkSuraksha action, place 1 relevant tag at the very end:
+                 [ACTION:START_WALK], [ACTION:TRIGGER_SOS], [ACTION:ADD_WATER], [ACTION:OPEN_BP_SUGAR], [ACTION:OPEN_TS_AP_EMERGENCY], [ACTION:OPEN_EMERGENCY_CONTACTS], [ACTION:OPEN_QUIZ], [ACTION:OPEN_MEDS], [ACTION:OPEN_FAMILY], [ACTION:OPEN_REWARDS], [ACTION:OPEN_TIPS].
+               - For ALL general questions (knowledge, recipes, coding, essays, news concepts, etc.), do NOT output any [ACTION:...] tag.
+            """.trimIndent()
+        )
+    }
+
+    private fun createAgentModel(modelName: String, level: ThinkingLevel): GenerativeModel =
+        Firebase.ai.generativeModel(
+            modelName = modelName,
+            systemInstruction = agentSystemInstruction,
             generationConfig = generationConfig {
-                responseMimeType = "application/json"
-                responseSchema = dailySchema
+                maxOutputTokens = 4096
+                thinkingConfig = thinkingConfig {
+                    thinkingLevel = level
+                }
             }
         )
+
+    private val primaryAgentModel by lazy {
+        createAgentModel(modelName = PRIMARY_MODEL, level = ThinkingLevel.LOW)
+    }
+
+    private val fallbackAgentModel by lazy {
+        createAgentModel(modelName = FALLBACK_MODEL, level = ThinkingLevel.MINIMAL)
+    }
+
+    private fun isTransientAiFailure(e: Exception): Boolean {
+        if (e is RequestTimeoutException || e is QuotaExceededException) {
+            return true
+        }
+        if (e is ServerException) {
+            val message = e.message.orEmpty().lowercase()
+            if ("app check" in message || NON_TRANSIENT_HTTP_STATUS_REGEX.containsMatchIn(message)) {
+                return false
+            }
+            return TRANSIENT_HTTP_STATUS_REGEX.containsMatchIn(message) ||
+                TRANSIENT_SERVER_ERROR_PHRASES.any { phrase -> phrase in message }
+        }
+        return false
+    }
+
+    private suspend fun <T> runWithFallback(
+        primary: GenerativeModel,
+        fallback: GenerativeModel,
+        block: suspend (model: GenerativeModel, usedFallback: Boolean) -> T
+    ): T {
+        try {
+            return withTimeout(PRIMARY_TIMEOUT_MS) { block(primary, false) }
+        } catch (e: TimeoutCancellationException) {
+            currentCoroutineContext().ensureActive()
+            Log.w(TAG, "Primary model timed out after ${PRIMARY_TIMEOUT_MS}ms; falling back to $FALLBACK_MODEL", e)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            if (!isTransientAiFailure(e)) {
+                throw e
+            }
+            Log.w(TAG, "Primary model hit transient error; falling back to $FALLBACK_MODEL", e)
+        }
+        return withTimeout(FALLBACK_TIMEOUT_MS) { block(fallback, true) }
     }
 
     suspend fun generateDailyTipAndTataQuiz(
@@ -72,11 +178,19 @@ class GeminiAutomationService {
         """.trimIndent()
 
         return try {
-            val response = withTimeout(60_000L) {
-                dailyModel.generateContent(prompt)
+            val rawJson = runWithFallback(
+                primary = primaryDailyModel,
+                fallback = fallbackDailyModel
+            ) { model, _ ->
+                val buffer = StringBuilder()
+                model.generateContentStream(prompt).collect { chunk ->
+                    buffer.append(chunk.text.orEmpty())
+                }
+                buffer.toString()
             }
-            val rawJson = response.text
-                ?: throw IllegalStateException("Gemini returned an empty response.")
+            if (rawJson.isBlank()) {
+                throw IllegalStateException("Gemini returned an empty response.")
+            }
 
             val obj = JSONObject(rawJson)
             val optionsArray = obj.getJSONArray("quizOptions")
@@ -97,7 +211,7 @@ class GeminiAutomationService {
             )
         } catch (e: TimeoutCancellationException) {
             Log.e(TAG, "Gemini generation timed out", e)
-            Result.failure(IllegalStateException("Gemini generation timed out after 60 seconds. Please try again."))
+            Result.failure(IllegalStateException("Gemini generation timed out. Please try again."))
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -106,7 +220,107 @@ class GeminiAutomationService {
         }
     }
 
+    suspend fun streamAgentChatReply(
+        historyMessages: List<AiAgentMessage>,
+        userPrompt: String,
+        userContextSummary: String,
+        onPartialText: (String) -> Unit
+    ): Result<GeminiAgentParsedReply> {
+        val chatHistory: List<Content> = historyMessages
+            .filter { it.id != "welcome_gemini" && it.text.isNotBlank() }
+            .takeLast(12)
+            .map { msg ->
+                content(role = if (msg.isUser) "user" else "model") {
+                    text(msg.text)
+                }
+            }
+
+        val enrichedPrompt = """
+            $userPrompt
+            
+            (Optional app context only if user asks about their WalkSuraksha stats: $userContextSummary. If this is a general question, ignore the app context completely and answer normally.)
+        """.trimIndent()
+
+        return try {
+            val (rawReply, usedFallback) = runWithFallback(
+                primary = primaryAgentModel,
+                fallback = fallbackAgentModel
+            ) { model, isFallback ->
+                val chat = model.startChat(history = chatHistory)
+                val buffer = StringBuilder()
+                chat.sendMessageStream(enrichedPrompt).collect { chunk ->
+                    val delta = chunk.text
+                    if (!delta.isNullOrEmpty()) {
+                        buffer.append(delta)
+                        val cleanPreview = stripActionTagsForPreview(buffer.toString())
+                        if (cleanPreview.isNotBlank()) {
+                            onPartialText(cleanPreview)
+                        }
+                    }
+                }
+                buffer.toString() to isFallback
+            }
+
+            if (rawReply.isBlank()) {
+                return Result.failure(IllegalStateException("Gemini returned an empty response. Please try again."))
+            }
+
+            Result.success(
+                parseAgentReply(
+                    raw = rawReply,
+                    modelUsed = if (usedFallback) "Gemini 3.5 Flash-Lite" else "Gemini 4 Hydrogen"
+                )
+            )
+        } catch (e: TimeoutCancellationException) {
+            Log.e(TAG, "Gemini AI Agent timed out after fallback", e)
+            Result.failure(IllegalStateException("Gemini AI timed out. Please check internet and try again."))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e(TAG, "Gemini AI Agent failed", e)
+            Result.failure(e)
+        }
+    }
+
     companion object {
         private const val TAG = "GeminiAutomation"
+        private const val PRIMARY_MODEL = "gemini-4-hydrogen"
+        private const val FALLBACK_MODEL = "gemini-3.5-flash-lite"
+        private const val PRIMARY_TIMEOUT_MS = 25_000L
+        private const val FALLBACK_TIMEOUT_MS = 35_000L
+
+        private val TRANSIENT_HTTP_STATUS_REGEX = Regex("\\b(?:429|503|504)\\b")
+        private val NON_TRANSIENT_HTTP_STATUS_REGEX = Regex("\\b(?:400|401|403)\\b")
+        private val TRANSIENT_SERVER_ERROR_PHRASES = listOf(
+            "unavailable",
+            "overloaded",
+            "high demand",
+            "resource exhausted",
+            "resource_exhausted",
+            "quota",
+            "rate limit",
+            "too many requests",
+            "deadline exceeded"
+        )
+        private val ACTION_TAG_REGEX = Regex("\\[ACTION:([A-Z0-9_]+)]")
+
+        fun stripActionTagsForPreview(raw: String): String =
+            raw.replace(ACTION_TAG_REGEX, "")
+                .replace(Regex("\\[ACTION:[^\\]]*$"), "")
+                .trim()
+
+        fun parseAgentReply(raw: String, modelUsed: String): GeminiAgentParsedReply {
+            val foundActions = ACTION_TAG_REGEX.findAll(raw)
+                .mapNotNull { AiAgentAction.fromToken(it.groupValues[1]) }
+                .distinct()
+                .take(3)
+                .toList()
+            val cleanText = raw.replace(ACTION_TAG_REGEX, "").trim()
+            return GeminiAgentParsedReply(
+                cleanText = cleanText,
+                actions = foundActions,
+                modelUsed = modelUsed
+            )
+        }
     }
 }

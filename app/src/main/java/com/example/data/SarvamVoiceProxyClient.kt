@@ -170,6 +170,11 @@ class SarvamVoiceProxyClient(
         }.getOrDefault(false)
     }
 
+    fun isPlayingAudio(): Boolean {
+        val playerPlaying = runCatching { mediaPlayer?.isPlaying == true }.getOrDefault(false)
+        return playerPlaying || safetyVoiceHelper.isSpeaking()
+    }
+
     fun stop() {
         runCatching {
             mediaPlayer?.let {

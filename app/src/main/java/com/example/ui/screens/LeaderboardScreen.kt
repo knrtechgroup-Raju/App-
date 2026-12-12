@@ -418,7 +418,7 @@ private fun PodiumColumn(
                 Box(contentAlignment = Alignment.Center) {
                     Text(
                         text = "${entry.rank}",
-                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.ExtraBold, fontSize = 10.sp),
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold, fontSize = 12.sp),
                         color = PureWhite
                     )
                 }

@@ -535,6 +535,7 @@ fun WalkSurakshaApp(
                         contacts = uiState.emergencyContacts,
                         statusBannerMessage = uiState.statusBannerMessage,
                         onSaveContacts = { list -> viewModel.saveEmergencyContacts(list) },
+                        initialTabIndex = 0,
                         onDismissBanner = { viewModel.clearStatusMessage() },
                         onOpenDrawer = openDrawer,
                         onBack = { viewModel.navigateHome() }
@@ -627,9 +628,11 @@ fun WalkSurakshaApp(
                         uiState = uiState,
                         strings = strings,
                         onNavigate = { dest -> viewModel.navigateTo(dest) },
-                        onStartWalk = { viewModel.navigateTo(AppDestination.LiveGpsTracker) },
-                        onAddWater = { viewModel.updateWaterGlasses(1) },
-                        onTriggerSos = triggerFooterSos,
+                        onSendPrompt = { query -> viewModel.sendGeminiAgentMessage(query) },
+                        onExecuteAction = { action -> viewModel.executeAiAgentAction(action) },
+                        onToggleVoiceOutput = { viewModel.toggleAiAgentVoiceOutput() },
+                        onSpeakMessage = { text -> viewModel.speakAiAgentMessage(text) },
+                        onClearChat = { viewModel.clearAiAgentConversation() },
                         onOpenDrawer = openDrawer,
                         onBack = { viewModel.navigateHome() },
                         onSosClick = triggerFooterSos
@@ -640,6 +643,18 @@ fun WalkSurakshaApp(
                     MedicationReminderScreen(
                         uiState = uiState,
                         viewModel = viewModel,
+                        onBack = { viewModel.navigateHome() }
+                    )
+                }
+
+                AppDestination.TsApEmergencyDirectory -> {
+                    EmergencyContactsScreen(
+                        contacts = uiState.emergencyContacts,
+                        statusBannerMessage = uiState.statusBannerMessage,
+                        onSaveContacts = { list -> viewModel.saveEmergencyContacts(list) },
+                        initialTabIndex = 1,
+                        onDismissBanner = { viewModel.clearStatusMessage() },
+                        onOpenDrawer = openDrawer,
                         onBack = { viewModel.navigateHome() }
                     )
                 }

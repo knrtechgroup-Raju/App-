@@ -177,6 +177,30 @@ object SafetyLocationHelper {
     const val KOTHAGUDEM_LNG = 80.6235
     const val KOTHAGUDEM_ZOOM = 15
 
+    @Volatile
+    private var cachedLiveCoords: Pair<Double, Double>? = null
+
+    fun isValidIndianCoordinate(lat: Double, lng: Double): Boolean {
+        val isUsEmulatorMock = lat in 37.0..38.0 && lng in -123.0..-121.0
+        val isIndia = lat in 6.5..37.5 && lng in 68.0..97.5
+        return isIndia && !isUsEmulatorMock
+    }
+
+    fun updateFreshCoordinates(latitude: Double, longitude: Double) {
+        if (isValidIndianCoordinate(latitude, longitude)) {
+            cachedLiveCoords = latitude to longitude
+        }
+    }
+
+    fun isDeviceLocationEnabled(context: Context): Boolean {
+        val locationManager = context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager
+            ?: return false
+        return runCatching {
+            locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER) ||
+                locationManager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)
+        }.getOrDefault(false)
+    }
+
     fun hasLocationPermission(context: Context): Boolean {
         val fine = ContextCompat.checkSelfPermission(
             context,
@@ -191,18 +215,21 @@ object SafetyLocationHelper {
 
     @SuppressLint("MissingPermission")
     fun resolveCurrentCoordinates(context: Context): Pair<Double, Double> {
-        val baseCoords = KOTHAGUDEM_LAT to KOTHAGUDEM_LNG
+        val baseCoords = cachedLiveCoords ?: (KOTHAGUDEM_LAT to KOTHAGUDEM_LNG)
         if (!hasLocationPermission(context)) {
             return baseCoords
         }
         val locationManager = context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager
             ?: return baseCoords
 
-        val providers = listOf(
-            LocationManager.GPS_PROVIDER,
-            LocationManager.NETWORK_PROVIDER,
-            LocationManager.PASSIVE_PROVIDER
-        )
+        val providers = buildList {
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+                add(LocationManager.FUSED_PROVIDER)
+            }
+            add(LocationManager.GPS_PROVIDER)
+            add(LocationManager.NETWORK_PROVIDER)
+            add(LocationManager.PASSIVE_PROVIDER)
+        }
         var bestLocation: Location? = null
         for (provider in providers) {
             val loc = try {
@@ -210,32 +237,36 @@ object SafetyLocationHelper {
             } catch (_: Exception) {
                 null
             }
-            if (loc != null && (bestLocation == null || loc.accuracy < bestLocation.accuracy)) {
-                bestLocation = loc
+            if (loc != null && isValidIndianCoordinate(loc.latitude, loc.longitude)) {
+                val currentBest = bestLocation
+                if (currentBest == null) {
+                    bestLocation = loc
+                } else {
+                    val timeDeltaMs = loc.time - currentBest.time
+                    val isSignificantlyNewer = timeDeltaMs > 120_000L
+                    val isSignificantlyOlder = timeDeltaMs < -120_000L
+                    val isMoreAccurate = loc.accuracy < currentBest.accuracy
+                    if (isSignificantlyNewer || (!isSignificantlyOlder && isMoreAccurate)) {
+                        bestLocation = loc
+                    }
+                }
             }
         }
         if (bestLocation == null) {
             return baseCoords
         }
-        val isUsEmulatorMock = bestLocation.latitude in 37.0..38.0 && bestLocation.longitude in -123.0..-121.0
-        val isIndia = bestLocation.latitude in 8.0..37.5 && bestLocation.longitude in 68.0..97.5
-        return if (isIndia && !isUsEmulatorMock) {
-            bestLocation.latitude to bestLocation.longitude
-        } else {
-            KOTHAGUDEM_LAT to KOTHAGUDEM_LNG
-        }
+        val freshPair = bestLocation.latitude to bestLocation.longitude
+        cachedLiveCoords = freshPair
+        return freshPair
     }
 
     fun resolveCurrentCoordinatesWithLive(
         context: Context,
         livePoint: GpsPoint? = null
     ): Pair<Double, Double> {
-        if (livePoint != null) {
-            val isUsMock = livePoint.latitude in 37.3..37.5 && livePoint.longitude in -122.2..-121.9
-            val isValidLat = livePoint.latitude in -90.0..90.0 && livePoint.longitude in -180.0..180.0
-            if (isValidLat && !isUsMock) {
-                return livePoint.latitude to livePoint.longitude
-            }
+        if (livePoint != null && isValidIndianCoordinate(livePoint.latitude, livePoint.longitude)) {
+            cachedLiveCoords = livePoint.latitude to livePoint.longitude
+            return livePoint.latitude to livePoint.longitude
         }
         return resolveCurrentCoordinates(context)
     }
@@ -436,94 +467,249 @@ object SafetyLocationHelper {
 }
 
 class SafetyVoiceHelper(context: Context) : TextToSpeech.OnInitListener {
+    private val mainHandler = Handler(Looper.getMainLooper())
     private var tts: TextToSpeech? = TextToSpeech(context.applicationContext, this)
     private var isInitialized = false
-    private var pendingSpeech: Triple<String, Boolean, String?>? = null
+    private var pendingSpeech: Triple<String, Int, String?>? = null // text, mode (0=alarm, 1=english, 2=teluguSmart, 3=conversational), romanized
+    private val speechQueue = ArrayDeque<String>()
+    private var activeStreamType = AudioManager.STREAM_MUSIC
+
+    companion object {
+        private const val MODE_ALARM = 0
+        private const val MODE_ENGLISH = 1
+        private const val MODE_TELUGU_SMART = 2
+        private const val MODE_CONVERSATIONAL = 3
+        private const val UTTERANCE_CONVERSATIONAL_PREFIX = "gemini_conv_"
+        private val TELUGU_CHAR_REGEX = Regex("[\\u0C00-\\u0C7F]")
+    }
 
     override fun onInit(status: Int) {
         if (status == TextToSpeech.SUCCESS) {
-            val result = tts?.setLanguage(Locale("te", "IN"))
-            if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) {
-                tts?.setLanguage(Locale.ENGLISH)
-            }
-            tts?.setSpeechRate(1.05f)
-            tts?.setPitch(1.1f)
+            tts?.setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_MEDIA)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                    .build()
+            )
+            tts?.setOnUtteranceProgressListener(object : android.speech.tts.UtteranceProgressListener() {
+                override fun onStart(utteranceId: String?) = Unit
+                override fun onDone(utteranceId: String?) {
+                    if (utteranceId?.startsWith(UTTERANCE_CONVERSATIONAL_PREFIX) == true) {
+                        mainHandler.post { speakNextQueuedSentence() }
+                    }
+                }
+
+                @Deprecated("Deprecated in Java")
+                override fun onError(utteranceId: String?) {
+                    if (utteranceId?.startsWith(UTTERANCE_CONVERSATIONAL_PREFIX) == true) {
+                        mainHandler.post { speakNextQueuedSentence() }
+                    }
+                }
+            })
+
+            applyBestLocaleVoice(preferTelugu = true)
+            tts?.setSpeechRate(0.92f)
+            tts?.setPitch(1.0f)
             isInitialized = true
-            pendingSpeech?.let { (text, english, romanizedFallback) ->
+
+            pendingSpeech?.let { (text, mode, romanizedFallback) ->
                 pendingSpeech = null
-                when {
-                    romanizedFallback != null -> speakTeluguSmart(text, romanizedFallback)
-                    english -> speakEnglish(text)
+                when (mode) {
+                    MODE_TELUGU_SMART -> if (romanizedFallback != null) speakTeluguSmart(text, romanizedFallback)
+                    MODE_ENGLISH -> speakEnglish(text)
+                    MODE_CONVERSATIONAL -> speakConversational(text)
                     else -> speak(text)
                 }
             }
         }
     }
 
-    fun speak(text: String) {
-        if (isInitialized) {
-            tts?.setLanguage(Locale("te", "IN")).also { res ->
-                if (res == TextToSpeech.LANG_MISSING_DATA || res == TextToSpeech.LANG_NOT_SUPPORTED) {
-                    tts?.setLanguage(Locale.ENGLISH)
+    private fun applyBestLocaleVoice(preferTelugu: Boolean): Boolean {
+        val engine = tts ?: return false
+        val targetLocale = if (preferTelugu) Locale("te", "IN") else Locale("en", "IN")
+        val voices = runCatching { engine.voices }.getOrNull().orEmpty()
+        val matchingVoice = voices
+            .filter { voice ->
+                if (preferTelugu) {
+                    voice.locale.language.equals("te", ignoreCase = true)
+                } else {
+                    voice.locale.language.equals("en", ignoreCase = true) &&
+                        voice.locale.country.equals("IN", ignoreCase = true)
                 }
             }
-            val params = android.os.Bundle().apply {
-                putString(TextToSpeech.Engine.KEY_PARAM_STREAM, android.media.AudioManager.STREAM_ALARM.toString())
+            .sortedWith(
+                compareBy<android.speech.tts.Voice> { it.isNetworkConnectionRequired }
+                    .thenByDescending { it.quality }
+                    .thenBy { it.latency }
+            )
+            .firstOrNull()
+
+        if (matchingVoice != null) {
+            val res = runCatching { engine.setVoice(matchingVoice) }.getOrDefault(TextToSpeech.ERROR)
+            if (res != TextToSpeech.ERROR) return true
+        }
+
+        val langRes = engine.setLanguage(targetLocale)
+        if (langRes != TextToSpeech.LANG_MISSING_DATA && langRes != TextToSpeech.LANG_NOT_SUPPORTED) {
+            return true
+        }
+        if (!preferTelugu) {
+            engine.setLanguage(Locale.US)
+            return true
+        }
+        val enInRes = engine.setLanguage(Locale("en", "IN"))
+        if (enInRes == TextToSpeech.LANG_MISSING_DATA || enInRes == TextToSpeech.LANG_NOT_SUPPORTED) {
+            engine.setLanguage(Locale.US)
+        }
+        return false
+    }
+
+    private fun sanitizeForSpeech(raw: String): String {
+        return raw
+            .replace(Regex("https?://\\S+"), "")
+            .replace(Regex("\\[ACTION:[A-Z0-9_]+]"), "")
+            .replace("**", "")
+            .replace("*", "")
+            .replace("`", "")
+            .replace("#", "")
+            .replace("•", ". ")
+            .replace("—", ", ")
+            .replace("–", ", ")
+            .replace(Regex("[\\uD83C-\\uDBFF\\uDC00-\\uDFFF]+"), " ")
+            .replace(Regex("\\s*\\n+\\s*"), ". ")
+            .replace(Regex("\\s{2,}"), " ")
+            .trim()
+    }
+
+    private fun splitIntoReadableSentences(cleanText: String): List<String> {
+        if (cleanText.isBlank()) return emptyList()
+        val parts = cleanText
+            .split(Regex("(?<=[.!?।])\\s+"))
+            .map { it.trim() }
+            .filter { it.isNotBlank() }
+        if (parts.isEmpty()) return listOf(cleanText.take(1500))
+
+        val merged = mutableListOf<String>()
+        var current = StringBuilder()
+        for (part in parts) {
+            val partIsTelugu = TELUGU_CHAR_REGEX.containsMatchIn(part)
+            val currentIsTelugu = TELUGU_CHAR_REGEX.containsMatchIn(current.toString())
+            if (current.isNotEmpty() && (current.length + part.length > 260 || partIsTelugu != currentIsTelugu)) {
+                merged.add(current.toString().trim())
+                current = StringBuilder(part)
+            } else {
+                if (current.isNotEmpty()) current.append(' ')
+                current.append(part)
             }
-            tts?.speak(text, TextToSpeech.QUEUE_FLUSH, params, "safety_tts_id")
+        }
+        if (current.isNotEmpty()) {
+            merged.add(current.toString().trim())
+        }
+        return merged.take(12)
+    }
+
+    private fun speakNextQueuedSentence() {
+        val engine = tts ?: return
+        val next = speechQueue.removeFirstOrNull() ?: return
+        val hasTelugu = TELUGU_CHAR_REGEX.containsMatchIn(next)
+        applyBestLocaleVoice(preferTelugu = hasTelugu)
+        engine.setSpeechRate(if (hasTelugu) 0.90f else 0.93f)
+        engine.setPitch(1.0f)
+        val params = android.os.Bundle().apply {
+            putString(TextToSpeech.Engine.KEY_PARAM_STREAM, activeStreamType.toString())
+        }
+        engine.speak(next, TextToSpeech.QUEUE_FLUSH, params, "${UTTERANCE_CONVERSATIONAL_PREFIX}${System.nanoTime()}")
+    }
+
+    fun speakConversational(text: String) {
+        val clean = sanitizeForSpeech(text)
+        if (clean.isBlank()) return
+        if (!isInitialized) {
+            pendingSpeech = Triple(clean, MODE_CONVERSATIONAL, null)
+            return
+        }
+        speechQueue.clear()
+        tts?.stop()
+        activeStreamType = AudioManager.STREAM_MUSIC
+        tts?.setAudioAttributes(
+            AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_MEDIA)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                .build()
+        )
+        speechQueue.addAll(splitIntoReadableSentences(clean))
+        speakNextQueuedSentence()
+    }
+
+    fun speak(text: String) {
+        val clean = sanitizeForSpeech(text)
+        if (clean.isBlank()) return
+        if (isInitialized) {
+            speechQueue.clear()
+            val hasTelugu = TELUGU_CHAR_REGEX.containsMatchIn(clean)
+            applyBestLocaleVoice(preferTelugu = hasTelugu)
+            tts?.setSpeechRate(0.92f)
+            tts?.setPitch(1.0f)
+            val params = android.os.Bundle().apply {
+                putString(TextToSpeech.Engine.KEY_PARAM_STREAM, AudioManager.STREAM_ALARM.toString())
+            }
+            tts?.speak(clean, TextToSpeech.QUEUE_FLUSH, params, "safety_tts_id")
         } else {
-            pendingSpeech = Triple(text, false, null)
+            pendingSpeech = Triple(clean, MODE_ALARM, null)
         }
     }
 
     fun speakTeluguSmart(teluguScript: String, romanizedTelugu: String) {
         if (isInitialized) {
-            val res = tts?.setLanguage(Locale("te", "IN"))
-            val hasTelugu = res != TextToSpeech.LANG_MISSING_DATA && res != TextToSpeech.LANG_NOT_SUPPORTED
+            speechQueue.clear()
+            val hasTelugu = applyBestLocaleVoice(preferTelugu = true)
             val textToSpeak = if (hasTelugu) {
-                teluguScript
+                sanitizeForSpeech(teluguScript)
             } else {
-                val enIn = tts?.setLanguage(Locale("en", "IN"))
-                if (enIn == TextToSpeech.LANG_MISSING_DATA || enIn == TextToSpeech.LANG_NOT_SUPPORTED) {
-                    tts?.setLanguage(Locale.US)
-                }
-                romanizedTelugu
+                applyBestLocaleVoice(preferTelugu = false)
+                sanitizeForSpeech(romanizedTelugu)
             }
-            tts?.setSpeechRate(0.95f)
-            tts?.setPitch(1.04f)
+            tts?.setSpeechRate(0.90f)
+            tts?.setPitch(1.0f)
             val params = android.os.Bundle().apply {
-                putString(TextToSpeech.Engine.KEY_PARAM_STREAM, android.media.AudioManager.STREAM_MUSIC.toString())
+                putString(TextToSpeech.Engine.KEY_PARAM_STREAM, AudioManager.STREAM_MUSIC.toString())
             }
             tts?.speak(textToSpeak, TextToSpeech.QUEUE_FLUSH, params, "sarvam_telugu_tts_id")
         } else {
-            pendingSpeech = Triple(teluguScript, false, romanizedTelugu)
+            pendingSpeech = Triple(teluguScript, MODE_TELUGU_SMART, romanizedTelugu)
         }
     }
 
     fun speakEnglish(text: String) {
+        val clean = sanitizeForSpeech(text)
+        if (clean.isBlank()) return
         if (isInitialized) {
-            val res = tts?.setLanguage(Locale("en", "IN"))
-            if (res == TextToSpeech.LANG_MISSING_DATA || res == TextToSpeech.LANG_NOT_SUPPORTED) {
-                tts?.setLanguage(Locale.US)
-            }
-            tts?.setSpeechRate(0.98f)
-            tts?.setPitch(1.02f)
+            speechQueue.clear()
+            applyBestLocaleVoice(preferTelugu = false)
+            tts?.setSpeechRate(0.94f)
+            tts?.setPitch(1.0f)
             val params = android.os.Bundle().apply {
-                putString(TextToSpeech.Engine.KEY_PARAM_STREAM, android.media.AudioManager.STREAM_MUSIC.toString())
+                putString(TextToSpeech.Engine.KEY_PARAM_STREAM, AudioManager.STREAM_MUSIC.toString())
             }
-            tts?.speak(text, TextToSpeech.QUEUE_FLUSH, params, "voice_agent_tts_id")
+            tts?.speak(clean, TextToSpeech.QUEUE_FLUSH, params, "voice_agent_tts_id")
         } else {
-            pendingSpeech = Triple(text, true, null)
+            pendingSpeech = Triple(clean, MODE_ENGLISH, null)
         }
+    }
+
+    fun isSpeaking(): Boolean {
+        return runCatching { tts?.isSpeaking == true || speechQueue.isNotEmpty() }.getOrDefault(false)
     }
 
     fun stop() {
         pendingSpeech = null
+        speechQueue.clear()
         runCatching { tts?.stop() }
     }
 
     fun shutdown() {
         pendingSpeech = null
+        speechQueue.clear()
         runCatching {
             tts?.stop()
             tts?.shutdown()

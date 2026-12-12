@@ -84,7 +84,6 @@ import com.example.ui.components.HeroStepsProgressSection
 import com.example.ui.components.HomeBottomNavigationBar
 import com.example.ui.components.HomeTopHeaderBar
 import com.example.ui.components.PrizeAndParticipantsRow
-import com.example.ui.components.SosHoldEmergencyCard
 import com.example.ui.components.TodaysHealthCardsRow
 import com.example.ui.theme.AccentSosRed
 import com.example.ui.theme.AccentSosRedSoft
@@ -176,7 +175,8 @@ fun HomeScreen(
                         onOpenAccount = { onNavigate(AppDestination.Account) },
                         onSosClick = onSosClick,
                         onRewardsClick = { onNavigate(AppDestination.Reward) },
-                        onOpenSettings = { onNavigate(AppDestination.Settings) }
+                        onOpenSettings = { onNavigate(AppDestination.Settings) },
+                        onOpenGeminiAgent = { onNavigate(AppDestination.VoiceControl) }
                     )
                 }
 
@@ -191,11 +191,6 @@ fun HomeScreen(
                     FamilySafetyStatusBannerCard(
                         memberCount = uiState.familyMembers.size,
                         onClick = { onNavigate(AppDestination.FamilyGroup) }
-                    )
-
-                    // 1b. Hold 3-Second Emergency SOS Card
-                    SosHoldEmergencyCard(
-                        onSosTriggered = onSosClick
                     )
 
                     if (uiState.todaySteps >= uiState.stepGoal) {

@@ -28,9 +28,9 @@ val PureWhite = Color(0xFFFFFFFF)            // Crisp Card Surface
 val SoftCanvas = RefCanvasBg
 val SurfaceMuted = Color(0xFFF0F3F8)         // Muted Pill Track / Chip
 
-val InkPrimary = Color(0xFF1D2129)           // Dark Ink for Numbers & Headings
-val InkSecondary = Color(0xFF757A84)         // Secondary Grey for Labels
-val InkMuted = Color(0xFF8A8E96)
+val InkPrimary = Color(0xFF0F172A)           // Crisp Deep Ink for Numbers & Headings
+val InkSecondary = Color(0xFF334155)         // High-Contrast Charcoal Slate for Labels
+val InkMuted = Color(0xFF475569)
 
 // StepWin / Legacy semantic aliases kept compatible across all screens
 val StepWinGreen = RefGreen
@@ -112,5 +112,5 @@ val AccentBreathingLightBlueSoft = RefBlueSoft
 val DarkCanvas = Color(0xFF0F141C)
 val DarkSurface = Color(0xFF18202C)
 val DarkSurfaceElevated = Color(0xFF222D3D)
-val DarkInkPrimary = Color(0xFFF6F8FA)
-val DarkInkSecondary = Color(0xFF9AA0A6)
+val DarkInkPrimary = Color(0xFFF8FAFC)
+val DarkInkSecondary = Color(0xFFCBD5E1)

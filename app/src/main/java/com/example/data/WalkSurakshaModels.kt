@@ -38,6 +38,7 @@ sealed interface AppDestination {
     data object PlayStoreBuild : AppDestination
     data object VoiceControl : AppDestination
     data object MedicationReminder : AppDestination
+    data object TsApEmergencyDirectory : AppDestination
 }
 
 @Immutable
@@ -371,6 +372,61 @@ data class CrmDashboardState(
     val lastRefreshedLabel: String = ""
 )
 
+enum class AiAgentAction(
+    val token: String,
+    val buttonLabel: String,
+    val destination: AppDestination?
+) {
+    START_WALK("START_WALK", "Start Live Walk", AppDestination.LiveGpsTracker),
+    TRIGGER_SOS("TRIGGER_SOS", "Trigger Family SOS", null),
+    ADD_WATER("ADD_WATER", "Log +1 Glass Water", AppDestination.WaterTracker),
+    OPEN_BP_SUGAR("OPEN_BP_SUGAR", "BP & Sugar Diet", AppDestination.BpSugarTracker),
+    OPEN_TS_AP_EMERGENCY("OPEN_TS_AP_EMERGENCY", "TS & AP Nearby Help", AppDestination.TsApEmergencyDirectory),
+    OPEN_EMERGENCY_CONTACTS("OPEN_EMERGENCY_CONTACTS", "Emergency Contacts", AppDestination.EmergencyContacts),
+    OPEN_QUIZ("OPEN_QUIZ", "Daily Quiz (+5 Coins)", AppDestination.DailyQuiz),
+    OPEN_MEDS("OPEN_MEDS", "Tablet Reminders", AppDestination.MedicationReminder),
+    OPEN_FAMILY("OPEN_FAMILY", "Family Safety Group", AppDestination.FamilyGroup),
+    OPEN_REWARDS("OPEN_REWARDS", "Redeem Rewards", AppDestination.Reward),
+    OPEN_TIPS("OPEN_TIPS", "Health Tips", AppDestination.HealthTips);
+
+    companion object {
+        fun fromToken(raw: String): AiAgentAction? =
+            entries.firstOrNull { it.token.equals(raw.trim(), ignoreCase = true) }
+    }
+}
+
+sealed interface AiAgentStatus {
+    data object Idle : AiAgentStatus
+    data object Loading : AiAgentStatus
+    data object Streaming : AiAgentStatus
+    data class Error(val message: String) : AiAgentStatus
+}
+
+@Immutable
+data class AiAgentMessage(
+    val id: String,
+    val isUser: Boolean,
+    val text: String,
+    val actions: List<AiAgentAction> = emptyList(),
+    val modelLabel: String = "Gemini AI"
+)
+
+@Immutable
+data class AiAgentUiState(
+    val messages: List<AiAgentMessage> = listOf(
+        AiAgentMessage(
+            id = "welcome_gemini",
+            isUser = false,
+            text = "నమస్తే! నేను మీ Real Gemini AI ని. జనరల్ నాలెడ్జ్, చదువు, కోడింగ్, వంటలు, వ్యవసాయం, ఆరోగ్యం లేదా ఏ విషయమైనా తెలుగు లేదా ఇంగ్లీష్‌లో అడగండి — వెంటనే సమాధానం చెబుతాను!",
+            actions = emptyList(),
+            modelLabel = "Gemini AI"
+        )
+    ),
+    val status: AiAgentStatus = AiAgentStatus.Idle,
+    val streamingText: String = "",
+    val voiceOutputEnabled: Boolean = true
+)
+
 @Immutable
 data class WalkSurakshaUiState(
     val todaySteps: Int = 1686,
@@ -436,6 +492,7 @@ data class WalkSurakshaUiState(
     val last7DaysMetrics: List<DailyFitnessMetric> = emptyList(),
     val medications: List<MedicationItem> = defaultMedicationItems(),
     val activeDestination: AppDestination = AppDestination.WalkAndRun,
+    val aiAgent: AiAgentUiState = AiAgentUiState(),
     val showMobileRechargeDialog: Boolean = false,
     val statusBannerMessage: String? = null
 ) {

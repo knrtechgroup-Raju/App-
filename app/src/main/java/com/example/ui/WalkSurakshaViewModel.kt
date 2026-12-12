@@ -3,6 +3,10 @@ package com.example.ui
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.data.AiAgentAction
+import com.example.data.AiAgentMessage
+import com.example.data.AiAgentStatus
+import com.example.data.AiAgentUiState
 import com.example.data.AiDailyGenState
 import com.example.data.AppDestination
 import com.example.data.AppLanguage
@@ -55,6 +59,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -112,6 +117,7 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
     private var missingCountdownJob: Job? = null
     private var gpsTimerJob: Job? = null
     private var sarvamSosCallJob: Job? = null
+    private var aiAgentJob: Job? = null
     private val acknowledgedRemoteSosAlertIds = mutableSetOf<String>()
     private var activeRemoteSosAlertId: String? = null
 
@@ -219,6 +225,7 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
             last7DaysMetrics = stored.last7DaysMetrics,
             medications = stored.medications,
             activeDestination = local.destination,
+            aiAgent = local.aiAgent,
             showMobileRechargeDialog = local.showMobileRechargeDialog,
             statusBannerMessage = local.statusMessage
         )
@@ -1036,24 +1043,63 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
                 )
             }
 
-            sarvamVoiceProxyClient.playSarvamAudioOrDemoFallback(
-                audioBase64 = backendResult.audioBase64,
-                teluguScript = teluguScript,
-                romanizedTelugu = teluguMessage,
-                onSourceResolved = { label ->
-                    localControls.update { cur ->
-                        cur.copy(
-                            whatsAppVoiceAgent = cur.whatsAppVoiceAgent.copy(
-                                voiceEngineLabel = "$label • Keyless Client"
+            // Continuously repeat the emergency AI voice alert for up to 1 minute (60s)
+            // until a family member presses a response button (1 / 2) or ends the call.
+            val loopStartMs = System.currentTimeMillis()
+            val maxRepeatDurationMs = 60_000L
+            while (isActive &&
+                uiState.value.whatsAppVoiceAgent.isVisible &&
+                uiState.value.whatsAppVoiceAgent.responseStatus == VoiceAgentResponseStatus.CALLING &&
+                (System.currentTimeMillis() - loopStartMs) < maxRepeatDurationMs
+            ) {
+                sarvamVoiceProxyClient.playSarvamAudioOrDemoFallback(
+                    audioBase64 = backendResult.audioBase64,
+                    teluguScript = teluguScript,
+                    romanizedTelugu = teluguMessage,
+                    onSourceResolved = { label ->
+                        localControls.update { cur ->
+                            cur.copy(
+                                whatsAppVoiceAgent = cur.whatsAppVoiceAgent.copy(
+                                    voiceEngineLabel = "$label • Keyless Client"
+                                )
                             )
-                        )
+                        }
                     }
+                )
+
+                // Wait for TTS / WAV startup before polling completion
+                delay(1800L)
+                var speechWaitMs = 0L
+                while (isActive &&
+                    sarvamVoiceProxyClient.isPlayingAudio() &&
+                    uiState.value.whatsAppVoiceAgent.isVisible &&
+                    uiState.value.whatsAppVoiceAgent.responseStatus == VoiceAgentResponseStatus.CALLING &&
+                    (System.currentTimeMillis() - loopStartMs) < maxRepeatDurationMs &&
+                    speechWaitMs < 14_000L
+                ) {
+                    delay(400L)
+                    speechWaitMs += 400L
                 }
-            )
+
+                // Short pause before next repeat unless stopped or 1 minute finished
+                val remainingMs = maxRepeatDurationMs - (System.currentTimeMillis() - loopStartMs)
+                if (!isActive ||
+                    !uiState.value.whatsAppVoiceAgent.isVisible ||
+                    uiState.value.whatsAppVoiceAgent.responseStatus != VoiceAgentResponseStatus.CALLING ||
+                    remainingMs <= 1200L
+                ) {
+                    break
+                }
+                delay(1200L)
+            }
         }
     }
 
     fun onVoiceAgentFamilyComing() {
+        sarvamSosCallJob?.cancel()
+        sarvamSosCallJob = null
+        sarvamVoiceProxyClient.stop()
+
         val current = uiState.value.whatsAppVoiceAgent
         val timeNow = current.timeText.ifBlank { SafetyLocationHelper.currentFormattedTime() }
         val mapLink = current.locationLink.ifBlank {
@@ -1069,6 +1115,7 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
             it.copy(
                 whatsAppVoiceAgent = it.whatsAppVoiceAgent.copy(
                     responseStatus = VoiceAgentResponseStatus.FAMILY_COMING,
+                    callLiveStatus = "Family Confirmed • Alert Stopped",
                     statusBannerText = "Family is on the way! Stay on call",
                     whatsAppLocationSent = true
                 ),
@@ -1106,10 +1153,15 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
     }
 
     fun onVoiceAgentCall112() {
+        sarvamSosCallJob?.cancel()
+        sarvamSosCallJob = null
+        sarvamVoiceProxyClient.stop()
+
         localControls.update {
             it.copy(
                 whatsAppVoiceAgent = it.whatsAppVoiceAgent.copy(
                     responseStatus = VoiceAgentResponseStatus.CALLING_112,
+                    callLiveStatus = "Dialing 112 • AI Alert Stopped",
                     statusBannerText = "Connecting Emergency 112 Police & Ambulance..."
                 ),
                 statusMessage = "Calling Emergency 112..."
@@ -2047,6 +2099,135 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
         }
     }
 
+    // --- Gemini AI Agent (Streaming Chat + Voice + App Actions) ---
+
+    fun sendGeminiAgentMessage(rawQuery: String) {
+        val query = rawQuery.trim()
+        if (query.isBlank()) return
+
+        val stateSnapshot = uiState.value
+        val userMsg = AiAgentMessage(
+            id = "usr_${System.currentTimeMillis()}",
+            isUser = true,
+            text = query
+        )
+        val priorHistory = stateSnapshot.aiAgent.messages
+
+        aiAgentJob?.cancel()
+        localControls.update { controls ->
+            controls.copy(
+                aiAgent = controls.aiAgent.copy(
+                    messages = priorHistory + userMsg,
+                    status = AiAgentStatus.Loading,
+                    streamingText = ""
+                )
+            )
+        }
+
+        val contactsCount = stateSnapshot.emergencyContacts.count { it.phone.length >= 10 }
+        val contextSummary = "Name=${stateSnapshot.userName.ifBlank { "Walker" }}, " +
+            "Steps=${stateSnapshot.todaySteps}/${stateSnapshot.stepGoal}, " +
+            "Coins=${stateSnapshot.coins}, " +
+            "Water=${stateSnapshot.waterGlasses}/${stateSnapshot.waterGoal} glasses, " +
+            "Sleep=${stateSnapshot.sleepHours}h, " +
+            "EmergencyContacts=$contactsCount/3, " +
+            "AppLanguage=${stateSnapshot.language.displayLabel}"
+
+        aiAgentJob = viewModelScope.launch {
+            geminiService.streamAgentChatReply(
+                historyMessages = priorHistory,
+                userPrompt = query,
+                userContextSummary = contextSummary,
+                onPartialText = { partial ->
+                    localControls.update { controls ->
+                        controls.copy(
+                            aiAgent = controls.aiAgent.copy(
+                                status = AiAgentStatus.Streaming,
+                                streamingText = partial
+                            )
+                        )
+                    }
+                }
+            ).fold(
+                onSuccess = { reply ->
+                    val aiMsg = AiAgentMessage(
+                        id = "ai_${System.currentTimeMillis()}",
+                        isUser = false,
+                        text = reply.cleanText,
+                        actions = reply.actions,
+                        modelLabel = reply.modelUsed
+                    )
+                    val shouldSpeak = localControls.value.aiAgent.voiceOutputEnabled
+                    localControls.update { controls ->
+                        controls.copy(
+                            aiAgent = controls.aiAgent.copy(
+                                messages = controls.aiAgent.messages + aiMsg,
+                                status = AiAgentStatus.Idle,
+                                streamingText = ""
+                            )
+                        )
+                    }
+                    if (shouldSpeak && reply.cleanText.isNotBlank()) {
+                        safetyVoiceHelper.speakConversational(reply.cleanText)
+                    }
+                },
+                onFailure = { error ->
+                    localControls.update { controls ->
+                        controls.copy(
+                            aiAgent = controls.aiAgent.copy(
+                                status = AiAgentStatus.Error(
+                                    error.localizedMessage ?: "Gemini AI failed. Please check internet and try again."
+                                ),
+                                streamingText = ""
+                            )
+                        )
+                    }
+                }
+            )
+        }
+    }
+
+    fun toggleAiAgentVoiceOutput() {
+        val nextEnabled = !localControls.value.aiAgent.voiceOutputEnabled
+        if (!nextEnabled) {
+            safetyVoiceHelper.stop()
+        }
+        localControls.update { controls ->
+            controls.copy(
+                aiAgent = controls.aiAgent.copy(voiceOutputEnabled = nextEnabled)
+            )
+        }
+    }
+
+    fun speakAiAgentMessage(text: String) {
+        if (text.isNotBlank()) {
+            safetyVoiceHelper.speakConversational(text)
+        }
+    }
+
+    fun clearAiAgentConversation() {
+        aiAgentJob?.cancel()
+        safetyVoiceHelper.stop()
+        localControls.update { controls ->
+            controls.copy(
+                aiAgent = AiAgentUiState(voiceOutputEnabled = controls.aiAgent.voiceOutputEnabled)
+            )
+        }
+    }
+
+    fun executeAiAgentAction(action: AiAgentAction) {
+        when (action) {
+            AiAgentAction.TRIGGER_SOS -> triggerThreeSecondSosAlert("Gemini AI Agent SOS")
+            AiAgentAction.ADD_WATER -> {
+                updateWaterGlasses(1)
+                setStatusMessage("Gemini AI logged +1 glass water!")
+            }
+            else -> {
+                action.destination?.let { navigateTo(it) }
+            }
+        }
+    }
+
     override fun onCleared() {
         Firebase.auth.removeAuthStateListener(authListener)
         stepCounterManager.stopListening()
@@ -2076,6 +2257,7 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
         val crmDashboard: CrmDashboardState = CrmDashboardState(),
         val paymentUiState: PaymentUiState = PaymentUiState(),
         val showMobileRechargeDialog: Boolean = false,
+        val aiAgent: AiAgentUiState = AiAgentUiState(),
         val statusMessage: String? = null
     )
 }

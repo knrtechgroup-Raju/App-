@@ -2,64 +2,82 @@ package com.example.ui.screens
 
 import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.DirectionsRun
+import androidx.compose.material.icons.automirrored.rounded.Send
+import androidx.compose.material.icons.automirrored.rounded.VolumeOff
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.CardGiftcard
+import androidx.compose.material.icons.rounded.ContactEmergency
 import androidx.compose.material.icons.rounded.EmojiEvents
-import androidx.compose.material.icons.rounded.Mic
-import androidx.compose.material.icons.rounded.MicOff
+import androidx.compose.material.icons.rounded.FamilyRestroom
+import androidx.compose.material.icons.rounded.Lightbulb
+import androidx.compose.material.icons.rounded.MedicalServices
 import androidx.compose.material.icons.rounded.Menu
-import androidx.compose.material.icons.rounded.WaterDrop
+import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.MonitorHeart
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.rounded.Warning
+import androidx.compose.material.icons.rounded.WaterDrop
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -73,44 +91,54 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
 import com.example.R
+import com.example.data.AiAgentAction
+import com.example.data.AiAgentMessage
+import com.example.data.AiAgentStatus
 import com.example.data.AppDestination
 import com.example.data.LocalizedStrings
-import com.example.data.SafetyLocationHelper
-import com.example.data.SafetyVoiceHelper
 import com.example.data.WalkSurakshaUiState
 import com.example.ui.components.HomeBottomNavigationBar
 import com.example.ui.theme.AccentSosRed
 import com.example.ui.theme.AccentSosRedSoft
 import com.example.ui.theme.InkPrimary
 import com.example.ui.theme.InkSecondary
+import com.example.ui.theme.NotoSansTeluguFamily
 import com.example.ui.theme.PureWhite
 import com.example.ui.theme.RefBlue
+import com.example.ui.theme.RefBlueBorder
+import com.example.ui.theme.RefBlueDark
+import com.example.ui.theme.RefBlueSoft
 import com.example.ui.theme.RefCanvasBg
 import com.example.ui.theme.SurakshaGreen
+import com.example.ui.theme.SurakshaGreenBorder
 import com.example.ui.theme.SurakshaGreenDark
 import com.example.ui.theme.SurakshaGreenSoft
 import com.example.ui.theme.SurakshaOrange
-import com.example.ui.theme.SurakshaOrangeSoft
 import kotlinx.coroutines.launch
-import java.util.Locale
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun VoiceControlScreen(
     uiState: WalkSurakshaUiState,
     strings: LocalizedStrings,
     onNavigate: (AppDestination) -> Unit,
-    onStartWalk: () -> Unit,
-    onAddWater: () -> Unit,
-    onTriggerSos: () -> Unit,
+    onSendPrompt: (String) -> Unit,
+    onExecuteAction: (AiAgentAction) -> Unit,
+    onToggleVoiceOutput: () -> Unit,
+    onSpeakMessage: (String) -> Unit,
+    onClearChat: () -> Unit,
     onOpenDrawer: () -> Unit,
     onBack: () -> Unit,
     onSosClick: () -> Unit
@@ -120,152 +148,189 @@ fun VoiceControlScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
-    val voiceHelper = remember { SafetyVoiceHelper(context) }
+    val listState = rememberLazyListState()
+    val keyboardController = LocalSoftwareKeyboardController.current
 
+    var draftInput by remember { mutableStateOf("") }
     var isListening by remember { mutableStateOf(false) }
-    var recognizedText by remember { mutableStateOf("Tap mic and speak command (e.g. 'Start Walk', 'SOS', 'Water', 'Quiz')") }
-    var hasAudioPermission by remember { mutableStateOf(SafetyLocationHelper.hasLocationPermission(context)) } // Or check audio
+    var activeRecognizer by remember { mutableStateOf<SpeechRecognizer?>(null) }
 
-    val permissionLauncher = rememberLauncherForActivityResult(
+    val agentState = uiState.aiAgent
+    val isBusy = agentState.status is AiAgentStatus.Loading || agentState.status is AiAgentStatus.Streaming
+
+    fun startSpeechCapture() {
+        if (!SpeechRecognizer.isRecognitionAvailable(context)) {
+            scope.launch {
+                snackbarHostState.showSnackbar("Voice recognition is not available on this device.")
+            }
+            return
+        }
+        runCatching { activeRecognizer?.destroy() }
+        isListening = true
+        try {
+            val recognizer = SpeechRecognizer.createSpeechRecognizer(context)
+            activeRecognizer = recognizer
+            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE, "te-IN")
+                putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+                putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+            }
+            recognizer.setRecognitionListener(object : RecognitionListener {
+                override fun onReadyForSpeech(params: android.os.Bundle?) {}
+                override fun onBeginningOfSpeech() {}
+                override fun onRmsChanged(rmsdB: Float) {}
+                override fun onBufferReceived(buffer: ByteArray?) {}
+                override fun onEndOfSpeech() {
+                    isListening = false
+                }
+
+                override fun onError(error: Int) {
+                    isListening = false
+                    scope.launch {
+                        snackbarHostState.showSnackbar("Mic didn't catch that. Tap Mic or type your question.")
+                    }
+                }
+
+                override fun onPartialResults(partialResults: android.os.Bundle?) {
+                    val partial = partialResults
+                        ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                        ?.firstOrNull()
+                    if (!partial.isNullOrBlank()) {
+                        draftInput = partial
+                    }
+                }
+
+                override fun onResults(results: android.os.Bundle?) {
+                    isListening = false
+                    val spoken = results
+                        ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                        ?.firstOrNull()
+                        ?.trim()
+                    if (!spoken.isNullOrBlank()) {
+                        draftInput = ""
+                        onSendPrompt(spoken)
+                    }
+                }
+
+                override fun onEvent(eventType: Int, params: android.os.Bundle?) {}
+            })
+            recognizer.startListening(intent)
+        } catch (e: Exception) {
+            isListening = false
+            scope.launch {
+                snackbarHostState.showSnackbar("Could not start microphone: ${e.localizedMessage ?: "Error"}")
+            }
+        }
+    }
+
+    val audioPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) { granted ->
-        hasAudioPermission = granted
+        if (granted) {
+            startSpeechCapture()
+        } else {
+            scope.launch {
+                snackbarHostState.showSnackbar("Microphone permission needed for Telugu/English voice input.")
+            }
+        }
     }
 
     DisposableEffect(Unit) {
         onDispose {
-            voiceHelper.shutdown()
+            runCatching { activeRecognizer?.destroy() }
         }
     }
 
-    val processCommand: (String) -> Unit = { rawText ->
-        val cmd = rawText.lowercase(Locale.ROOT)
-        recognizedText = "\"$rawText\""
-        when {
-            cmd.contains("walk") || cmd.contains("nadich") || cmd.contains("start") -> {
-                voiceHelper.speak("Starting live walking session!")
-                onStartWalk()
-            }
-            cmd.contains("sos") || cmd.contains("danger") || cmd.contains("bachao") || cmd.contains("help") -> {
-                voiceHelper.speak("Emergency SOS triggered! Alerting family.")
-                onTriggerSos()
-            }
-            cmd.contains("water") || cmd.contains("neellu") || cmd.contains("drink") -> {
-                voiceHelper.speak("Adding water glass!")
-                onAddWater()
-            }
-            cmd.contains("quiz") || cmd.contains("question") -> {
-                voiceHelper.speak("Opening daily health quiz.")
-                onNavigate(AppDestination.DailyQuiz)
-            }
-            cmd.contains("family") || cmd.contains("safety") -> {
-                voiceHelper.speak("Opening family safety group.")
-                onNavigate(AppDestination.FamilyGroup)
-            }
-            cmd.contains("leaderboard") || cmd.contains("rank") -> {
-                voiceHelper.speak("Opening weekly leaderboard.")
-                onNavigate(AppDestination.Leaderboard)
-            }
-            cmd.contains("reward") || cmd.contains("store") || cmd.contains("voucher") -> {
-                voiceHelper.speak("Opening voucher store.")
-                onNavigate(AppDestination.Reward)
-            }
-            cmd.contains("tips") || cmd.contains("chitkalu") -> {
-                voiceHelper.speak("Opening health tips.")
-                onNavigate(AppDestination.HealthTips)
-            }
-            else -> {
-                voiceHelper.speak("Command not recognized. Try saying Start Walk or SOS.")
-                scope.launch {
-                    snackbarHostState.showSnackbar("Command not recognized: '$rawText'. Try 'Start Walk' or 'SOS'")
-                }
-            }
+    LaunchedEffect(agentState.messages.size, agentState.streamingText) {
+        val totalItems = agentState.messages.size + if (isBusy || agentState.status is AiAgentStatus.Error) 1 else 0
+        if (totalItems > 0) {
+            listState.animateScrollToItem(totalItems - 1)
         }
     }
 
-    val startListeningSession = {
-        if (!SpeechRecognizer.isRecognitionAvailable(context)) {
-            scope.launch { snackbarHostState.showSnackbar("Speech recognition not available on this device.") }
-        } else {
-            isListening = true
-            recognizedText = "Listening... Speak now (Telugu / English)"
-            voiceHelper.speak("Listening for command")
-
-            try {
-                val recognizer = SpeechRecognizer.createSpeechRecognizer(context)
-                val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-                    putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                    putExtra(RecognizerIntent.EXTRA_LANGUAGE, "te-IN") // Telugu & English support
-                    putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
-                }
-                recognizer.setRecognitionListener(object : RecognitionListener {
-                    override fun onReadyForSpeech(params: android.os.Bundle?) {}
-                    override fun onBeginningOfSpeech() {}
-                    override fun onRmsChanged(rmsdB: Float) {}
-                    override fun onBufferReceived(buffer: ByteArray?) {}
-                    override fun onEndOfSpeech() { isListening = false }
-                    override fun onError(error: Int) {
-                        isListening = false
-                        recognizedText = "Tap mic to try again (Error code $error)"
-                    }
-                    override fun onResults(results: android.os.Bundle?) {
-                        isListening = false
-                        val matches = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
-                        val spoken = matches?.firstOrNull()
-                        if (!spoken.isNullOrBlank()) {
-                            processCommand(spoken)
-                        }
-                    }
-                    override fun onPartialResults(partialResults: android.os.Bundle?) {}
-                    override fun onEvent(eventType: Int, params: android.os.Bundle?) {}
-                })
-                recognizer.startListening(intent)
-            } catch (e: Exception) {
-                isListening = false
-                recognizedText = "Mic error: ${e.message}"
-            }
+    fun submitDraft() {
+        val clean = draftInput.trim()
+        if (clean.isNotBlank() && !isBusy) {
+            draftInput = ""
+            keyboardController?.hide()
+            onSendPrompt(clean)
         }
     }
-
-    val pulseTransition = rememberInfiniteTransition(label = "micPulse")
-    val pulseScale by pulseTransition.animateFloat(
-        initialValue = 1.0f,
-        targetValue = 1.18f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(800, easing = LinearEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "scalePulse"
-    )
 
     Scaffold(
         containerColor = RefCanvasBg,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        snackbarHost = { SnackbarHost(snackbarHostState, modifier = Modifier.navigationBarsPadding()) },
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = {
-                    Column {
-                        Text(
-                            text = "Voice Control Assistant",
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                            color = PureWhite
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.AutoAwesome,
+                            contentDescription = null,
+                            tint = PureWhite,
+                            modifier = Modifier.size(22.dp)
                         )
-                        Text(
-                            text = "Vani AI • Telugu & English Voice Control",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = PureWhite.copy(alpha = 0.9f)
-                        )
+                        Column {
+                            Text(
+                                text = "Gemini AI Agent",
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                color = PureWhite,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = "Real Gemini AI • Ask Anything in Telugu / English",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = PureWhite.copy(alpha = 0.9f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                     }
                 },
                 navigationIcon = {
-                    IconButton(onClick = onOpenDrawer, modifier = Modifier.testTag("voice_menu_button")) {
-                        Icon(Icons.Rounded.Menu, contentDescription = "Menu", tint = PureWhite)
+                    Row {
+                        IconButton(onClick = onOpenDrawer, modifier = Modifier.testTag("voice_menu_button")) {
+                            Icon(Icons.Rounded.Menu, contentDescription = "Menu", tint = PureWhite)
+                        }
+                        IconButton(onClick = onBack, modifier = Modifier.testTag("voice_back_button")) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                                contentDescription = stringResource(R.string.cd_back),
+                                tint = PureWhite
+                            )
+                        }
                     }
                 },
                 actions = {
-                    IconButton(onClick = onBack, modifier = Modifier.testTag("voice_back_button")) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.cd_back), tint = PureWhite)
+                    IconButton(
+                        onClick = onToggleVoiceOutput,
+                        modifier = Modifier.testTag("gemini_voice_toggle")
+                    ) {
+                        Icon(
+                            imageVector = if (agentState.voiceOutputEnabled) {
+                                Icons.AutoMirrored.Rounded.VolumeUp
+                            } else {
+                                Icons.AutoMirrored.Rounded.VolumeOff
+                            },
+                            contentDescription = if (agentState.voiceOutputEnabled) "Mute AI voice" else "Unmute AI voice",
+                            tint = PureWhite
+                        )
+                    }
+                    IconButton(
+                        onClick = onClearChat,
+                        modifier = Modifier.testTag("gemini_clear_chat")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Refresh,
+                            contentDescription = "New conversation",
+                            tint = PureWhite
+                        )
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = RefBlue)
@@ -289,122 +354,404 @@ fun VoiceControlScreen(
                 .fillMaxSize()
                 .background(RefCanvasBg)
                 .padding(innerPadding)
-                .verticalScroll(rememberScrollState())
-                .padding(20.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(20.dp)
+                .imePadding(),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Column(
-                modifier = Modifier
-                    .widthIn(max = 500.dp)
-                    .fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+            // Live User Snapshot Strip
+            Surface(
+                color = PureWhite,
+                shadowElevation = 1.dp,
+                modifier = Modifier.fillMaxWidth()
             ) {
-                // Animated Microphone Button
-                Box(
+                Row(
                     modifier = Modifier
-                        .size(130.dp)
-                        .clip(CircleShape)
-                        .background(if (isListening) SurakshaOrangeSoft else SurakshaGreenSoft),
-                    contentAlignment = Alignment.Center
+                        .widthIn(max = 600.dp)
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState())
+                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    ContextBadgePill(
+                        label = "${uiState.todaySteps}/${uiState.stepGoal} Steps",
+                        bgColor = SurakshaGreenSoft,
+                        textColor = SurakshaGreenDark
+                    )
+                    ContextBadgePill(
+                        label = "${uiState.waterGlasses}/${uiState.waterGoal} Water",
+                        bgColor = RefBlueSoft,
+                        textColor = RefBlueDark
+                    )
+                    ContextBadgePill(
+                        label = "${uiState.coins} Coins",
+                        bgColor = Color(0xFFFEF3C7),
+                        textColor = Color(0xFF92400E)
+                    )
+                    val savedContacts = uiState.emergencyContacts.count { it.phone.length >= 10 }
+                    ContextBadgePill(
+                        label = "$savedContacts/3 SOS",
+                        bgColor = AccentSosRedSoft,
+                        textColor = AccentSosRed
+                    )
+                }
+            }
+
+            // Chat Messages List
+            LazyColumn(
+                state = listState,
+                modifier = Modifier
+                    .weight(1f)
+                    .widthIn(max = 600.dp)
+                    .fillMaxWidth(),
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                items(agentState.messages, key = { it.id }) { msg ->
+                    GeminiChatBubble(
+                        message = msg,
+                        onSpeak = { onSpeakMessage(msg.text) },
+                        onActionClick = onExecuteAction
+                    )
+                }
+
+                if (agentState.status is AiAgentStatus.Loading || agentState.status is AiAgentStatus.Streaming) {
+                    item(key = "streaming_bubble") {
+                        GeminiStreamingBubble(
+                            streamingText = agentState.streamingText
+                        )
+                    }
+                }
+
+                if (agentState.status is AiAgentStatus.Error) {
+                    item(key = "error_card") {
+                        val lastUserPrompt = agentState.messages.lastOrNull { it.isUser }?.text
+                        Surface(
+                            color = AccentSosRedSoft,
+                            shape = RoundedCornerShape(16.dp),
+                            border = BorderStroke(1.dp, AccentSosRed.copy(alpha = 0.35f)),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Warning,
+                                    contentDescription = null,
+                                    tint = AccentSosRed
+                                )
+                                Text(
+                                    text = agentState.status.message,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = InkPrimary,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                if (!lastUserPrompt.isNullOrBlank()) {
+                                    TextButton(onClick = { onSendPrompt(lastUserPrompt) }) {
+                                        Text("Retry", color = AccentSosRed, fontWeight = FontWeight.Bold)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Quick Suggestion Prompts Row (Real Open-World Gemini AI + App)
+            val suggestionPrompts = listOf(
+                "చార్మినార్ చరిత్ర తెలుగులో చెప్పు",
+                "వెజిటబుల్ బిర్యానీ తయారీ విధానం చెప్పు",
+                "AI అంటే ఏమిటి? సులభంగా చెప్పు",
+                "Write a motivational short story",
+                "BP & Sugar కంట్రోల్ డైట్ చెప్పు",
+                "Today na walk & health summary"
+            )
+            Row(
+                modifier = Modifier
+                    .widthIn(max = 600.dp)
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 12.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                suggestionPrompts.forEach { prompt ->
+                    AssistChip(
+                        onClick = { if (!isBusy) onSendPrompt(prompt) },
+                        label = {
+                            Text(
+                                text = prompt,
+                                style = MaterialTheme.typography.labelMedium,
+                                maxLines = 1
+                            )
+                        },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Rounded.AutoAwesome,
+                                contentDescription = null,
+                                tint = RefBlue,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        },
+                        colors = AssistChipDefaults.assistChipColors(
+                            containerColor = PureWhite,
+                            labelColor = InkPrimary
+                        ),
+                        border = BorderStroke(1.dp, RefBlueBorder),
+                        modifier = Modifier.minimumInteractiveComponentSize()
+                    )
+                }
+            }
+
+            // Bottom Input Bar (Mic + Text + Send)
+            Surface(
+                color = PureWhite,
+                shadowElevation = 6.dp,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier
+                        .widthIn(max = 600.dp)
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Surface(
                         onClick = {
-                            permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
-                            startListeningSession()
+                            if (isListening) {
+                                runCatching { activeRecognizer?.stopListening() }
+                                isListening = false
+                            } else if (ContextCompat.checkSelfPermission(
+                                    context,
+                                    Manifest.permission.RECORD_AUDIO
+                                ) == PackageManager.PERMISSION_GRANTED
+                            ) {
+                                startSpeechCapture()
+                            } else {
+                                audioPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                            }
                         },
                         shape = CircleShape,
-                        color = if (isListening) SurakshaOrange else SurakshaGreen,
-                        shadowElevation = 8.dp,
+                        color = if (isListening) SurakshaOrange else SurakshaGreenSoft,
+                        border = BorderStroke(1.dp, if (isListening) SurakshaOrange else SurakshaGreenBorder),
                         modifier = Modifier
-                            .size(if (isListening) (96.dp * pulseScale) else 96.dp)
+                            .size(48.dp)
                             .testTag("voice_mic_button")
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
-                                imageVector = if (isListening) Icons.Rounded.Mic else Icons.Rounded.MicOff,
-                                contentDescription = "Tap to speak",
-                                tint = PureWhite,
-                                modifier = Modifier.size(44.dp)
+                                imageVector = if (isListening) Icons.Rounded.Stop else Icons.Rounded.Mic,
+                                contentDescription = if (isListening) "Stop listening" else "Speak in Telugu or English",
+                                tint = if (isListening) PureWhite else SurakshaGreenDark,
+                                modifier = Modifier.size(22.dp)
                             )
                         }
                     }
-                }
 
-                Text(
-                    text = if (isListening) "Listening... Speak Now" else "Tap Mic & Speak",
-                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
-                    color = if (isListening) SurakshaOrange else SurakshaGreenDark
-                )
+                    OutlinedTextField(
+                        value = draftInput,
+                        onValueChange = { draftInput = it },
+                        placeholder = {
+                            Text(
+                                text = if (isListening) "Listening (Telugu/English)..." else "Ask Gemini AI...",
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                        keyboardActions = KeyboardActions(onSend = { submitDraft() }),
+                        shape = RoundedCornerShape(24.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = RefBlue,
+                            unfocusedBorderColor = RefBlueBorder,
+                            focusedContainerColor = RefCanvasBg,
+                            unfocusedContainerColor = RefCanvasBg
+                        ),
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("gemini_prompt_input")
+                    )
 
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = PureWhite,
-                    border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
-                    shadowElevation = 2.dp,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    Surface(
+                        onClick = { submitDraft() },
+                        enabled = draftInput.isNotBlank() && !isBusy,
+                        shape = CircleShape,
+                        color = if (draftInput.isNotBlank() && !isBusy) RefBlue else Color(0xFFE2E8F0),
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag("gemini_send_button")
                     ) {
-                        Text(
-                            text = "Recognized Command:",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = InkSecondary
-                        )
-                        Text(
-                            text = recognizedText,
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                            color = InkPrimary,
-                            textAlign = TextAlign.Center
-                        )
+                        Box(contentAlignment = Alignment.Center) {
+                            if (isBusy) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(20.dp),
+                                    strokeWidth = 2.dp,
+                                    color = RefBlue
+                                )
+                            } else {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Rounded.Send,
+                                    contentDescription = "Send to Gemini AI",
+                                    tint = if (draftInput.isNotBlank()) PureWhite else InkSecondary,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                        }
                     }
                 }
+            }
+        }
+    }
+}
 
+@Composable
+private fun ContextBadgePill(
+    label: String,
+    bgColor: Color,
+    textColor: Color
+) {
+    Surface(
+        color = bgColor,
+        shape = RoundedCornerShape(50)
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+            color = textColor,
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun GeminiChatBubble(
+    message: AiAgentMessage,
+    onSpeak: () -> Unit,
+    onActionClick: (AiAgentAction) -> Unit
+) {
+    if (message.isUser) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End
+        ) {
+            Surface(
+                color = SurakshaGreen,
+                shape = RoundedCornerShape(topStart = 18.dp, topEnd = 4.dp, bottomStart = 18.dp, bottomEnd = 18.dp),
+                shadowElevation = 1.dp,
+                modifier = Modifier.widthIn(max = 310.dp)
+            ) {
                 Text(
-                    text = "Quick Voice Command Examples:",
-                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                    color = InkPrimary,
-                    modifier = Modifier.align(Alignment.Start)
+                    text = message.text,
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        fontFamily = NotoSansTeluguFamily,
+                        lineHeight = 22.sp
+                    ),
+                    color = PureWhite,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
                 )
-
-                // Quick Command Chips
-                val quickCommands = listOf(
-                    Triple("🚶‍♂️ Start Walk", "Start Walk", { processCommand("Start Walk") }),
-                    Triple("🚨 SOS Alert", "SOS", { processCommand("SOS") }),
-                    Triple("💧 Add Water", "Water", { processCommand("Water") }),
-                    Triple("🏆 Daily Quiz", "Quiz", { processCommand("Quiz") }),
-                    Triple("👨‍👩‍👧 Family Safety", "Family", { processCommand("Family") }),
-                    Triple("📊 Leaderboard", "Leaderboard", { processCommand("Leaderboard") }),
-                    Triple("🎁 Store & Rewards", "Store", { processCommand("Store") }),
-                    Triple("💡 Health Tips", "Tips", { processCommand("Tips") })
-                )
-
+            }
+        }
+    } else {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.Start
+        ) {
+            Surface(
+                color = PureWhite,
+                shape = RoundedCornerShape(topStart = 4.dp, topEnd = 18.dp, bottomStart = 18.dp, bottomEnd = 18.dp),
+                border = BorderStroke(1.dp, RefBlueBorder),
+                shadowElevation = 2.dp,
+                modifier = Modifier.fillMaxWidth(0.93f)
+            ) {
                 Column(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.padding(14.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    quickCommands.chunked(2).forEach { rowItems ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            rowItems.forEach { (label, _, onClick) ->
-                                OutlinedButton(
-                                    onClick = onClick,
-                                    shape = RoundedCornerShape(14.dp),
-                                    border = BorderStroke(1.dp, SurakshaGreen.copy(alpha = 0.35f)),
-                                    colors = ButtonDefaults.outlinedButtonColors(contentColor = SurakshaGreenDark),
+                            Box(
+                                modifier = Modifier
+                                    .size(22.dp)
+                                    .clip(CircleShape)
+                                    .background(
+                                        Brush.linearGradient(listOf(RefBlue, Color(0xFF7C3AED)))
+                                    ),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.AutoAwesome,
+                                    contentDescription = null,
+                                    tint = PureWhite,
+                                    modifier = Modifier.size(13.dp)
+                                )
+                            }
+                            Text(
+                                text = message.modelLabel,
+                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                color = RefBlueDark
+                            )
+                        }
+
+                        IconButton(
+                            onClick = onSpeak,
+                            modifier = Modifier.minimumInteractiveComponentSize()
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
+                                contentDescription = "Read aloud",
+                                tint = RefBlue,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
+
+                    Text(
+                        text = message.text,
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            fontFamily = NotoSansTeluguFamily,
+                            lineHeight = 23.sp
+                        ),
+                        color = InkPrimary
+                    )
+
+                    if (message.actions.isNotEmpty()) {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            message.actions.forEach { action ->
+                                val isSos = action == AiAgentAction.TRIGGER_SOS || action == AiAgentAction.OPEN_TS_AP_EMERGENCY
+                                Button(
+                                    onClick = { onActionClick(action) },
+                                    shape = RoundedCornerShape(10.dp),
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = if (isSos) AccentSosRed else RefBlueSoft,
+                                        contentColor = if (isSos) PureWhite else RefBlueDark
+                                    ),
                                     modifier = Modifier
-                                        .weight(1f)
-                                        .height(48.dp)
+                                        .minimumInteractiveComponentSize()
+                                        .testTag("ai_action_${action.token.lowercase()}")
                                 ) {
+                                    Icon(
+                                        imageVector = actionIcon(action),
+                                        contentDescription = null,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
                                     Text(
-                                        text = label,
-                                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                                        text = action.buttonLabel,
+                                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                                         maxLines = 1
                                     )
                                 }
@@ -415,4 +762,59 @@ fun VoiceControlScreen(
             }
         }
     }
+}
+
+@Composable
+private fun GeminiStreamingBubble(streamingText: String) {
+    Surface(
+        color = PureWhite,
+        shape = RoundedCornerShape(topStart = 4.dp, topEnd = 18.dp, bottomStart = 18.dp, bottomEnd = 18.dp),
+        border = BorderStroke(1.dp, RefBlueBorder),
+        modifier = Modifier.fillMaxWidth(0.90f)
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(16.dp),
+                    strokeWidth = 2.dp,
+                    color = RefBlue
+                )
+                Text(
+                    text = if (streamingText.isBlank()) "Gemini AI thinking..." else "Gemini AI typing...",
+                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                    color = RefBlueDark
+                )
+            }
+            if (streamingText.isNotBlank()) {
+                Text(
+                    text = streamingText,
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        fontFamily = NotoSansTeluguFamily,
+                        lineHeight = 23.sp
+                    ),
+                    color = InkPrimary
+                )
+            }
+        }
+    }
+}
+
+private fun actionIcon(action: AiAgentAction): ImageVector = when (action) {
+    AiAgentAction.START_WALK -> Icons.AutoMirrored.Rounded.DirectionsRun
+    AiAgentAction.TRIGGER_SOS -> Icons.Rounded.Warning
+    AiAgentAction.ADD_WATER -> Icons.Rounded.WaterDrop
+    AiAgentAction.OPEN_BP_SUGAR -> Icons.Rounded.MonitorHeart
+    AiAgentAction.OPEN_TS_AP_EMERGENCY -> Icons.Rounded.Shield
+    AiAgentAction.OPEN_EMERGENCY_CONTACTS -> Icons.Rounded.ContactEmergency
+    AiAgentAction.OPEN_QUIZ -> Icons.Rounded.EmojiEvents
+    AiAgentAction.OPEN_MEDS -> Icons.Rounded.MedicalServices
+    AiAgentAction.OPEN_FAMILY -> Icons.Rounded.FamilyRestroom
+    AiAgentAction.OPEN_REWARDS -> Icons.Rounded.CardGiftcard
+    AiAgentAction.OPEN_TIPS -> Icons.Rounded.Lightbulb
 }
