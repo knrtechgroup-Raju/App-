@@ -456,7 +456,7 @@ fun SettingsScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("Premium Rs 99/month (0 Ads)", style = MaterialTheme.typography.titleSmall)
+                            Text("Pro (3d Free • ₹199/mo • ₹999/yr)", style = MaterialTheme.typography.titleSmall)
                             Switch(
                                 checked = uiState.isPremiumZeroAds,
                                 onCheckedChange = onToggleZeroAdsPro,

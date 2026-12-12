@@ -104,7 +104,7 @@ object AppStringsProvider {
             notificationsSectionTitle = "రోజువారీ నోటిఫికేషన్లు (FCM)",
             notificationsRegisteredOnlyNote = "రిజిస్టర్డ్ యూజర్లకు మాత్రమే: ఉదయం 6 AM, మధ్యాహ్నం 2 PM, రాత్రి 8 PM",
             watchAdGetCoins = "యాడ్ చూడండి • 10 కాయిన్స్ పొందండి",
-            upgradeZeroAdsTitle = "సురక్ష Pro • నెలకు ₹99 = 0 యాడ్స్"
+            upgradeZeroAdsTitle = "సురక్ష Pro • 3రో. ఉచితం • ₹199/నెల • ₹999/సం."
         )
 
         AppLanguage.ENGLISH -> LocalizedStrings(
@@ -155,7 +155,7 @@ object AppStringsProvider {
             notificationsSectionTitle = "Daily Notifications (FCM)",
             notificationsRegisteredOnlyNote = "Registered Users Only: 6 AM Tip+Quiz, 2 PM Walk, 8 PM Coins",
             watchAdGetCoins = "Watch Ad Get 10 Coins",
-            upgradeZeroAdsTitle = "Premium Rs 99/month = 0 Ads"
+            upgradeZeroAdsTitle = "3-Day Free • ₹199/mo • ₹999/yr Offer"
         )
 
         AppLanguage.MIX -> LocalizedStrings(
@@ -206,7 +206,7 @@ object AppStringsProvider {
             notificationsSectionTitle = "Daily Notifications (FCM)",
             notificationsRegisteredOnlyNote = "Registered Users Only: Morning 6 AM Tip+Quiz, Afternoon 2 PM Walk, Evening 8 PM Coins",
             watchAdGetCoins = "Watch Ad Get 10 Coins",
-            upgradeZeroAdsTitle = "Premium Rs 99/month = 0 Ads"
+            upgradeZeroAdsTitle = "3 Days Free • ₹199/mo • ₹999/yr Offer"
         )
     }
 }

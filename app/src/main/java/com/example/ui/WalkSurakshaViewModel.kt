@@ -32,16 +32,19 @@ import com.example.data.QuizQuestion
 import com.example.data.RazorpayKeyMode
 import com.example.data.SafetyLocationHelper
 import com.example.data.SafetyVoiceHelper
+import com.example.data.SarvamVoiceProxyClient
 import com.example.data.ShakeDetectorManager
 import com.example.data.SmartWatchSnapshot
 import com.example.data.SosAlertState
 import com.example.data.StepCounterManager
 import com.example.data.TataAiaPlan
+import com.example.data.VoiceAgentResponseStatus
 import com.example.data.VoucherItem
 import com.example.data.WalkSurakshaCatalog
 import com.example.data.WalkSurakshaRepository
 import com.example.data.WalkSurakshaUiState
 import com.example.data.WalkUserRecord
+import com.example.data.WhatsAppVoiceAgentState
 import com.example.data.MedicationItem
 import com.example.data.defaultFamilyMembers
 import com.example.notifications.ReminderScheduler
@@ -50,6 +53,7 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.auth
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -79,6 +83,7 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
     private val healthConnectManager = HealthConnectManager(appContext)
     private val emergencySirenPlayer = EmergencySirenPlayer(appContext)
     private val safetyVoiceHelper = SafetyVoiceHelper(appContext)
+    private val sarvamVoiceProxyClient = SarvamVoiceProxyClient(appContext, safetyVoiceHelper)
     private val gpsTrackerManager = LiveGpsTrackerManager(appContext)
 
     val healthConnectPermissions: Set<String>
@@ -106,6 +111,7 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
     private var fallCountdownJob: Job? = null
     private var missingCountdownJob: Job? = null
     private var gpsTimerJob: Job? = null
+    private var sarvamSosCallJob: Job? = null
     private val acknowledgedRemoteSosAlertIds = mutableSetOf<String>()
     private var activeRemoteSosAlertId: String? = null
 
@@ -179,6 +185,7 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
             fallAlertState = local.fallAlertState,
             missingCheckState = local.missingCheckState,
             fullScreenEmergencyAlert = local.fullScreenEmergencyAlert,
+            whatsAppVoiceAgent = local.whatsAppVoiceAgent,
             userName = stored.userName,
             userMobile = stored.userMobile,
             birthdayMmDd = stored.birthdayMmDd,
@@ -187,6 +194,9 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
             language = stored.language,
             notificationsEnabled = stored.notificationsEnabled,
             isPremiumZeroAds = stored.isPremiumZeroAds,
+            activePlanId = stored.activePlanId,
+            freeTrialUsed = stored.freeTrialUsed,
+            trialExpiresAtMs = stored.trialExpiresAtMs,
             showRewardAdDialog = local.showRewardAdDialog,
             quizCompletedToday = stored.quizCompletedToday,
             redeemedVoucherCodes = stored.redeemedVoucherCodes,
@@ -836,43 +846,35 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
             ?: uiState.value.emergencyContacts.firstOrNull { it.phone.isNotBlank() }?.phone
             ?: "112"
 
-        localControls.update {
-            it.copy(
-                sosAlertState = SosAlertState(),
-                fullScreenEmergencyAlert = FullScreenEmergencyAlertState(
-                    isVisible = true,
-                    headline = "SOS Sent",
-                    alertMessage = "Emergency! I need help",
-                    locationLink = mapLink,
-                    locationLat = lat,
-                    locationLng = lng,
-                    timeText = timeText,
-                    contactPhone = firstPhone,
-                    recipientNames = recipientNames,
-                    recipientPhones = recipientPhones,
-                    isSosSentMode = true,
-                    isSirenPlaying = true
-                ),
-                statusMessage = "SOS Sent to ${recipientNames.joinToString(" & ")}!"
-            )
+        val sosLat = if (SafetyLocationHelper.isInBhadradriKothagudem(lat, lng)) {
+            lat
+        } else {
+            SafetyLocationHelper.KOTHAGUDEM_LAT
+        }
+        val sosLng = if (SafetyLocationHelper.isInBhadradriKothagudem(lat, lng)) {
+            lng
+        } else {
+            SafetyLocationHelper.KOTHAGUDEM_LNG
         }
 
-        safetyVoiceHelper.speak("SOS Sent! Emergency! I need help. Alert sent to ${recipientNames.joinToString(" and ")}.")
+        startSarvamBackendSosFlow(
+            senderName = "Sathish",
+            recipientName = "Indu",
+            familyDisplay = recipientNames.joinToString(" & "),
+            firstPhone = firstPhone,
+            lat = sosLat,
+            lng = sosLng,
+            mapLink = mapLink,
+            timeText = timeText,
+            source = source
+        )
 
         ReminderScheduler.showNotification(
             context = appContext,
             notificationId = 9911,
-            title = "🚨 SOS Sent to ${recipientNames.joinToString(" & ")}",
-            body = helpMessage
+            title = "📞 Sarvam AI Calling Indu in Telugu...",
+            body = "Sathish garu Kothagudem lo emergency lo unnaru\nLocation: $mapLink"
         )
-
-        emergencySirenPlayer.startOneMinuteSiren {
-            localControls.update {
-                it.copy(
-                    fullScreenEmergencyAlert = it.fullScreenEmergencyAlert.copy(isSirenPlaying = false)
-                )
-            }
-        }
 
         if (uiState.value.isSignedIn) {
             viewModelScope.launch {
@@ -880,7 +882,7 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
                     userName = uiState.value.userName,
                     locationMapLink = mapLink,
                     timeLabel = timeText,
-                    source = "$source -> ${recipientNames.joinToString(", ")}"
+                    source = "$source -> Sarvam AI Telugu Voice (${recipientNames.joinToString(", ")})"
                 )
                 firebaseManager.broadcastFamilySosSignal(
                     groupCode = uiState.value.familyGroupCode,
@@ -889,7 +891,7 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
                     userPhone = uiState.value.userMobile,
                     locationMapLink = mapLink,
                     timeLabel = timeText,
-                    source = "SOS Sent • Emergency! I need help"
+                    source = "Sarvam AI Telugu Voice • $source"
                 )
                 val emergencySummary = uiState.value.emergencyContacts
                     .filter { it.phone.isNotBlank() }
@@ -906,32 +908,31 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
 
     fun triggerSosAlert(source: String = "SOS Button") {
         val livePoint = uiState.value.liveGpsSession.routePoints.lastOrNull()
-        val (lat, lng) = SafetyLocationHelper.resolveCurrentCoordinatesWithLive(appContext, livePoint)
+        val (rawLat, rawLng) = SafetyLocationHelper.resolveCurrentCoordinatesWithLive(appContext, livePoint)
+        val lat = if (SafetyLocationHelper.isInBhadradriKothagudem(rawLat, rawLng)) rawLat else SafetyLocationHelper.KOTHAGUDEM_LAT
+        val lng = if (SafetyLocationHelper.isInBhadradriKothagudem(rawLat, rawLng)) rawLng else SafetyLocationHelper.KOTHAGUDEM_LNG
         val mapLink = SafetyLocationHelper.buildOsmLocationLink(lat, lng)
         val timeText = SafetyLocationHelper.currentFormattedTime()
         val alertId = "sos_${System.currentTimeMillis()}"
-        val sosMessage = SafetyLocationHelper.buildEmergencyHelpMessage(mapLink, timeText)
+        val currentMembers = uiState.value.familyMembers.ifEmpty { defaultFamilyMembers() }
+        val firstPhone = currentMembers.firstOrNull { it.phone.isNotBlank() }?.phone
+            ?: uiState.value.emergencyContacts.firstOrNull { it.phone.isNotBlank() }?.phone
+            ?: "112"
+        val familyNames = currentMembers.take(2).joinToString(" & ") { it.name }.ifBlank { "Indu & Sathish" }
 
         markPrimaryFamilyMembersEmergency(timeText)
 
-        localControls.update {
-            it.copy(
-                sosAlertState = SosAlertState(
-                    isVisible = true,
-                    triggerSource = source,
-                    mapLink = mapLink,
-                    sosMessage = sosMessage,
-                    isSirenPlaying = true
-                )
-            )
-        }
-
-        safetyVoiceHelper.speak("Emergency SOS! Siren ON. Alert sent to Indu and Sathish.")
-        emergencySirenPlayer.startOneMinuteSiren {
-            localControls.update {
-                it.copy(sosAlertState = it.sosAlertState.copy(isSirenPlaying = false))
-            }
-        }
+        startSarvamBackendSosFlow(
+            senderName = "Sathish",
+            recipientName = "Indu",
+            familyDisplay = familyNames,
+            firstPhone = firstPhone,
+            lat = lat,
+            lng = lng,
+            mapLink = mapLink,
+            timeText = timeText,
+            source = source
+        )
 
         if (uiState.value.isSignedIn) {
             viewModelScope.launch {
@@ -939,7 +940,7 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
                     userName = uiState.value.userName,
                     locationMapLink = mapLink,
                     timeLabel = timeText,
-                    source = source
+                    source = "$source -> Sarvam AI Telugu Voice"
                 )
                 firebaseManager.broadcastFamilySosSignal(
                     groupCode = uiState.value.familyGroupCode,
@@ -950,6 +951,227 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
                     timeLabel = timeText,
                     source = source
                 )
+            }
+        }
+    }
+
+    private fun startSarvamBackendSosFlow(
+        senderName: String,
+        recipientName: String,
+        familyDisplay: String,
+        firstPhone: String,
+        lat: Double,
+        lng: Double,
+        mapLink: String,
+        timeText: String,
+        source: String
+    ) {
+        sarvamSosCallJob?.cancel()
+        sarvamVoiceProxyClient.stop()
+
+        val teluguScript = SarvamVoiceProxyClient.TELUGU_SCRIPT_MESSAGE
+        val teluguMessage = SarvamVoiceProxyClient.TELUGU_ROMANIZED_MESSAGE
+        val aiTranscript = SarvamVoiceProxyClient.ENGLISH_TRANSLATION_MESSAGE
+        val coordLabel = String.format(Locale.US, "%.4f, %.4f", lat, lng)
+
+        localControls.update {
+            it.copy(
+                sosAlertState = SosAlertState(),
+                fullScreenEmergencyAlert = FullScreenEmergencyAlertState(),
+                whatsAppVoiceAgent = WhatsAppVoiceAgentState(
+                    isVisible = true,
+                    titleText = "Sarvam AI Calling $recipientName in Telugu...",
+                    subtitleAgentText = "Calling Family via WhatsApp Voice Agent...",
+                    callLiveStatus = "Call Ringing...",
+                    isCallConnected = false,
+                    isDemoFallbackVoice = false,
+                    backendRequestStatus = "Sending POST /sos-alert ($coordLabel)...",
+                    teluguScriptTranscript = teluguScript,
+                    teluguTranscript = teluguMessage,
+                    aiTranscript = aiTranscript,
+                    voiceEngineLabel = "Sarvam AI Telugu TTS (te-IN) • Keyless Client",
+                    responseStatus = VoiceAgentResponseStatus.CALLING,
+                    statusBannerText = "Call Ringing...",
+                    familyName = familyDisplay,
+                    familyPhone = firstPhone,
+                    locationLat = lat,
+                    locationLng = lng,
+                    locationLink = mapLink,
+                    locationLabel = "Bhadradri Kothagudem, Telangana",
+                    timeText = timeText,
+                    triggerSource = source,
+                    whatsAppLocationSent = false
+                ),
+                statusMessage = "Sarvam AI Calling $recipientName in Telugu..."
+            )
+        }
+
+        sarvamSosCallJob = viewModelScope.launch {
+            val backendDeferred = async {
+                sarvamVoiceProxyClient.sendSosAlertToBackend(
+                    name = senderName,
+                    lat = lat,
+                    lng = lng,
+                    recipient = recipientName
+                )
+            }
+
+            // Show "Call Ringing..." briefly while backend /sos-alert connects
+            delay(1300L)
+            val backendResult = backendDeferred.await()
+
+            if (!uiState.value.whatsAppVoiceAgent.isVisible) return@launch
+
+            val usingDemoMode = !backendResult.succeeded || backendResult.audioBase64.isNullOrBlank()
+            localControls.update { cur ->
+                cur.copy(
+                    whatsAppVoiceAgent = cur.whatsAppVoiceAgent.copy(
+                        callLiveStatus = "Call Connected - AI Speaking in Telugu",
+                        isCallConnected = true,
+                        isDemoFallbackVoice = usingDemoMode,
+                        backendRequestStatus = backendResult.statusDetail,
+                        statusBannerText = "Call Connected - AI Speaking in Telugu"
+                    ),
+                    statusMessage = "Call Connected - AI Speaking in Telugu"
+                )
+            }
+
+            sarvamVoiceProxyClient.playSarvamAudioOrDemoFallback(
+                audioBase64 = backendResult.audioBase64,
+                teluguScript = teluguScript,
+                romanizedTelugu = teluguMessage,
+                onSourceResolved = { label ->
+                    localControls.update { cur ->
+                        cur.copy(
+                            whatsAppVoiceAgent = cur.whatsAppVoiceAgent.copy(
+                                voiceEngineLabel = "$label • Keyless Client"
+                            )
+                        )
+                    }
+                }
+            )
+        }
+    }
+
+    fun onVoiceAgentFamilyComing() {
+        val current = uiState.value.whatsAppVoiceAgent
+        val timeNow = current.timeText.ifBlank { SafetyLocationHelper.currentFormattedTime() }
+        val mapLink = current.locationLink.ifBlank {
+            SafetyLocationHelper.buildOsmLocationLink(current.locationLat, current.locationLng)
+        }
+        val waMessage = SafetyLocationHelper.buildWhatsAppVoiceAgentLocationMessage(
+            personName = "Sathish",
+            mapLink = mapLink,
+            timeText = timeNow
+        )
+
+        localControls.update {
+            it.copy(
+                whatsAppVoiceAgent = it.whatsAppVoiceAgent.copy(
+                    responseStatus = VoiceAgentResponseStatus.FAMILY_COMING,
+                    statusBannerText = "Family is on the way! Stay on call",
+                    whatsAppLocationSent = true
+                ),
+                statusMessage = "Family is on the way! Stay on call • Live location sent on WhatsApp"
+            )
+        }
+
+        safetyVoiceHelper.speakEnglish("Family is on the way! Stay on call. Live location sent on WhatsApp.")
+
+        SafetyLocationHelper.launchDirectWhatsApp(
+            context = appContext,
+            message = waMessage,
+            phoneNumber = current.familyPhone.takeIf { it.isNotBlank() && it != "112" },
+            chooserTitle = "Send Live Location via WhatsApp"
+        )
+    }
+
+    fun resendVoiceAgentWhatsAppLocation() {
+        val current = uiState.value.whatsAppVoiceAgent
+        val timeNow = current.timeText.ifBlank { SafetyLocationHelper.currentFormattedTime() }
+        val mapLink = current.locationLink.ifBlank {
+            SafetyLocationHelper.buildOsmLocationLink(current.locationLat, current.locationLng)
+        }
+        val waMessage = SafetyLocationHelper.buildWhatsAppVoiceAgentLocationMessage(
+            personName = "Sathish",
+            mapLink = mapLink,
+            timeText = timeNow
+        )
+        SafetyLocationHelper.launchDirectWhatsApp(
+            context = appContext,
+            message = waMessage,
+            phoneNumber = current.familyPhone.takeIf { it.isNotBlank() && it != "112" },
+            chooserTitle = "Send Live Location via WhatsApp"
+        )
+    }
+
+    fun onVoiceAgentCall112() {
+        localControls.update {
+            it.copy(
+                whatsAppVoiceAgent = it.whatsAppVoiceAgent.copy(
+                    responseStatus = VoiceAgentResponseStatus.CALLING_112,
+                    statusBannerText = "Connecting Emergency 112 Police & Ambulance..."
+                ),
+                statusMessage = "Calling Emergency 112..."
+            )
+        }
+        safetyVoiceHelper.speakEnglish("Calling 112 emergency control room near Bhadradri Kothagudem.")
+        SafetyLocationHelper.launchDialIntent(appContext, "112")
+    }
+
+    fun replayVoiceAgentTranscript() {
+        val current = uiState.value.whatsAppVoiceAgent
+        viewModelScope.launch {
+            sarvamVoiceProxyClient.playTeluguSosVoice(
+                teluguScript = current.teluguScriptTranscript.ifBlank { SarvamVoiceProxyClient.TELUGU_SCRIPT_MESSAGE },
+                romanizedTelugu = current.teluguTranscript.ifBlank { SarvamVoiceProxyClient.TELUGU_ROMANIZED_MESSAGE }
+            )
+        }
+    }
+
+    fun openVoiceAgentFromActiveAlert() {
+        val livePoint = uiState.value.liveGpsSession.routePoints.lastOrNull()
+        val (rawLat, rawLng) = SafetyLocationHelper.resolveCurrentCoordinatesWithLive(appContext, livePoint)
+        val lat = if (SafetyLocationHelper.isInBhadradriKothagudem(rawLat, rawLng)) rawLat else SafetyLocationHelper.KOTHAGUDEM_LAT
+        val lng = if (SafetyLocationHelper.isInBhadradriKothagudem(rawLat, rawLng)) rawLng else SafetyLocationHelper.KOTHAGUDEM_LNG
+        val mapLink = SafetyLocationHelper.buildOsmLocationLink(lat, lng)
+        val timeText = SafetyLocationHelper.currentFormattedTime()
+        val currentMembers = uiState.value.familyMembers.ifEmpty { defaultFamilyMembers() }
+        val firstPhone = currentMembers.firstOrNull { it.phone.isNotBlank() }?.phone
+            ?: uiState.value.emergencyContacts.firstOrNull { it.phone.isNotBlank() }?.phone
+            ?: ""
+        val familyNames = currentMembers.take(2).joinToString(" & ") { it.name }.ifBlank { "Indu & Sathish" }
+
+        emergencySirenPlayer.stop()
+        startSarvamBackendSosFlow(
+            senderName = "Sathish",
+            recipientName = "Indu",
+            familyDisplay = familyNames,
+            firstPhone = firstPhone,
+            lat = lat,
+            lng = lng,
+            mapLink = mapLink,
+            timeText = timeText,
+            source = "Emergency SOS"
+        )
+    }
+
+    fun dismissWhatsAppVoiceAgent() {
+        sarvamSosCallJob?.cancel()
+        sarvamSosCallJob = null
+        sarvamVoiceProxyClient.stop()
+        emergencySirenPlayer.stop()
+        localControls.update {
+            it.copy(
+                whatsAppVoiceAgent = WhatsAppVoiceAgentState(),
+                sosAlertState = SosAlertState(),
+                fullScreenEmergencyAlert = FullScreenEmergencyAlertState(),
+                statusMessage = "Sarvam AI SOS Call ended • Marked Safe."
+            )
+        }
+        if (uiState.value.isSignedIn) {
+            viewModelScope.launch {
+                firebaseManager.resolveFamilySosSignal(uiState.value.familyGroupCode)
             }
         }
     }
@@ -1278,7 +1500,60 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
         }
     }
 
-    // --- Razorpay Premium Rs 99/month Payment Methods ---
+    // --- Razorpay & Upgrade Plans (3 Days Free Trial, Rs 199/mo, Rs 999/yr Offer) ---
+
+    fun selectUpgradePlan(plan: com.example.data.UpgradePlanOption) {
+        localControls.update {
+            it.copy(
+                paymentUiState = it.paymentUiState.copy(
+                    selectedPlan = plan,
+                    errorMessage = null
+                )
+            )
+        }
+    }
+
+    fun activateFreeTrial() {
+        viewModelScope.launch {
+            if (uiState.value.freeTrialUsed) {
+                setStatusMessage("3-Day Free Trial already used. Choose Monthly Rs 199 or Yearly Rs 999 Offer!")
+                return@launch
+            }
+            repository.activateThreeDayFreeTrial()
+            val state = uiState.value
+            if (state.isSignedIn) {
+                firebaseManager.savePremiumMembership(
+                    name = state.userName,
+                    mobileNumber = state.userMobile,
+                    languageCode = state.language.code,
+                    notificationsEnabled = state.notificationsEnabled,
+                    steps = state.todaySteps,
+                    coins = state.coins,
+                    heartRateBpm = state.smartWatchSnapshot.latestHeartRateBpm,
+                    sleepHours = state.sleepHours,
+                    paymentMethod = "3-Day Free Trial",
+                    paymentMode = "TRIAL",
+                    razorpayPaymentId = "trial_3d_${System.currentTimeMillis()}",
+                    planId = com.example.data.UpgradePlanOption.FREE_TRIAL.id,
+                    amountInr = 0
+                )
+            }
+            localControls.update {
+                it.copy(
+                    paymentUiState = it.paymentUiState.copy(
+                        isProcessing = false,
+                        showSuccessCelebration = true,
+                        errorMessage = null,
+                        lastPaymentId = "FREE-TRIAL-3DAYS",
+                        lastMethodLabel = "3 Days Free Trial",
+                        lastPlanTitle = com.example.data.UpgradePlanOption.FREE_TRIAL.title,
+                        testSandboxPrompt = null
+                    ),
+                    statusMessage = "3 Days Free Trial Activated! 0 Ads + 2x Coins Started 🎉"
+                )
+            }
+        }
+    }
 
     fun selectPaymentMode(mode: RazorpayKeyMode) {
         localControls.update {
@@ -1350,10 +1625,14 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
     }
 
     fun onPaymentSuccess(paymentId: String, methodLabel: String? = null) {
-        val chosenMethod = methodLabel ?: localControls.value.paymentUiState.selectedMethod.title
-        val chosenMode = localControls.value.paymentUiState.selectedMode.name
+        val paymentState = localControls.value.paymentUiState
+        val chosenMethod = methodLabel ?: paymentState.selectedMethod.title
+        val chosenMode = paymentState.selectedMode.name
+        val chosenPlan = paymentState.selectedPlan.let {
+            if (it.isFreeTrial) com.example.data.UpgradePlanOption.MONTHLY else it
+        }
         viewModelScope.launch {
-            repository.setPremiumZeroAds(true)
+            repository.setPremiumZeroAds(true, planId = chosenPlan.id)
             val state = uiState.value
             if (state.isSignedIn) {
                 firebaseManager.savePremiumMembership(
@@ -1367,7 +1646,9 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
                     sleepHours = state.sleepHours,
                     paymentMethod = chosenMethod,
                     paymentMode = chosenMode,
-                    razorpayPaymentId = paymentId.ifBlank { "pay_rzp_${System.currentTimeMillis()}" }
+                    razorpayPaymentId = paymentId.ifBlank { "pay_rzp_${System.currentTimeMillis()}" },
+                    planId = chosenPlan.id,
+                    amountInr = chosenPlan.priceInr
                 )
             }
             localControls.update {
@@ -1378,9 +1659,10 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
                         errorMessage = null,
                         lastPaymentId = paymentId,
                         lastMethodLabel = chosenMethod,
+                        lastPlanTitle = "${chosenPlan.title} (${chosenPlan.durationLabel})",
                         testSandboxPrompt = null
                     ),
-                    statusMessage = "Congrats! You are Premium Member! 🎉"
+                    statusMessage = "Congrats! ${chosenPlan.title} Activated! 🎉"
                 )
             }
         }
@@ -1771,6 +2053,7 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
         shakeDetectorManager.stopListening()
         fallDetectorManager.stopListening()
         gpsTrackerManager.stopUpdatesOnly()
+        sarvamVoiceProxyClient.stop()
         emergencySirenPlayer.stop()
         super.onCleared()
     }
@@ -1782,6 +2065,7 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
         val fallAlertState: FallAlertState = FallAlertState(),
         val missingCheckState: MissingCheckState = MissingCheckState(),
         val fullScreenEmergencyAlert: FullScreenEmergencyAlertState = FullScreenEmergencyAlertState(),
+        val whatsAppVoiceAgent: WhatsAppVoiceAgentState = WhatsAppVoiceAgentState(),
         val birthdayCelebration: BirthdayCelebrationState = BirthdayCelebrationState(),
         val lastRedeemedVoucher: VoucherItem? = null,
         val showRewardAdDialog: Boolean = false,

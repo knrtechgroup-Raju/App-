@@ -727,7 +727,9 @@ class FirebaseManager(context: Context) {
         sleepHours: Float,
         paymentMethod: String,
         paymentMode: String,
-        razorpayPaymentId: String
+        razorpayPaymentId: String,
+        planId: String = "monthly",
+        amountInr: Int = 199
     ): Result<Unit> {
         val uid = auth.currentUser?.uid?.takeIf { it.isNotBlank() }
             ?: return Result.failure(IllegalStateException("Not signed in"))
@@ -748,6 +750,8 @@ class FirebaseManager(context: Context) {
                         "premiumZeroAds" to true,
                         "premium" to true,
                         "doubleCoinsEnabled" to true,
+                        "upgradePlanId" to planId.take(24),
+                        "upgradeAmountInr" to amountInr,
                         "lastPaymentMethod" to paymentMethod.take(30),
                         "lastPaymentMode" to paymentMode.take(16),
                         "razorpayPaymentId" to razorpayPaymentId.take(80),
@@ -761,6 +765,8 @@ class FirebaseManager(context: Context) {
                         "premiumZeroAds" to true,
                         "premium" to true,
                         "doubleCoinsEnabled" to true,
+                        "upgradePlanId" to planId.take(24),
+                        "upgradeAmountInr" to amountInr,
                         "lastPaymentMethod" to paymentMethod.take(30),
                         "lastPaymentMode" to paymentMode.take(16),
                         "razorpayPaymentId" to razorpayPaymentId.take(80),

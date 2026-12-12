@@ -96,6 +96,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.credentials.CredentialManager
@@ -108,6 +109,7 @@ import com.example.data.PaymentMethodOption
 import com.example.data.PaymentUiState
 import com.example.data.RazorpayKeyMode
 import com.example.data.RazorpayPaymentHelper
+import com.example.data.UpgradePlanOption
 import com.example.ui.components.HomeBottomNavigationBar
 import com.example.ui.theme.PureWhite
 import com.example.ui.theme.SurakshaGreen
@@ -124,11 +126,16 @@ import kotlin.random.Random
 @Composable
 fun UpgradeScreen(
     isPremiumZeroAds: Boolean,
+    activePlanId: String = "",
+    freeTrialUsed: Boolean = false,
+    trialExpiresAtMs: Long = 0L,
     isSignedIn: Boolean,
     userName: String,
     userMobile: String,
     paymentUiState: PaymentUiState,
     strings: LocalizedStrings,
+    onSelectPlan: (UpgradePlanOption) -> Unit = {},
+    onActivateFreeTrial: () -> Unit = {},
     onSelectPaymentMode: (RazorpayKeyMode) -> Unit,
     onSelectPaymentMethod: (PaymentMethodOption) -> Unit,
     onBeginProcessing: (PaymentMethodOption) -> Unit,
@@ -151,6 +158,7 @@ fun UpgradeScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val credentialManager = remember(context) { CredentialManager.create(context) }
 
+    val selectedPlan = paymentUiState.selectedPlan
     var upiIdInput by remember { mutableStateOf("") }
     var selectedUpiApp by remember { mutableStateOf("Google Pay") }
     var cardNumberInput by remember { mutableStateOf("") }
@@ -190,6 +198,7 @@ fun UpgradeScreen(
 
     fun startRazorpayOrFallback(method: PaymentMethodOption, upiId: String = "", bankCode: String = "") {
         localValidationError = null
+        val payablePlan = if (selectedPlan.isFreeTrial) UpgradePlanOption.MONTHLY else selectedPlan
         val mode = paymentUiState.selectedMode
         if (RazorpayPaymentHelper.isKeyConfigured(mode) && activity != null) {
             onBeginProcessing(method)
@@ -197,6 +206,7 @@ fun UpgradeScreen(
                 activity = activity,
                 mode = mode,
                 method = method,
+                plan = payablePlan,
                 upiId = upiId,
                 bankCode = bankCode,
                 userName = userName,
@@ -213,7 +223,11 @@ fun UpgradeScreen(
         ) {
             onBeginProcessing(method)
             upiIntentLauncher.launch(
-                RazorpayPaymentHelper.buildUpiAppIntent(RazorpayPaymentHelper.MERCHANT_VPA)
+                RazorpayPaymentHelper.buildUpiAppIntent(
+                    payeeVpa = RazorpayPaymentHelper.MERCHANT_VPA,
+                    amountInr = payablePlan.priceInr,
+                    planNote = "${payablePlan.title} (${payablePlan.durationLabel})"
+                )
             )
             return
         }
@@ -230,6 +244,7 @@ fun UpgradeScreen(
 
     paymentUiState.testSandboxPrompt?.let { sandboxMethod ->
         TestSandboxPaymentDialog(
+            plan = if (selectedPlan.isFreeTrial) UpgradePlanOption.MONTHLY else selectedPlan,
             method = sandboxMethod,
             onSuccess = {
                 onPaymentSuccess("pay_test_${System.currentTimeMillis()}", sandboxMethod.title)
@@ -241,6 +256,7 @@ fun UpgradeScreen(
 
     if (paymentUiState.showSuccessCelebration) {
         PremiumSuccessCelebrationDialog(
+            planTitle = paymentUiState.lastPlanTitle.ifBlank { selectedPlan.title },
             paymentId = paymentUiState.lastPaymentId,
             methodLabel = paymentUiState.lastMethodLabel,
             isSignedIn = isSignedIn,
@@ -259,7 +275,7 @@ fun UpgradeScreen(
                 title = {
                     Column {
                         Text(
-                            text = "WalkSuraksha Pro - Rs 99/month",
+                            text = "WalkSuraksha Pro Plans",
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                             color = PureWhite
                         )
@@ -345,8 +361,17 @@ fun UpgradeScreen(
                                 Icon(Icons.Rounded.WorkspacePremium, contentDescription = null, tint = PureWhite)
                             }
                             Column(modifier = Modifier.weight(1f)) {
+                                val activePlanLabel = when {
+                                    isPremiumZeroAds && activePlanId == UpgradePlanOption.FREE_TRIAL.id -> {
+                                        val daysLeft = ((trialExpiresAtMs - System.currentTimeMillis()) / (24L * 60L * 60L * 1000L) + 1L).coerceIn(1L, 3L)
+                                        "3-Day Free Trial Active ($daysLeft days left)"
+                                    }
+                                    isPremiumZeroAds && activePlanId == UpgradePlanOption.YEARLY.id -> "Yearly Pro Offer Active ✓"
+                                    isPremiumZeroAds -> "Monthly Pro Active ✓"
+                                    else -> "Upgrade to WalkSuraksha Pro"
+                                }
                                 Text(
-                                    text = "Premium Member - Rs 99/month",
+                                    text = activePlanLabel,
                                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
@@ -354,7 +379,7 @@ fun UpgradeScreen(
                                     text = if (isPremiumZeroAds) {
                                         "Active ✓ • 0 Ads + Double Coins Started"
                                     } else {
-                                        "Roju Walk chesi 2x Coins + 0 Ads pondandi!"
+                                        "3 Days Free Trial • Monthly ₹199 • Yearly ₹999 Offer!"
                                     },
                                     style = MaterialTheme.typography.labelLarge,
                                     color = if (isPremiumZeroAds) SurakshaGreenDark else SurakshaOrange
@@ -427,6 +452,31 @@ fun UpgradeScreen(
                     }
                 }
 
+                // Upgrade Plans Section: 3 Days Free Trial, Monthly ₹199, Yearly Offer ₹999
+                Text(
+                    text = "Choose Your Upgrade Plan",
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.padding(top = 2.dp)
+                )
+
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    UpgradePlanOption.entries.forEach { plan ->
+                        val isSelected = selectedPlan == plan
+                        val isCurrentActive = isPremiumZeroAds && activePlanId == plan.id
+                        UpgradePlanCard(
+                            plan = plan,
+                            isSelected = isSelected,
+                            isCurrentActive = isCurrentActive,
+                            freeTrialUsed = freeTrialUsed,
+                            onClick = { onSelectPlan(plan) }
+                        )
+                    }
+                }
+
                 // Error Banner
                 val activeError = localValidationError ?: paymentUiState.errorMessage
                 AnimatedVisibility(visible = !activeError.isNullOrBlank()) {
@@ -454,229 +504,299 @@ fun UpgradeScreen(
                     }
                 }
 
-                // Razorpay Gateway Free — Test Key + Live Key Mode
-                Card(
-                    shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = PureWhite),
-                    border = BorderStroke(1.dp, SurakshaGreenBorder)
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                if (selectedPlan.isFreeTrial) {
+                    // 3 Days Free Trial Activation Card
+                    Card(
+                        shape = RoundedCornerShape(22.dp),
+                        colors = CardDefaults.cardColors(containerColor = PureWhite),
+                        border = BorderStroke(1.5.dp, SurakshaGreenBorder),
+                        modifier = Modifier.fillMaxWidth()
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(18.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            Icon(Icons.Rounded.Lock, contentDescription = null, tint = SurakshaGreenDark, modifier = Modifier.size(18.dp))
                             Text(
-                                text = "Razorpay Gateway (Free) • Secure Checkout",
-                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                text = "3 Days Free Trial • ₹0 Today",
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
                                 color = SurakshaGreenDark
                             )
-                        }
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            RazorpayKeyMode.entries.forEach { mode ->
-                                val selected = paymentUiState.selectedMode == mode
-                                FilterChip(
-                                    selected = selected,
-                                    onClick = { onSelectPaymentMode(mode) },
-                                    label = { Text(mode.label) },
-                                    modifier = Modifier.testTag("mode_chip_${mode.name.lowercase()}"),
-                                    colors = FilterChipDefaults.filterChipColors(
-                                        selectedContainerColor = SurakshaGreen,
-                                        selectedLabelColor = PureWhite
+                            Text(
+                                text = if (freeTrialUsed) {
+                                    "Mee 3-Day Free Trial already used/active. Continue enjoying Pro with Monthly ₹199 or Yearly Offer ₹999!"
+                                } else {
+                                    "No payment needed today! Enjoy 0 Ads, 2x Walk Coins, and Extra Health Tips FREE for 3 days."
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            if (freeTrialUsed) {
+                                Button(
+                                    onClick = { onSelectPlan(UpgradePlanOption.YEARLY) },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(50.dp)
+                                        .testTag("switch_yearly_offer_button"),
+                                    shape = RoundedCornerShape(14.dp),
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = SurakshaOrange,
+                                        contentColor = PureWhite
                                     )
-                                )
+                                ) {
+                                    Text("Switch to Yearly Offer (₹999/yr)", fontWeight = FontWeight.Bold)
+                                }
+                            } else {
+                                Button(
+                                    onClick = onActivateFreeTrial,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(50.dp)
+                                        .testTag("start_free_trial_button"),
+                                    shape = RoundedCornerShape(14.dp),
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = SurakshaGreen,
+                                        contentColor = PureWhite
+                                    )
+                                ) {
+                                    Text("Start 3 Days Free Trial (₹0)", fontWeight = FontWeight.Bold)
+                                }
                             }
                         }
-                        Text(
-                            text = RazorpayPaymentHelper.keyStatusLabel(paymentUiState.selectedMode),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
                     }
-                }
-
-                // 4 Payment Methods Selector
-                Card(
-                    shape = RoundedCornerShape(22.dp),
-                    colors = CardDefaults.cardColors(containerColor = PureWhite),
-                    border = BorderStroke(1.2.dp, SurakshaGreenBorder)
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                } else {
+                    // Razorpay Gateway Free — Test Key + Live Key Mode
+                    Card(
+                        shape = RoundedCornerShape(20.dp),
+                        colors = CardDefaults.cardColors(containerColor = PureWhite),
+                        border = BorderStroke(1.dp, SurakshaGreenBorder)
                     ) {
-                        Text(
-                            text = "Select Payment Method (4 Options)",
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Icon(Icons.Rounded.Lock, contentDescription = null, tint = SurakshaGreenDark, modifier = Modifier.size(18.dp))
+                                Text(
+                                    text = "Razorpay Checkout • ${selectedPlan.title} (₹${selectedPlan.priceInr})",
+                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                    color = SurakshaGreenDark
+                                )
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                RazorpayKeyMode.entries.forEach { mode ->
+                                    val selected = paymentUiState.selectedMode == mode
+                                    FilterChip(
+                                        selected = selected,
+                                        onClick = { onSelectPaymentMode(mode) },
+                                        label = { Text(mode.label) },
+                                        modifier = Modifier.testTag("mode_chip_${mode.name.lowercase()}"),
+                                        colors = FilterChipDefaults.filterChipColors(
+                                            selectedContainerColor = SurakshaGreen,
+                                            selectedLabelColor = PureWhite
+                                        )
+                                    )
+                                }
+                            }
+                            Text(
+                                text = RazorpayPaymentHelper.keyStatusLabel(paymentUiState.selectedMode),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
 
-                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            PaymentMethodOption.entries.chunked(2).forEach { pair ->
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    pair.forEach { option ->
-                                        val isSelected = paymentUiState.selectedMethod == option
-                                        val icon = when (option) {
-                                            PaymentMethodOption.UPI -> Icons.Rounded.AccountBalanceWallet
-                                            PaymentMethodOption.QR_CODE -> Icons.Rounded.QrCode2
-                                            PaymentMethodOption.CARD -> Icons.Rounded.CreditCard
-                                            PaymentMethodOption.NET_BANKING -> Icons.Rounded.AccountBalance
-                                        }
-                                        Surface(
-                                            onClick = { onSelectPaymentMethod(option) },
-                                            shape = RoundedCornerShape(14.dp),
-                                            color = if (isSelected) SurakshaGreenSoft else Color(0xFFF7F9F8),
-                                            border = BorderStroke(
-                                                width = if (isSelected) 1.5.dp else 1.dp,
-                                                color = if (isSelected) SurakshaGreen else Color(0xFFE0E5E2)
-                                            ),
-                                            modifier = Modifier
-                                                .weight(1f)
-                                                .height(64.dp)
-                                                .testTag("payment_method_${option.name.lowercase()}")
-                                        ) {
-                                            Row(
+                    // 4 Payment Methods Selector
+                    Card(
+                        shape = RoundedCornerShape(22.dp),
+                        colors = CardDefaults.cardColors(containerColor = PureWhite),
+                        border = BorderStroke(1.2.dp, SurakshaGreenBorder)
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Text(
+                                text = "Pay ₹${selectedPlan.priceInr} (${selectedPlan.durationLabel})",
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                PaymentMethodOption.entries.chunked(2).forEach { pair ->
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        pair.forEach { option ->
+                                            val isSelected = paymentUiState.selectedMethod == option
+                                            val icon = when (option) {
+                                                PaymentMethodOption.UPI -> Icons.Rounded.AccountBalanceWallet
+                                                PaymentMethodOption.QR_CODE -> Icons.Rounded.QrCode2
+                                                PaymentMethodOption.CARD -> Icons.Rounded.CreditCard
+                                                PaymentMethodOption.NET_BANKING -> Icons.Rounded.AccountBalance
+                                            }
+                                            Surface(
+                                                onClick = { onSelectPaymentMethod(option) },
+                                                shape = RoundedCornerShape(14.dp),
+                                                color = if (isSelected) SurakshaGreenSoft else Color(0xFFF7F9F8),
+                                                border = BorderStroke(
+                                                    width = if (isSelected) 1.5.dp else 1.dp,
+                                                    color = if (isSelected) SurakshaGreen else Color(0xFFE0E5E2)
+                                                ),
                                                 modifier = Modifier
-                                                    .fillMaxSize()
-                                                    .padding(horizontal = 10.dp),
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                                    .weight(1f)
+                                                    .height(64.dp)
+                                                    .testTag("payment_method_${option.name.lowercase()}")
                                             ) {
-                                                Icon(
-                                                    icon,
-                                                    contentDescription = option.title,
-                                                    tint = if (isSelected) SurakshaGreenDark else SurakshaOrange,
-                                                    modifier = Modifier.size(22.dp)
-                                                )
-                                                Column {
-                                                    Text(
-                                                        text = option.title,
-                                                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                                                        color = MaterialTheme.colorScheme.onSurface
+                                                Row(
+                                                    modifier = Modifier
+                                                        .fillMaxSize()
+                                                        .padding(horizontal = 10.dp),
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                                ) {
+                                                    Icon(
+                                                        icon,
+                                                        contentDescription = option.title,
+                                                        tint = if (isSelected) SurakshaGreenDark else SurakshaOrange,
+                                                        modifier = Modifier.size(22.dp)
                                                     )
-                                                    Text(
-                                                        text = option.subtitle,
-                                                        style = MaterialTheme.typography.labelSmall,
-                                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                        maxLines = 1
-                                                    )
+                                                    Column {
+                                                        Text(
+                                                            text = option.title,
+                                                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                                                            color = MaterialTheme.colorScheme.onSurface
+                                                        )
+                                                        Text(
+                                                            text = if (option == PaymentMethodOption.QR_CODE) {
+                                                                "Scan ₹${selectedPlan.priceInr} QR"
+                                                            } else {
+                                                                option.subtitle
+                                                            },
+                                                            style = MaterialTheme.typography.labelSmall,
+                                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                            maxLines = 1
+                                                        )
+                                                    }
                                                 }
                                             }
                                         }
                                     }
                                 }
                             }
-                        }
 
-                        // Method-specific Interactive Panel
-                        when (paymentUiState.selectedMethod) {
-                            PaymentMethodOption.UPI -> {
-                                UpiPaymentPanel(
-                                    selectedUpiApp = selectedUpiApp,
-                                    onSelectUpiApp = { selectedUpiApp = it },
-                                    upiIdInput = upiIdInput,
-                                    onUpiIdChange = {
-                                        upiIdInput = it
-                                        localValidationError = null
-                                    },
-                                    isProcessing = paymentUiState.isProcessing,
-                                    onPayClick = {
-                                        if (upiIdInput.isNotBlank() && !RazorpayPaymentHelper.isValidUpiId(upiIdInput)) {
-                                            localValidationError = "Valid UPI ID enter cheyandi (ex: name@okicici)"
-                                        } else {
-                                            startRazorpayOrFallback(
-                                                method = PaymentMethodOption.UPI,
-                                                upiId = upiIdInput.trim()
-                                            )
-                                        }
-                                    }
-                                )
-                            }
-
-                            PaymentMethodOption.QR_CODE -> {
-                                QrCodePaymentPanel(
-                                    isProcessing = paymentUiState.isProcessing,
-                                    onOpenUpiApp = {
-                                        startRazorpayOrFallback(PaymentMethodOption.QR_CODE)
-                                    },
-                                    onPaymentDone = {
-                                        val mode = paymentUiState.selectedMode
-                                        if (RazorpayPaymentHelper.isKeyConfigured(mode)) {
-                                            startRazorpayOrFallback(PaymentMethodOption.QR_CODE)
-                                        } else if (mode == RazorpayKeyMode.TEST) {
-                                            onOpenTestSandbox(PaymentMethodOption.QR_CODE)
-                                        } else {
-                                            onPaymentFailed("Payment Failed - Try Again")
-                                        }
-                                    }
-                                )
-                            }
-
-                            PaymentMethodOption.CARD -> {
-                                CardPaymentPanel(
-                                    cardNumber = cardNumberInput,
-                                    onCardNumberChange = { raw ->
-                                        cardNumberInput = raw.filter { it.isDigit() }.take(19)
-                                        localValidationError = null
-                                    },
-                                    expiry = cardExpiryInput,
-                                    onExpiryChange = { raw ->
-                                        val digits = raw.filter { it.isDigit() }.take(4)
-                                        cardExpiryInput = if (digits.length > 2) {
-                                            "${digits.take(2)}/${digits.drop(2)}"
-                                        } else {
-                                            digits
-                                        }
-                                        localValidationError = null
-                                    },
-                                    cvv = cardCvvInput,
-                                    onCvvChange = { raw ->
-                                        cardCvvInput = raw.filter { it.isDigit() }.take(4)
-                                        localValidationError = null
-                                    },
-                                    isProcessing = paymentUiState.isProcessing,
-                                    onPayClick = {
-                                        when {
-                                            !RazorpayPaymentHelper.isValidCardNumber(cardNumberInput) ->
-                                                localValidationError = "Valid Debit / Credit Card Number enter cheyandi."
-                                            !RazorpayPaymentHelper.isValidExpiryMmYy(cardExpiryInput) ->
-                                                localValidationError = "Valid Expiry MM/YY enter cheyandi."
-                                            !RazorpayPaymentHelper.isValidCvv(cardCvvInput) ->
-                                                localValidationError = "Valid 3 or 4 digit CVV enter cheyandi."
-                                            else -> {
-                                                // Clear sensitive inputs before leaving Compose scope
-                                                cardNumberInput = ""
-                                                cardExpiryInput = ""
-                                                cardCvvInput = ""
-                                                startRazorpayOrFallback(PaymentMethodOption.CARD)
+                            // Method-specific Interactive Panel
+                            when (paymentUiState.selectedMethod) {
+                                PaymentMethodOption.UPI -> {
+                                    UpiPaymentPanel(
+                                        amountInr = selectedPlan.priceInr,
+                                        selectedUpiApp = selectedUpiApp,
+                                        onSelectUpiApp = { selectedUpiApp = it },
+                                        upiIdInput = upiIdInput,
+                                        onUpiIdChange = {
+                                            upiIdInput = it
+                                            localValidationError = null
+                                        },
+                                        isProcessing = paymentUiState.isProcessing,
+                                        onPayClick = {
+                                            if (upiIdInput.isNotBlank() && !RazorpayPaymentHelper.isValidUpiId(upiIdInput)) {
+                                                localValidationError = "Valid UPI ID enter cheyandi (ex: name@okicici)"
+                                            } else {
+                                                startRazorpayOrFallback(
+                                                    method = PaymentMethodOption.UPI,
+                                                    upiId = upiIdInput.trim()
+                                                )
                                             }
                                         }
-                                    }
-                                )
-                            }
+                                    )
+                                }
 
-                            PaymentMethodOption.NET_BANKING -> {
-                                NetBankingPaymentPanel(
-                                    selectedBank = selectedBank,
-                                    onSelectBank = { selectedBank = it },
-                                    isProcessing = paymentUiState.isProcessing,
-                                    onPayClick = {
-                                        startRazorpayOrFallback(
-                                            method = PaymentMethodOption.NET_BANKING,
-                                            bankCode = selectedBank.razorpayCode
-                                        )
-                                    }
-                                )
+                                PaymentMethodOption.QR_CODE -> {
+                                    QrCodePaymentPanel(
+                                        plan = selectedPlan,
+                                        isProcessing = paymentUiState.isProcessing,
+                                        onOpenUpiApp = {
+                                            startRazorpayOrFallback(PaymentMethodOption.QR_CODE)
+                                        },
+                                        onPaymentDone = {
+                                            val mode = paymentUiState.selectedMode
+                                            if (RazorpayPaymentHelper.isKeyConfigured(mode)) {
+                                                startRazorpayOrFallback(PaymentMethodOption.QR_CODE)
+                                            } else if (mode == RazorpayKeyMode.TEST) {
+                                                onOpenTestSandbox(PaymentMethodOption.QR_CODE)
+                                            } else {
+                                                onPaymentFailed("Payment Failed - Try Again")
+                                            }
+                                        }
+                                    )
+                                }
+
+                                PaymentMethodOption.CARD -> {
+                                    CardPaymentPanel(
+                                        amountInr = selectedPlan.priceInr,
+                                        cardNumber = cardNumberInput,
+                                        onCardNumberChange = { raw ->
+                                            cardNumberInput = raw.filter { it.isDigit() }.take(19)
+                                            localValidationError = null
+                                        },
+                                        expiry = cardExpiryInput,
+                                        onExpiryChange = { raw ->
+                                            val digits = raw.filter { it.isDigit() }.take(4)
+                                            cardExpiryInput = if (digits.length > 2) {
+                                                "${digits.take(2)}/${digits.drop(2)}"
+                                            } else {
+                                                digits
+                                            }
+                                            localValidationError = null
+                                        },
+                                        cvv = cardCvvInput,
+                                        onCvvChange = { raw ->
+                                            cardCvvInput = raw.filter { it.isDigit() }.take(4)
+                                            localValidationError = null
+                                        },
+                                        isProcessing = paymentUiState.isProcessing,
+                                        onPayClick = {
+                                            when {
+                                                !RazorpayPaymentHelper.isValidCardNumber(cardNumberInput) ->
+                                                    localValidationError = "Valid Debit / Credit Card Number enter cheyandi."
+                                                !RazorpayPaymentHelper.isValidExpiryMmYy(cardExpiryInput) ->
+                                                    localValidationError = "Valid Expiry MM/YY enter cheyandi."
+                                                !RazorpayPaymentHelper.isValidCvv(cardCvvInput) ->
+                                                    localValidationError = "Valid 3 or 4 digit CVV enter cheyandi."
+                                                else -> {
+                                                    cardNumberInput = ""
+                                                    cardExpiryInput = ""
+                                                    cardCvvInput = ""
+                                                    startRazorpayOrFallback(PaymentMethodOption.CARD)
+                                                }
+                                            }
+                                        }
+                                    )
+                                }
+
+                                PaymentMethodOption.NET_BANKING -> {
+                                    NetBankingPaymentPanel(
+                                        amountInr = selectedPlan.priceInr,
+                                        selectedBank = selectedBank,
+                                        onSelectBank = { selectedBank = it },
+                                        isProcessing = paymentUiState.isProcessing,
+                                        onPayClick = {
+                                            startRazorpayOrFallback(
+                                                method = PaymentMethodOption.NET_BANKING,
+                                                bankCode = selectedBank.razorpayCode
+                                            )
+                                        }
+                                    )
+                                }
                             }
                         }
                     }
@@ -693,6 +813,105 @@ fun UpgradeScreen(
                 ) {
                     Text("Explore 5 TATA AIA Plans", color = SurakshaGreenDark)
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun UpgradePlanCard(
+    plan: UpgradePlanOption,
+    isSelected: Boolean,
+    isCurrentActive: Boolean,
+    freeTrialUsed: Boolean,
+    onClick: () -> Unit
+) {
+    val highlightColor = when (plan) {
+        UpgradePlanOption.FREE_TRIAL -> SurakshaGreen
+        UpgradePlanOption.MONTHLY -> Color(0xFF0284C7)
+        UpgradePlanOption.YEARLY -> SurakshaOrange
+    }
+    val containerColor = when {
+        isSelected && plan == UpgradePlanOption.YEARLY -> SurakshaOrangeSoft
+        isSelected -> SurakshaGreenSoft
+        else -> PureWhite
+    }
+
+    Card(
+        onClick = onClick,
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = containerColor),
+        border = BorderStroke(
+            width = if (isSelected) 2.dp else 1.dp,
+            color = if (isSelected) highlightColor else Color(0xFFE0E5E2)
+        ),
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("upgrade_plan_${plan.id}")
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(end = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Surface(
+                        color = highlightColor,
+                        shape = RoundedCornerShape(50)
+                    ) {
+                        Text(
+                            text = if (isCurrentActive) "ACTIVE ✓" else if (plan.isFreeTrial && freeTrialUsed) "TRIAL USED" else plan.badgeText,
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                            color = PureWhite,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                        )
+                    }
+                }
+                Text(
+                    text = plan.title,
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = plan.subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            Column(horizontalAlignment = Alignment.End) {
+                if (plan.originalPriceInr != null) {
+                    Text(
+                        text = "₹${plan.originalPriceInr}",
+                        style = MaterialTheme.typography.labelMedium.copy(textDecoration = TextDecoration.LineThrough),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Text(
+                    text = if (plan.isFreeTrial) "FREE" else "₹${plan.priceInr}",
+                    style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold),
+                    color = highlightColor
+                )
+                Text(
+                    text = when (plan) {
+                        UpgradePlanOption.FREE_TRIAL -> "for 3 days"
+                        UpgradePlanOption.MONTHLY -> "per month"
+                        UpgradePlanOption.YEARLY -> "offer price"
+                    },
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
     }
@@ -723,6 +942,7 @@ private fun BenefitBadgeChip(icon: ImageVector, label: String, tint: Color) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun UpiPaymentPanel(
+    amountInr: Int,
     selectedUpiApp: String,
     onSelectUpiApp: (String) -> Unit,
     upiIdInput: String,
@@ -757,7 +977,7 @@ private fun UpiPaymentPanel(
         )
 
         PayAmountButton(
-            label = "Pay Rs 99 via $selectedUpiApp",
+            label = "Pay ₹$amountInr via $selectedUpiApp",
             isProcessing = isProcessing,
             testTag = "upi_pay_button",
             onClick = onPayClick
@@ -767,11 +987,17 @@ private fun UpiPaymentPanel(
 
 @Composable
 private fun QrCodePaymentPanel(
+    plan: UpgradePlanOption,
     isProcessing: Boolean,
     onOpenUpiApp: () -> Unit,
     onPaymentDone: () -> Unit
 ) {
-    val upiUri = remember { RazorpayPaymentHelper.buildQrUpiUri() }
+    val upiUri = remember(plan) {
+        RazorpayPaymentHelper.buildQrUpiUri(
+            amountInr = plan.priceInr,
+            planNote = "${plan.title} ${plan.durationLabel}"
+        )
+    }
     val qrMatrix = remember(upiUri) { RazorpayPaymentHelper.generateQrMatrix(upiUri) }
 
     Column(
@@ -780,7 +1006,7 @@ private fun QrCodePaymentPanel(
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Text(
-            text = "Scan Rs 99 QR Code with Any UPI App",
+            text = "Scan ₹${plan.priceInr} QR Code with Any UPI App",
             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
             color = SurakshaGreenDark
         )
@@ -823,7 +1049,7 @@ private fun QrCodePaymentPanel(
             }
         }
         Text(
-            text = "UPI ID: ${RazorpayPaymentHelper.MERCHANT_VPA} • Amount: Rs 99",
+            text = "UPI ID: ${RazorpayPaymentHelper.MERCHANT_VPA} • Amount: ₹${plan.priceInr}",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -861,6 +1087,7 @@ private fun QrCodePaymentPanel(
 
 @Composable
 private fun CardPaymentPanel(
+    amountInr: Int,
     cardNumber: String,
     onCardNumberChange: (String) -> Unit,
     expiry: String,
@@ -911,7 +1138,7 @@ private fun CardPaymentPanel(
             )
         }
         PayAmountButton(
-            label = "Pay Rs 99 by Card",
+            label = "Pay ₹$amountInr by Card",
             isProcessing = isProcessing,
             testTag = "card_pay_button",
             onClick = onPayClick
@@ -922,6 +1149,7 @@ private fun CardPaymentPanel(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun NetBankingPaymentPanel(
+    amountInr: Int,
     selectedBank: NetBankingBank,
     onSelectBank: (NetBankingBank) -> Unit,
     isProcessing: Boolean,
@@ -948,7 +1176,7 @@ private fun NetBankingPaymentPanel(
             }
         }
         PayAmountButton(
-            label = "Pay Rs 99 via ${selectedBank.displayName} NetBanking",
+            label = "Pay ₹$amountInr via ${selectedBank.displayName} NetBanking",
             isProcessing = isProcessing,
             testTag = "netbanking_pay_button",
             onClick = onPayClick
@@ -992,6 +1220,7 @@ private fun PayAmountButton(
 
 @Composable
 private fun TestSandboxPaymentDialog(
+    plan: UpgradePlanOption,
     method: PaymentMethodOption,
     onSuccess: () -> Unit,
     onFail: () -> Unit,
@@ -1010,7 +1239,7 @@ private fun TestSandboxPaymentDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = "Plan: Premium Member - Rs 99/month\nMethod: ${method.title} (${method.subtitle})",
+                    text = "Plan: ${plan.title} - ${plan.durationLabel}\nMethod: ${method.title} (${method.subtitle})",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurface
                 )
@@ -1027,7 +1256,7 @@ private fun TestSandboxPaymentDialog(
                 colors = ButtonDefaults.buttonColors(containerColor = SurakshaGreen, contentColor = PureWhite),
                 modifier = Modifier.testTag("sandbox_success_button")
             ) {
-                Text("Pay Rs 99 (Success)")
+                Text("Pay ₹${plan.priceInr} (Success)")
             }
         },
         dismissButton = {
@@ -1049,6 +1278,7 @@ private fun TestSandboxPaymentDialog(
 
 @Composable
 private fun PremiumSuccessCelebrationDialog(
+    planTitle: String,
     paymentId: String,
     methodLabel: String,
     isSignedIn: Boolean,
@@ -1126,7 +1356,7 @@ private fun PremiumSuccessCelebrationDialog(
                         )
 
                         Text(
-                            text = "0 Ads Activated • Double Coins Started ✓\nMethod: ${methodLabel.ifBlank { "Razorpay" }}\nPayment ID: ${paymentId.ifBlank { "Verified" }}",
+                            text = "Plan: $planTitle\n0 Ads Activated • Double Coins Started ✓\nMethod: ${methodLabel.ifBlank { "Razorpay" }}\nRef ID: ${paymentId.ifBlank { "Verified" }}",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurface,
                             textAlign = TextAlign.Center

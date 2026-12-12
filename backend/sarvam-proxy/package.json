@@ -1,0 +1,12 @@
+{
+  "name": "walk-suraksh-sarvam-proxy",
+  "version": "1.0.0",
+  "description": "Backend proxy for Sarvam AI Telugu TTS so SARVAM_API_KEY stays strictly on the server.",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}

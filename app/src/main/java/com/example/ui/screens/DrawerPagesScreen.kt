@@ -1742,20 +1742,19 @@ fun RewardScreen(
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                             modifier = Modifier.weight(1f)
                         ) {
-                        val brandIcon = Icons.Rounded.CardGiftcard
+                        val brandSymbol = when {
+                            voucher.brand.contains("Amazon", ignoreCase = true) -> "🛒"
+                            voucher.brand.contains("Flipkart", ignoreCase = true) -> "🛍️"
+                            voucher.brand.contains("Zomato", ignoreCase = true) -> "🍔"
+                            voucher.brand.contains("Recharge", ignoreCase = true) -> "📱"
+                            else -> "🩺"
+                        }
                         val brandBg = when {
                             voucher.brand.contains("Amazon", ignoreCase = true) -> Color(0xFFFF9900).copy(alpha = 0.15f)
                             voucher.brand.contains("Flipkart", ignoreCase = true) -> Color(0xFF2874F0).copy(alpha = 0.15f)
                             voucher.brand.contains("Zomato", ignoreCase = true) -> Color(0xFFE23744).copy(alpha = 0.15f)
                             voucher.brand.contains("Recharge", ignoreCase = true) -> Color(0xFF10B981).copy(alpha = 0.15f)
                             else -> Color(0xFFE91E63).copy(alpha = 0.15f)
-                        }
-                        val brandTint = when {
-                            voucher.brand.contains("Amazon", ignoreCase = true) -> Color(0xFFFF9900)
-                            voucher.brand.contains("Flipkart", ignoreCase = true) -> Color(0xFF2874F0)
-                            voucher.brand.contains("Zomato", ignoreCase = true) -> Color(0xFFE23744)
-                            voucher.brand.contains("Recharge", ignoreCase = true) -> Color(0xFF10B981)
-                            else -> Color(0xFFE91E63)
                         }
                         Box(
                             modifier = Modifier
@@ -1764,11 +1763,9 @@ fun RewardScreen(
                                 .background(brandBg),
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(
-                                imageVector = brandIcon,
-                                contentDescription = voucher.brand,
-                                tint = brandTint,
-                                modifier = Modifier.size(21.dp)
+                            Text(
+                                text = brandSymbol,
+                                style = MaterialTheme.typography.titleMedium
                             )
                         }
                             Column {

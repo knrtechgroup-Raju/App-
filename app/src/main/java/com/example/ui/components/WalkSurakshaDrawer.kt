@@ -113,7 +113,7 @@ fun WalkSurakshaDrawerSheet(
         DrawerNavEntry(AppDestination.InsurancePlans, strings.navPlans, "5 TATA AIA Plans", Icons.Rounded.HealthAndSafety, "drawer_plans"),
         DrawerNavEntry(AppDestination.Reward, strings.navReward, "Redeem Vouchers", Icons.Rounded.CardGiftcard, "drawer_reward"),
         DrawerNavEntry(AppDestination.ReferEarn, "Refer & Earn", "Friends +50 Coins", Icons.Rounded.Share, "drawer_refer_earn"),
-        DrawerNavEntry(AppDestination.Upgrade, strings.navUpgrade, "Rs 99/mo = 0 Ads", Icons.Rounded.WorkspacePremium, "drawer_upgrade")
+        DrawerNavEntry(AppDestination.Upgrade, strings.navUpgrade, "3d Free • ₹199/mo • ₹999/yr", Icons.Rounded.WorkspacePremium, "drawer_upgrade")
     )
 
     val familySafetyItems = listOf(

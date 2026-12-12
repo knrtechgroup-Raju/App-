@@ -11,9 +11,49 @@ import com.google.zxing.qrcode.QRCodeWriter
 import com.razorpay.Checkout
 import org.json.JSONObject
 
+enum class UpgradePlanOption(
+    val id: String,
+    val title: String,
+    val priceInr: Int,
+    val originalPriceInr: Int?,
+    val durationLabel: String,
+    val badgeText: String,
+    val subtitle: String,
+    val isFreeTrial: Boolean = false
+) {
+    FREE_TRIAL(
+        id = "free_trial",
+        title = "3 Days Free Trial",
+        priceInr = 0,
+        originalPriceInr = 199,
+        durationLabel = "3 Days FREE",
+        badgeText = "FREE TRIAL",
+        subtitle = "Try all Pro benefits (0 Ads + 2x Coins) free for 3 days",
+        isFreeTrial = true
+    ),
+    MONTHLY(
+        id = "monthly",
+        title = "Monthly Pro",
+        priceInr = 199,
+        originalPriceInr = 299,
+        durationLabel = "Rs 199 / month",
+        badgeText = "POPULAR",
+        subtitle = "0 Ads + 2x Walk Coins + Priority Support"
+    ),
+    YEARLY(
+        id = "yearly",
+        title = "Yearly Offer",
+        priceInr = 999,
+        originalPriceInr = 2388,
+        durationLabel = "Rs 999 / year",
+        badgeText = "BEST OFFER • 58% OFF",
+        subtitle = "Just Rs 83/month • Save Rs 1,389 on annual plan"
+    )
+}
+
 enum class PaymentMethodOption(val title: String, val subtitle: String, val razorpayMethod: String) {
     UPI("UPI", "Google Pay / PhonePe / Paytm", "upi"),
-    QR_CODE("QR Code", "Scan Rs 99 QR with Any UPI App", "upi"),
+    QR_CODE("QR Code", "Scan UPI QR with Any App", "upi"),
     CARD("Card", "Debit / Credit Card", "card"),
     NET_BANKING("Net Banking", "HDFC, SBI, ICICI, Axis", "netbanking")
 }
@@ -32,19 +72,21 @@ enum class NetBankingBank(val displayName: String, val razorpayCode: String) {
 
 data class PaymentUiState(
     val isProcessing: Boolean = false,
+    val selectedPlan: UpgradePlanOption = UpgradePlanOption.YEARLY,
     val selectedMode: RazorpayKeyMode = RazorpayKeyMode.TEST,
     val selectedMethod: PaymentMethodOption = PaymentMethodOption.UPI,
     val showSuccessCelebration: Boolean = false,
     val errorMessage: String? = null,
     val lastPaymentId: String = "",
     val lastMethodLabel: String = "",
+    val lastPlanTitle: String = "",
     val testSandboxPrompt: PaymentMethodOption? = null
 )
 
 object RazorpayPaymentHelper {
     private const val TAG = "RazorpayPayment"
     const val MERCHANT_VPA = "revinsure@razorpay"
-    const val PREMIUM_PRICE_INR = 99
+    const val PREMIUM_PRICE_INR = 199
     private const val DEFAULT_SUFFIX = "_DEFAULT_VALUE"
 
     fun resolveKeyId(mode: RazorpayKeyMode): String {
@@ -84,6 +126,7 @@ object RazorpayPaymentHelper {
         activity: Activity,
         mode: RazorpayKeyMode,
         method: PaymentMethodOption,
+        plan: UpgradePlanOption = UpgradePlanOption.MONTHLY,
         upiId: String,
         bankCode: String,
         userName: String,
@@ -96,6 +139,7 @@ object RazorpayPaymentHelper {
                 IllegalStateException("Razorpay ${mode.label} not configured in AI Studio Secrets.")
             )
         }
+        val payableInr = plan.priceInr.coerceAtLeast(1)
         return try {
             val checkout = Checkout()
             checkout.setKeyID(keyId)
@@ -119,9 +163,9 @@ object RazorpayPaymentHelper {
 
             val options = JSONObject().apply {
                 put("name", "Walk & Suraksha - RevInsure")
-                put("description", "Premium Member - Rs 99/month (0 Ads + 2x Coins)")
+                put("description", "${plan.title} - ${plan.durationLabel} (0 Ads + 2x Coins)")
                 put("currency", "INR")
-                put("amount", PREMIUM_PRICE_INR * 100) // Rs 99 = 9900 paise
+                put("amount", payableInr * 100)
                 put("prefill", prefill)
                 put("theme", JSONObject().put("color", "#00A651"))
             }
@@ -134,23 +178,32 @@ object RazorpayPaymentHelper {
         }
     }
 
-    fun buildQrUpiUri(payeeVpa: String = MERCHANT_VPA): String {
+    fun buildQrUpiUri(
+        payeeVpa: String = MERCHANT_VPA,
+        amountInr: Int = PREMIUM_PRICE_INR,
+        planNote: String = "WalkSuraksha Pro"
+    ): String {
         val txnRef = "WSPRO${System.currentTimeMillis() % 10_000_000}"
+        val cleanAmt = amountInr.coerceAtLeast(1)
         return Uri.Builder()
             .scheme("upi")
             .authority("pay")
             .appendQueryParameter("pa", payeeVpa.trim().ifBlank { MERCHANT_VPA })
             .appendQueryParameter("pn", "Walk & Suraksha RevInsure")
             .appendQueryParameter("tr", txnRef)
-            .appendQueryParameter("tn", "Premium Member Rs 99")
-            .appendQueryParameter("am", "99.00")
+            .appendQueryParameter("tn", planNote)
+            .appendQueryParameter("am", "$cleanAmt.00")
             .appendQueryParameter("cu", "INR")
             .build()
             .toString()
     }
 
-    fun buildUpiAppIntent(payeeVpa: String): Intent {
-        val uri = Uri.parse(buildQrUpiUri(payeeVpa))
+    fun buildUpiAppIntent(
+        payeeVpa: String,
+        amountInr: Int = PREMIUM_PRICE_INR,
+        planNote: String = "WalkSuraksha Pro"
+    ): Intent {
+        val uri = Uri.parse(buildQrUpiUri(payeeVpa, amountInr, planNote))
         return Intent(Intent.ACTION_VIEW, uri)
     }
 

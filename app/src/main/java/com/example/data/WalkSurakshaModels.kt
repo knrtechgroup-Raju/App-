@@ -242,6 +242,38 @@ data class FullScreenEmergencyAlertState(
     val isSirenPlaying: Boolean = false
 )
 
+enum class VoiceAgentResponseStatus {
+    CALLING,
+    FAMILY_COMING,
+    CALLING_112
+}
+
+@Immutable
+data class WhatsAppVoiceAgentState(
+    val isVisible: Boolean = false,
+    val titleText: String = "Sarvam AI Calling Indu in Telugu...",
+    val subtitleAgentText: String = "Calling Family via WhatsApp Voice Agent...",
+    val callLiveStatus: String = "Call Ringing...",
+    val isCallConnected: Boolean = false,
+    val isDemoFallbackVoice: Boolean = false,
+    val backendRequestStatus: String = "Sending POST /sos-alert...",
+    val teluguScriptTranscript: String = SarvamVoiceProxyClient.TELUGU_SCRIPT_MESSAGE,
+    val teluguTranscript: String = SarvamVoiceProxyClient.TELUGU_ROMANIZED_MESSAGE,
+    val aiTranscript: String = "Hello, I am Walk Suraksh AI. Sathish needs help near Kothagudem. Are you able to help?",
+    val voiceEngineLabel: String = "Sarvam AI Telugu TTS (te-IN) • Keyless Client",
+    val responseStatus: VoiceAgentResponseStatus = VoiceAgentResponseStatus.CALLING,
+    val statusBannerText: String = "Call Ringing...",
+    val familyName: String = "Indu",
+    val familyPhone: String = "",
+    val locationLat: Double = SafetyLocationHelper.KOTHAGUDEM_LAT,
+    val locationLng: Double = SafetyLocationHelper.KOTHAGUDEM_LNG,
+    val locationLink: String = "https://www.openstreetmap.org/?mlat=17.5525&mlon=80.6235#map=15/17.5525/80.6235",
+    val locationLabel: String = "Bhadradri Kothagudem, Telangana",
+    val timeText: String = "",
+    val triggerSource: String = "SOS Button",
+    val whatsAppLocationSent: Boolean = false
+)
+
 @Immutable
 data class BirthdayCelebrationState(
     val isVisible: Boolean = false,
@@ -368,6 +400,7 @@ data class WalkSurakshaUiState(
     val fallAlertState: FallAlertState = FallAlertState(),
     val missingCheckState: MissingCheckState = MissingCheckState(),
     val fullScreenEmergencyAlert: FullScreenEmergencyAlertState = FullScreenEmergencyAlertState(),
+    val whatsAppVoiceAgent: WhatsAppVoiceAgentState = WhatsAppVoiceAgentState(),
     val userName: String = "Sai",
     val userMobile: String = "",
     val birthdayMmDd: String = "",
@@ -376,6 +409,9 @@ data class WalkSurakshaUiState(
     val language: AppLanguage = AppLanguage.MIX,
     val notificationsEnabled: Boolean = false,
     val isPremiumZeroAds: Boolean = false,
+    val activePlanId: String = "",
+    val freeTrialUsed: Boolean = false,
+    val trialExpiresAtMs: Long = 0L,
     val showRewardAdDialog: Boolean = false,
     val quizCompletedToday: Boolean = false,
     val redeemedVoucherCodes: Map<String, String> = emptyMap(),

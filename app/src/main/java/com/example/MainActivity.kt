@@ -68,6 +68,7 @@ import com.example.ui.screens.SleepTrackerScreen
 import com.example.ui.screens.SosAlertDialog
 import com.example.ui.screens.UpgradeScreen
 import com.example.ui.screens.WaterTrackerScreen
+import com.example.ui.screens.WhatsAppVoiceAgentSosScreen
 import com.example.ui.theme.WalkSurakshaTheme
 import com.razorpay.PaymentData
 import com.razorpay.PaymentResultWithDataListener
@@ -231,6 +232,15 @@ fun WalkSurakshaApp(
     FullScreenRedEmergencyAlert(
         state = uiState.fullScreenEmergencyAlert,
         onAcknowledgeAndStopSiren = { viewModel.dismissFullScreenEmergencyAlert() }
+    )
+
+    WhatsAppVoiceAgentSosScreen(
+        state = uiState.whatsAppVoiceAgent,
+        onFamilyComingToHelp = { viewModel.onVoiceAgentFamilyComing() },
+        onCall112 = { viewModel.onVoiceAgentCall112() },
+        onResendWhatsAppLocation = { viewModel.resendVoiceAgentWhatsAppLocation() },
+        onReplayAiVoice = { viewModel.replayVoiceAgentTranscript() },
+        onEndCallSafe = { viewModel.dismissWhatsAppVoiceAgent() }
     )
 
     BirthdayCelebrationFullScreen(
@@ -454,11 +464,16 @@ fun WalkSurakshaApp(
                 AppDestination.Upgrade -> {
                     UpgradeScreen(
                         isPremiumZeroAds = uiState.isPremiumZeroAds,
+                        activePlanId = uiState.activePlanId,
+                        freeTrialUsed = uiState.freeTrialUsed,
+                        trialExpiresAtMs = uiState.trialExpiresAtMs,
                         isSignedIn = uiState.isSignedIn,
                         userName = uiState.userName,
                         userMobile = uiState.userMobile,
                         paymentUiState = uiState.paymentUiState,
                         strings = strings,
+                        onSelectPlan = { plan -> viewModel.selectUpgradePlan(plan) },
+                        onActivateFreeTrial = { viewModel.activateFreeTrial() },
                         onSelectPaymentMode = { mode -> viewModel.selectPaymentMode(mode) },
                         onSelectPaymentMethod = { method -> viewModel.selectPaymentMethod(method) },
                         onBeginProcessing = { method -> viewModel.beginPaymentProcessing(method) },

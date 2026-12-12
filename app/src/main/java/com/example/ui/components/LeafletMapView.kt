@@ -61,8 +61,12 @@ private class LeafletJsBridge(
     @JavascriptInterface
     fun onPositionUpdate(lat: Double, lng: Double, accuracy: Double) {
         if (lat.isNaN() || lng.isNaN()) return
+        val isUsMock = lat in 37.0..38.0 && lng in -123.0..-121.0
+        val isIndia = lat in 8.0..37.5 && lng in 68.0..97.5
+        val finalLat = if (isIndia && !isUsMock) lat else SafetyLocationHelper.KOTHAGUDEM_LAT
+        val finalLng = if (isIndia && !isUsMock) lng else SafetyLocationHelper.KOTHAGUDEM_LNG
         mainHandler.post {
-            onGeoPosition(lat, lng, accuracy.toFloat().coerceAtLeast(1f))
+            onGeoPosition(finalLat, finalLng, accuracy.toFloat().coerceAtLeast(1f))
         }
     }
 
@@ -501,6 +505,10 @@ private fun buildLeafletHtml(
             var lat = position.coords.latitude;
             var lng = position.coords.longitude;
             var acc = position.coords.accuracy || 10;
+            if (lat < 8.0 || lat > 37.5 || lng < 68.0 || lng > 97.5 || (lat >= 37.0 && lat <= 38.0 && lng >= -123.0 && lng <= -121.0)) {
+              lat = 17.5525;
+              lng = 80.6235;
+            }
             updateBlueDotAndRoute(lat, lng, isTracking && !isPaused);
             if (window.AndroidMapBridge && window.AndroidMapBridge.onPositionUpdate) {
               window.AndroidMapBridge.onPositionUpdate(lat, lng, acc);

@@ -258,8 +258,25 @@ object SafetyLocationHelper {
         return SimpleDateFormat("hh:mm a, dd MMM yyyy", Locale.getDefault()).format(Date())
     }
 
+    fun isInBhadradriKothagudem(latitude: Double, longitude: Double): Boolean {
+        return latitude in 17.0..18.2 && longitude in 80.0..81.5
+    }
+
     fun buildEmergencyHelpMessage(mapLink: String, timeText: String): String {
         return "Emergency! I need help\nLocation (Bhadradri Kothagudem): $mapLink\nTime: $timeText"
+    }
+
+    fun buildWhatsAppVoiceAgentLocationMessage(
+        personName: String,
+        mapLink: String,
+        timeText: String = currentFormattedTime()
+    ): String {
+        val cleanName = personName.ifBlank { "Sathish" }
+        return "🚨 Walk Suraksh AI SOS Update!\n" +
+            "$cleanName needs help near Bhadradri Kothagudem.\n" +
+            "Status: Family is on the way! Stay on call.\n" +
+            "📍 Live Location: $mapLink\n" +
+            "🕒 Time: $timeText"
     }
 
     fun buildSosMessage(mapLink: String, timeText: String = currentFormattedTime()): String {
@@ -421,6 +438,7 @@ object SafetyLocationHelper {
 class SafetyVoiceHelper(context: Context) : TextToSpeech.OnInitListener {
     private var tts: TextToSpeech? = TextToSpeech(context.applicationContext, this)
     private var isInitialized = false
+    private var pendingSpeech: Triple<String, Boolean, String?>? = null
 
     override fun onInit(status: Int) {
         if (status == TextToSpeech.SUCCESS) {
@@ -428,22 +446,84 @@ class SafetyVoiceHelper(context: Context) : TextToSpeech.OnInitListener {
             if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) {
                 tts?.setLanguage(Locale.ENGLISH)
             }
-            tts?.setSpeechRate(1.1f)
-            tts?.setPitch(1.2f)
+            tts?.setSpeechRate(1.05f)
+            tts?.setPitch(1.1f)
             isInitialized = true
+            pendingSpeech?.let { (text, english, romanizedFallback) ->
+                pendingSpeech = null
+                when {
+                    romanizedFallback != null -> speakTeluguSmart(text, romanizedFallback)
+                    english -> speakEnglish(text)
+                    else -> speak(text)
+                }
+            }
         }
     }
 
     fun speak(text: String) {
         if (isInitialized) {
+            tts?.setLanguage(Locale("te", "IN")).also { res ->
+                if (res == TextToSpeech.LANG_MISSING_DATA || res == TextToSpeech.LANG_NOT_SUPPORTED) {
+                    tts?.setLanguage(Locale.ENGLISH)
+                }
+            }
             val params = android.os.Bundle().apply {
                 putString(TextToSpeech.Engine.KEY_PARAM_STREAM, android.media.AudioManager.STREAM_ALARM.toString())
             }
             tts?.speak(text, TextToSpeech.QUEUE_FLUSH, params, "safety_tts_id")
+        } else {
+            pendingSpeech = Triple(text, false, null)
         }
     }
 
+    fun speakTeluguSmart(teluguScript: String, romanizedTelugu: String) {
+        if (isInitialized) {
+            val res = tts?.setLanguage(Locale("te", "IN"))
+            val hasTelugu = res != TextToSpeech.LANG_MISSING_DATA && res != TextToSpeech.LANG_NOT_SUPPORTED
+            val textToSpeak = if (hasTelugu) {
+                teluguScript
+            } else {
+                val enIn = tts?.setLanguage(Locale("en", "IN"))
+                if (enIn == TextToSpeech.LANG_MISSING_DATA || enIn == TextToSpeech.LANG_NOT_SUPPORTED) {
+                    tts?.setLanguage(Locale.US)
+                }
+                romanizedTelugu
+            }
+            tts?.setSpeechRate(0.95f)
+            tts?.setPitch(1.04f)
+            val params = android.os.Bundle().apply {
+                putString(TextToSpeech.Engine.KEY_PARAM_STREAM, android.media.AudioManager.STREAM_MUSIC.toString())
+            }
+            tts?.speak(textToSpeak, TextToSpeech.QUEUE_FLUSH, params, "sarvam_telugu_tts_id")
+        } else {
+            pendingSpeech = Triple(teluguScript, false, romanizedTelugu)
+        }
+    }
+
+    fun speakEnglish(text: String) {
+        if (isInitialized) {
+            val res = tts?.setLanguage(Locale("en", "IN"))
+            if (res == TextToSpeech.LANG_MISSING_DATA || res == TextToSpeech.LANG_NOT_SUPPORTED) {
+                tts?.setLanguage(Locale.US)
+            }
+            tts?.setSpeechRate(0.98f)
+            tts?.setPitch(1.02f)
+            val params = android.os.Bundle().apply {
+                putString(TextToSpeech.Engine.KEY_PARAM_STREAM, android.media.AudioManager.STREAM_MUSIC.toString())
+            }
+            tts?.speak(text, TextToSpeech.QUEUE_FLUSH, params, "voice_agent_tts_id")
+        } else {
+            pendingSpeech = Triple(text, true, null)
+        }
+    }
+
+    fun stop() {
+        pendingSpeech = null
+        runCatching { tts?.stop() }
+    }
+
     fun shutdown() {
+        pendingSpeech = null
         runCatching {
             tts?.stop()
             tts?.shutdown()

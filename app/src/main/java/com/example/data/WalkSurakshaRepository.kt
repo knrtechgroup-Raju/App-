@@ -43,6 +43,9 @@ data class StoredProgress(
     val language: AppLanguage = AppLanguage.MIX,
     val notificationsEnabled: Boolean = false,
     val isPremiumZeroAds: Boolean = false,
+    val activePlanId: String = "",
+    val freeTrialUsed: Boolean = false,
+    val trialExpiresAtMs: Long = 0L,
     val quizCompletedToday: Boolean = false,
     val redeemedVoucherCodes: Map<String, String> = emptyMap(),
     val voucherShareRewardedIds: Set<String> = emptySet(),
@@ -99,6 +102,9 @@ class WalkSurakshaRepository(private val context: Context) {
         val LANGUAGE_CODE = stringPreferencesKey("app_language_code")
         val NOTIFICATIONS_ENABLED = booleanPreferencesKey("notifications_enabled")
         val PREMIUM_ZERO_ADS = booleanPreferencesKey("premium_zero_ads")
+        val ACTIVE_PLAN_ID = stringPreferencesKey("active_upgrade_plan_id")
+        val FREE_TRIAL_USED = booleanPreferencesKey("free_trial_used")
+        val TRIAL_EXPIRES_AT_MS = longPreferencesKey("trial_expires_at_ms")
         val QUIZ_COMPLETED = booleanPreferencesKey("quiz_completed_today")
         val REDEEMED_VOUCHERS = stringPreferencesKey("redeemed_vouchers_serialized")
         val VOUCHER_SHARE_REWARDED = stringPreferencesKey("voucher_share_rewarded_ids")
@@ -165,6 +171,12 @@ class WalkSurakshaRepository(private val context: Context) {
             )
         }
 
+        val savedPlanId = prefs[Keys.ACTIVE_PLAN_ID].orEmpty()
+        val trialExpiresAt = prefs[Keys.TRIAL_EXPIRES_AT_MS] ?: 0L
+        val rawPremium = prefs[Keys.PREMIUM_ZERO_ADS] ?: false
+        val isTrialExpired = savedPlanId == UpgradePlanOption.FREE_TRIAL.id &&
+            trialExpiresAt > 0L && System.currentTimeMillis() > trialExpiresAt
+
         StoredProgress(
             todaySteps = todayStepsVal,
             weeklyStepGoal = prefs[Keys.WEEKLY_STEP_GOAL] ?: 50000,
@@ -186,7 +198,10 @@ class WalkSurakshaRepository(private val context: Context) {
             birthdayClaimedYear = prefs[Keys.BIRTHDAY_CLAIMED_YEAR] ?: 0,
             language = AppLanguage.fromCode(prefs[Keys.LANGUAGE_CODE]),
             notificationsEnabled = prefs[Keys.NOTIFICATIONS_ENABLED] ?: false,
-            isPremiumZeroAds = prefs[Keys.PREMIUM_ZERO_ADS] ?: false,
+            isPremiumZeroAds = rawPremium && !isTrialExpired,
+            activePlanId = if (isTrialExpired) "" else savedPlanId,
+            freeTrialUsed = prefs[Keys.FREE_TRIAL_USED] ?: false,
+            trialExpiresAtMs = trialExpiresAt,
             quizCompletedToday = prefs[Keys.QUIZ_COMPLETED] ?: false,
             redeemedVoucherCodes = parsedRedeemed,
             voucherShareRewardedIds = parsedShareIds,
@@ -363,10 +378,28 @@ class WalkSurakshaRepository(private val context: Context) {
         }
     }
 
-    suspend fun setPremiumZeroAds(enabled: Boolean) {
+    suspend fun setPremiumZeroAds(enabled: Boolean, planId: String = "") {
         context.walkSurakshaDataStore.edit { prefs ->
             prefs[Keys.PREMIUM_ZERO_ADS] = enabled
+            if (enabled) {
+                if (planId.isNotBlank()) {
+                    prefs[Keys.ACTIVE_PLAN_ID] = planId
+                }
+            } else {
+                prefs[Keys.ACTIVE_PLAN_ID] = ""
+            }
         }
+    }
+
+    suspend fun activateThreeDayFreeTrial(): Long {
+        val expiresAt = System.currentTimeMillis() + (3L * 24L * 60L * 60L * 1000L)
+        context.walkSurakshaDataStore.edit { prefs ->
+            prefs[Keys.PREMIUM_ZERO_ADS] = true
+            prefs[Keys.ACTIVE_PLAN_ID] = UpgradePlanOption.FREE_TRIAL.id
+            prefs[Keys.FREE_TRIAL_USED] = true
+            prefs[Keys.TRIAL_EXPIRES_AT_MS] = expiresAt
+        }
+        return expiresAt
     }
 
     suspend fun claimBirthdayGift(year: Int, bonusCoins: Int): Boolean {
