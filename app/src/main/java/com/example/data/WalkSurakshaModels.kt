@@ -435,7 +435,7 @@ data class AiAgentUiState(
 
 @Immutable
 data class WalkSurakshaUiState(
-    val todaySteps: Int = 1686,
+    val todaySteps: Int = 0,
     val stepGoal: Int = 3000,
     val priorWeekSteps: Int = 10313,
     val weeklyStepGoal: Int = 50000,

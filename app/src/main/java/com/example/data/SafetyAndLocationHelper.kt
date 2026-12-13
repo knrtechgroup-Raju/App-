@@ -672,8 +672,13 @@ class SafetyVoiceHelper(context: Context) : TextToSpeech.OnInitListener {
                 }
             }
             .sortedWith(
-                compareBy<android.speech.tts.Voice> { it.isNetworkConnectionRequired }
+                compareByDescending<android.speech.tts.Voice> { voice ->
+                    val name = voice.name.lowercase()
+                    val isFemale = name.contains("female") || name.contains("woman") || name.contains("wavenet-a") || name.contains("wavenet-c") || name.contains("chirp") || name.contains("natural")
+                    if (isFemale) 2 else 1
+                }
                     .thenByDescending { it.quality }
+                    .thenBy { it.isNetworkConnectionRequired }
                     .thenBy { it.latency }
             )
             .firstOrNull()

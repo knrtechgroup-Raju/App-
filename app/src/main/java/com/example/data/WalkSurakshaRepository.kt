@@ -18,7 +18,7 @@ private val Context.walkSurakshaDataStore: DataStore<Preferences> by preferences
 )
 
 data class StoredProgress(
-    val todaySteps: Int = 1686,
+    val todaySteps: Int = 0,
     val weeklyStepGoal: Int = 50000,
     val coins: Int = 250,
     val waterGlasses: Int = 2,
@@ -153,7 +153,7 @@ class WalkSurakshaRepository(private val context: Context) {
 
         val parsedDailySteps = parseDailyStepsMap(prefs[Keys.WEEKLY_DAILY_STEPS])
         val parsedMeds = parseMedications(prefs[Keys.MEDICATIONS])
-        val todayStepsVal = prefs[Keys.TODAY_STEPS] ?: 1686
+        val todayStepsVal = prefs[Keys.TODAY_STEPS] ?: 0
         val defaultPrior6 = listOf(1420, 1890, 1650, 2240, 1780, 1333) // Sums + 1686 = 11,999
         val last7Days = (6 downTo 0).map { daysAgo ->
             val isoDate = WalkSurakshaCatalog.istDateDaysAgo(daysAgo)
@@ -216,7 +216,7 @@ class WalkSurakshaRepository(private val context: Context) {
         if (delta <= 0) return 0
         var creditedCoins = 0
         context.walkSurakshaDataStore.edit { prefs ->
-            val currentSteps = prefs[Keys.TODAY_STEPS] ?: 1686
+            val currentSteps = prefs[Keys.TODAY_STEPS] ?: 0
             val newSteps = currentSteps + delta
             val prevCoinBuckets = currentSteps / 100
             val newCoinBuckets = newSteps / 100
