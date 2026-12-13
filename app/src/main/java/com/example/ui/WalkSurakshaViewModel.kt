@@ -94,7 +94,13 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
     val healthConnectPermissions: Set<String>
         get() = healthConnectManager.requiredPermissions
 
-    private val stepCounterManager = StepCounterManager(appContext) { delta ->
+    private val stepCounterManager = StepCounterManager(
+        context = appContext,
+        isLiveWalkingActive = {
+            val session = gpsTrackerManager.session.value
+            session.isTracking && !session.isPaused
+        }
+    ) { delta ->
         gpsTrackerManager.onPedometerStepsDuringSession(delta)
         viewModelScope.launch {
             repository.incrementSteps(delta)

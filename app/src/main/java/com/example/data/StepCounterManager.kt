@@ -16,11 +16,12 @@ import kotlinx.coroutines.flow.update
 
 /**
  * Real-time Android Pedometer integration using SensorManager:
- * - Primary: Sensor.TYPE_STEP_COUNTER (hardware cumulative step counter)
- * - Fallback: Sensor.TYPE_STEP_DETECTOR (fires per detected footstep)
+ * Only counts steps when the user is actively tracking a live Walk or Run session via Live GPS Tracker,
+ * preventing passive phone movements from incrementing steps.
  */
 class StepCounterManager(
     private val context: Context,
+    private val isLiveWalkingActive: () -> Boolean,
     private val onStepsDetected: (Int) -> Unit
 ) : SensorEventListener {
 
@@ -83,9 +84,9 @@ class StepCounterManager(
                 isLiveListening = registered,
                 sensorLabel = if (registered) {
                     if (activeSensor.type == Sensor.TYPE_STEP_COUNTER) {
-                        "Live Pedometer (Step Counter)"
+                        "Live Pedometer (Active Walk Only)"
                     } else {
-                        "Live Pedometer (Step Detector)"
+                        "Live Step Detector (Active Walk Only)"
                     }
                 } else {
                     "Sensor unavailable on this device"
@@ -103,6 +104,9 @@ class StepCounterManager(
 
     override fun onSensorChanged(event: SensorEvent?) {
         val sensorEvent = event ?: return
+        // STRICT REQUIREMENT: Only count steps if the user has started a Live Walk / Run session!
+        if (!isLiveWalkingActive()) return
+
         when (sensorEvent.sensor.type) {
             Sensor.TYPE_STEP_COUNTER -> {
                 val totalSinceBoot = sensorEvent.values.firstOrNull()?.toInt() ?: return
@@ -133,13 +137,11 @@ class StepCounterManager(
         }
     }
 
-    override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {
-        // No-op: step counter reports steps directly in onSensorChanged
-    }
+    override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
 
     private fun resolveSensorLabel(): String = when {
-        stepCounterSensor != null -> "Hardware Step Counter Ready"
-        stepDetectorSensor != null -> "Hardware Step Detector Ready"
+        stepCounterSensor != null -> "Hardware Step Counter (Active Walk Only)"
+        stepDetectorSensor != null -> "Hardware Step Detector (Active Walk Only)"
         else -> "No step hardware • Use +500 Walk"
     }
 }
