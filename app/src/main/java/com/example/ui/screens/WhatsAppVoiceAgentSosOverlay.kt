@@ -53,6 +53,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -109,6 +110,12 @@ fun WhatsAppVoiceAgentSosScreen(
     var elapsedSeconds by remember(state.timeText, state.isVisible) { mutableIntStateOf(0) }
     val teluguWords = remember(state.teluguTranscript) { state.teluguTranscript.split(" ") }
     var visibleTeluguWords by remember(state.teluguTranscript, state.isVisible) { mutableIntStateOf(0) }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            onEndCallSafe()
+        }
+    }
 
     LaunchedEffect(state.isVisible, state.timeText) {
         elapsedSeconds = 0
