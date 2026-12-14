@@ -40,6 +40,7 @@ import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Map
 import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.OpenInNew
+import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Share
@@ -85,6 +86,7 @@ import com.example.data.LocalizedStrings
 import com.example.data.SafetyLocationHelper
 import com.example.ui.components.LeafletOsmMapView
 import com.example.ui.theme.InkPrimary
+import com.example.ui.theme.InkSecondary
 import com.example.ui.theme.PureWhite
 import com.example.ui.theme.RefBlue
 import com.example.ui.theme.RefBlueSoft
@@ -134,6 +136,9 @@ fun LiveGpsTrackerScreen(
     val context = LocalContext.current
     var isSatelliteMode by remember { mutableStateOf(false) }
     var isControlsLocked by remember { mutableStateOf(false) }
+    var showMusicDialog by remember { mutableStateOf(false) }
+    var currentSongTitle by remember { mutableStateOf("Telugu Workout & Walking Beats") }
+    var isMusicPlaying by remember { mutableStateOf(false) }
 
     var hasLocationPermission by remember {
         mutableStateOf(SafetyLocationHelper.hasLocationPermission(context))
@@ -757,6 +762,20 @@ fun LiveGpsTrackerScreen(
                                 Text("+Track Route Point (GPS Test)", color = SurakshaGreenDark)
                             }
                         }
+
+                        OutlinedButton(
+                            onClick = { showMusicDialog = true },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(48.dp)
+                                .testTag("open_music_player_button"),
+                            shape = RoundedCornerShape(12.dp),
+                            border = BorderStroke(1.2.dp, SurakshaOrange)
+                        ) {
+                            Icon(Icons.Rounded.MusicNote, contentDescription = null, tint = SurakshaOrange, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(if (isMusicPlaying) "♫ Playing: $currentSongTitle" else "♫ Walk Music & Workout Player", color = SurakshaOrange, maxLines = 1)
+                        }
                     }
                 }
 
@@ -877,6 +896,75 @@ fun LiveGpsTrackerScreen(
                             }
                         }
                     }
+                }
+
+                // Music Player Dialog
+                if (showMusicDialog) {
+                    androidx.compose.material3.AlertDialog(
+                        onDismissRequest = { showMusicDialog = false },
+                        icon = { Icon(Icons.Rounded.MusicNote, contentDescription = null, tint = SurakshaOrange, modifier = Modifier.size(32.dp)) },
+                        title = { Text("Walk & Workout Music Player", fontWeight = FontWeight.Bold) },
+                        text = {
+                            Column(
+                                verticalArrangement = Arrangement.spacedBy(10.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text("Walk చేస్తున్నప్పుడు మీ favorite పాటలు ఎంజాయ్ చేయండి!", style = MaterialTheme.typography.bodyMedium)
+                                val playlist = listOf(
+                                    "Telugu Workout Energy Beats",
+                                    "Morning Walk Flute & Nature",
+                                    "Power Running Motivation Mix",
+                                    "Calm Evening Walk Melodies"
+                                )
+                                playlist.forEach { song ->
+                                    Surface(
+                                        onClick = {
+                                            currentSongTitle = song
+                                            isMusicPlaying = true
+                                            Toast.makeText(context, "Playing: $song", Toast.LENGTH_SHORT).show()
+                                        },
+                                        shape = RoundedCornerShape(12.dp),
+                                        color = if (currentSongTitle == song && isMusicPlaying) SurakshaOrangeSoft else SurfaceMuted,
+                                        border = if (currentSongTitle == song && isMusicPlaying) BorderStroke(1.dp, SurakshaOrange) else null,
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.padding(12.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = if (currentSongTitle == song && isMusicPlaying) Icons.Rounded.PlayArrow else Icons.Rounded.MusicNote,
+                                                contentDescription = null,
+                                                tint = if (currentSongTitle == song && isMusicPlaying) SurakshaOrange else InkSecondary
+                                            )
+                                            Text(
+                                                text = song,
+                                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = if (currentSongTitle == song && isMusicPlaying) FontWeight.Bold else FontWeight.Normal),
+                                                color = InkPrimary
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        confirmButton = {
+                            Button(
+                                onClick = {
+                                    isMusicPlaying = !isMusicPlaying
+                                    Toast.makeText(context, if (isMusicPlaying) "Music Playing" else "Music Paused", Toast.LENGTH_SHORT).show()
+                                },
+                                colors = ButtonDefaults.buttonColors(containerColor = SurakshaOrange)
+                            ) {
+                                Text(if (isMusicPlaying) "Pause Music" else "Play Music")
+                            }
+                        },
+                        dismissButton = {
+                            androidx.compose.material3.TextButton(onClick = { showMusicDialog = false }) {
+                                Text("Close")
+                            }
+                        }
+                    )
                 }
             }
         }
