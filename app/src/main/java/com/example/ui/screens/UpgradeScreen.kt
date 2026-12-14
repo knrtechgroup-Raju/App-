@@ -452,6 +452,42 @@ fun UpgradeScreen(
                     }
                 }
 
+                // Pro Benefits Highlights Card
+                Card(
+                    shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(containerColor = PureWhite),
+                    border = BorderStroke(1.dp, SurakshaGreenBorder),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Text(
+                            text = "WalkSuraksha Pro Benefits (అన్ని ప్రయోజనాలు):",
+                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                            color = SurakshaGreenDark
+                        )
+                        val benefits = listOf(
+                            "0 Ads / No Advertisements (యాడ్-ఫ్రీ అనుభవం)",
+                            "2x Walk Coins on every walk & run (డబుల్ కాయిన్స్)",
+                            "Unlimited AI Voice Assistant in Telugu & English",
+                            "Advanced Family Fall Guard & 3-Contact SOS Alert",
+                            "Auto-Sync with All Brand Smartwatches (boAt, Noise, Apple, Samsung...)",
+                            "TATA AIA Insurance Gift Voucher Rewards & Priority Support"
+                        )
+                        benefits.forEach { b ->
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = SurakshaGreen, modifier = Modifier.size(16.dp))
+                                Text(text = b, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface)
+                            }
+                        }
+                    }
+                }
+
                 // Upgrade Plans Section: 3 Days Free Trial, Monthly ₹199, Yearly Offer ₹999
                 Text(
                     text = "Choose Your Upgrade Plan",

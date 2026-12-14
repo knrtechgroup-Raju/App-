@@ -58,6 +58,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -294,13 +295,31 @@ fun InsurancePlansScreen(
 }
 
 @Composable
+private fun getCategoryColor(category: String): Color {
+    return when (category) {
+        "Term Insurance" -> Color(0xFF0F2C59)      // Navy Blue
+        "Savings & Income" -> Color(0xFF0A5C36)    // Emerald Green
+        "Wealth & ULIP" -> Color(0xFF4A148C)       // Royal Purple
+        "Child Insurance" -> Color(0xFFE65100)     // Warm Amber/Orange
+        "Retirement & Pension" -> Color(0xFF263238) // Slate Dark
+        "Health Insurance" -> Color(0xFF00695C)    // Teal
+        "Group Insurance" -> Color(0xFF880E4F)     // Corporate Burgundy
+        else -> AccentInsuranceDarkBlue
+    }
+}
+
+@Composable
 private fun TataAiaPlanCard(
     plan: TataAiaPlan,
     onGetQuoteClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val planColor = getCategoryColor(plan.planCategory)
+    val planSoftColor = planColor.copy(alpha = 0.12f)
+    val planBorderColor = planColor.copy(alpha = 0.3f)
+
     AccentLeftBorderCard(
-        accentColor = AccentInsuranceDarkBlue,
+        accentColor = planColor,
         cornerRadius = 20.dp,
         leftBorderWidth = if (plan.isFlagship) 6.dp else 5.dp,
         modifier = modifier.testTag("plan_card_${plan.id}")
@@ -324,31 +343,31 @@ private fun TataAiaPlanCard(
                     Icon(
                         imageVector = Icons.Rounded.Shield,
                         contentDescription = null,
-                        tint = AccentInsuranceDarkBlue
+                        tint = planColor
                     )
                     Column {
                         Text(
                             text = plan.name,
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                            color = AccentInsuranceDarkBlue
+                            color = planColor
                         )
                         Text(
                             text = plan.planCategory,
                             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                            color = AccentInsuranceDarkBlue
+                            color = planColor
                         )
                     }
                 }
 
                 Surface(
-                    color = AccentInsuranceDarkBlueSoft,
+                    color = planSoftColor,
                     shape = RoundedCornerShape(10.dp),
-                    border = BorderStroke(1.dp, AccentInsuranceDarkBlue.copy(alpha = 0.28f))
+                    border = BorderStroke(1.dp, planBorderColor)
                 ) {
                     Text(
                         text = plan.premiumLabel,
                         style = MaterialTheme.typography.labelLarge,
-                        color = AccentInsuranceDarkBlue,
+                        color = planColor,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                     )
                 }
@@ -356,14 +375,14 @@ private fun TataAiaPlanCard(
 
             // Cover / Income Highlight Row
             Surface(
-                color = AccentInsuranceDarkBlueSoft.copy(alpha = 0.65f),
+                color = planSoftColor,
                 shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
                     text = plan.coverOrIncomeLabel,
                     style = MaterialTheme.typography.titleSmall,
-                    color = AccentInsuranceDarkBlue,
+                    color = planColor,
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
                 )
             }
@@ -384,9 +403,9 @@ private fun TataAiaPlanCard(
 
             // Gift Voucher Badge + Get Quote Button
             Surface(
-                color = AccentInsuranceDarkBlueSoft,
+                color = planSoftColor,
                 shape = RoundedCornerShape(10.dp),
-                border = BorderStroke(1.dp, AccentInsuranceDarkBlue.copy(alpha = 0.25f)),
+                border = BorderStroke(1.dp, planBorderColor),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
@@ -397,13 +416,13 @@ private fun TataAiaPlanCard(
                     Icon(
                         imageVector = Icons.Rounded.CardGiftcard,
                         contentDescription = null,
-                        tint = AccentInsuranceDarkBlue,
+                        tint = planColor,
                         modifier = Modifier.size(16.dp)
                     )
                     Text(
                         text = plan.rewardVoucherLabel,
                         style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                        color = AccentInsuranceDarkBlue
+                        color = planColor
                     )
                 }
             }
@@ -416,7 +435,7 @@ private fun TataAiaPlanCard(
                     .testTag("get_quote_${plan.id}"),
                 shape = RoundedCornerShape(14.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = AccentInsuranceDarkBlue,
+                    containerColor = planColor,
                     contentColor = PureWhite
                 )
             ) {
