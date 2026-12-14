@@ -24,12 +24,16 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.Cake
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.NotificationsActive
+import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.PlayCircle
 import androidx.compose.material.icons.rounded.WorkspacePremium
 import androidx.compose.material3.Button
@@ -71,10 +75,14 @@ import androidx.compose.ui.unit.dp
 import androidx.credentials.CredentialManager
 import com.example.R
 import com.example.data.AppLanguage
+import com.example.data.AppThemeMode
 import com.example.data.FirebaseManager
 import com.example.data.LocalizedStrings
 import com.example.data.WalkSurakshaUiState
 import com.example.notifications.ReminderScheduler
+import com.example.ui.theme.ForestGreenPrimary
+import com.example.ui.theme.LimeAccent
+import com.example.ui.theme.LimeDeepInk
 import com.example.ui.theme.PureWhite
 import com.example.ui.theme.SurakshaGreen
 import com.example.ui.theme.SurakshaGreenBorder
@@ -82,7 +90,8 @@ import com.example.ui.theme.SurakshaGreenDark
 import com.example.ui.theme.SurakshaGreenSoft
 import com.example.ui.theme.SurakshaOrange
 import com.example.ui.theme.SurakshaOrangeBorder
-import com.example.ui.theme.SurakshaOrangeSoft
+import com.example.ui.theme.WalkTheme
+import com.example.ui.theme.bilingualText
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -94,9 +103,11 @@ fun SettingsScreen(
     uiState: WalkSurakshaUiState,
     strings: LocalizedStrings,
     onSelectLanguage: (AppLanguage) -> Unit,
+    onSelectThemeMode: (AppThemeMode) -> Unit = {},
     onSaveUserProfile: (String, String, String) -> Unit,
     onToggleNotifications: (Boolean) -> Unit,
     onAuthUpdated: () -> Unit,
+    onLogoutMobileOtp: () -> Unit = {},
     onOpenRewardAd: () -> Unit,
     onToggleZeroAdsPro: (Boolean) -> Unit,
     onPreviewBirthday: () -> Unit,
@@ -142,8 +153,8 @@ fun SettingsScreen(
             TopAppBar(
                 title = {
                     Column {
-                        Text(strings.settingsTitle, style = MaterialTheme.typography.titleLarge, color = PureWhite)
-                        Text(strings.settingsSubtitle, style = MaterialTheme.typography.labelSmall, color = PureWhite.copy(alpha = 0.9f))
+                        Text(bilingualText(strings.settingsTitle), style = MaterialTheme.typography.headlineMedium, color = PureWhite)
+                        Text(bilingualText(strings.settingsSubtitle), style = MaterialTheme.typography.labelSmall, color = PureWhite.copy(alpha = 0.9f))
                     }
                 },
                 navigationIcon = {
@@ -175,11 +186,74 @@ fun SettingsScreen(
                     .fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
+                // 0. Theme Mode (Light / Dark / System)
+                val walkPalette = WalkTheme.colors
+                Card(
+                    shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(containerColor = walkPalette.cardSurface),
+                    border = BorderStroke(1.dp, walkPalette.cardBorder)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(Icons.Rounded.Palette, contentDescription = null, tint = ForestGreenPrimary)
+                            Text(
+                                text = "Appearance • Light & Dark Mode",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = walkPalette.inkPrimary
+                            )
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            AppThemeMode.entries.forEach { mode ->
+                                val selected = uiState.themeMode == mode
+                                val modeIcon = when (mode) {
+                                    AppThemeMode.LIGHT -> Icons.Rounded.LightMode
+                                    AppThemeMode.DARK -> Icons.Rounded.DarkMode
+                                    AppThemeMode.SYSTEM -> Icons.Rounded.Palette
+                                }
+                                FilterChip(
+                                    selected = selected,
+                                    onClick = { onSelectThemeMode(mode) },
+                                    label = {
+                                        Text(
+                                            text = when (mode) {
+                                                AppThemeMode.SYSTEM -> "Auto"
+                                                AppThemeMode.LIGHT -> "Light"
+                                                AppThemeMode.DARK -> "Dark"
+                                            },
+                                            style = MaterialTheme.typography.labelLarge
+                                        )
+                                    },
+                                    leadingIcon = {
+                                        Icon(modeIcon, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    },
+                                    colors = FilterChipDefaults.filterChipColors(
+                                        selectedContainerColor = LimeAccent,
+                                        selectedLabelColor = LimeDeepInk,
+                                        selectedLeadingIconColor = LimeDeepInk
+                                    ),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .testTag("theme_mode_${mode.code}")
+                                )
+                            }
+                        }
+                    }
+                }
+
                 // 1. Language Switcher (Telugu / English / Telugu+English Mix Default)
                 Card(
                     shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = PureWhite),
-                    border = BorderStroke(1.dp, SurakshaGreenBorder)
+                    colors = CardDefaults.cardColors(containerColor = walkPalette.cardSurface),
+                    border = BorderStroke(1.dp, walkPalette.cardBorder)
                 ) {
                     Column(
                         modifier = Modifier.padding(16.dp),
@@ -190,12 +264,12 @@ fun SettingsScreen(
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Icon(Icons.Rounded.Language, contentDescription = null, tint = SurakshaGreen)
-                            Text(strings.languageSectionTitle, style = MaterialTheme.typography.titleMedium, color = SurakshaGreenDark)
+                            Text(bilingualText(strings.languageSectionTitle), style = MaterialTheme.typography.titleLarge, color = SurakshaGreenDark)
                         }
 
                         Text(
                             text = "Saved automatically • All pages update immediately!",
-                            style = MaterialTheme.typography.bodySmall,
+                            style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
 
@@ -237,8 +311,8 @@ fun SettingsScreen(
                 // 2. Registered User Profile & Birthday (For FCM Notifications + Birthday Gift)
                 Card(
                     shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = PureWhite),
-                    border = BorderStroke(1.dp, SurakshaOrangeBorder)
+                    colors = CardDefaults.cardColors(containerColor = walkPalette.cardSurface),
+                    border = BorderStroke(1.dp, walkPalette.goldBorder)
                 ) {
                     Column(
                         modifier = Modifier.padding(16.dp),
@@ -254,7 +328,7 @@ fun SettingsScreen(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 Icon(Icons.Rounded.AccountCircle, contentDescription = null, tint = SurakshaOrange)
-                                Text("Registered Profile & Birthday", style = MaterialTheme.typography.titleMedium)
+                                Text("Registered Profile & Birthday", style = MaterialTheme.typography.titleLarge)
                             }
                             if (uiState.isRegisteredUser) {
                                 Surface(color = SurakshaGreenSoft, shape = RoundedCornerShape(50)) {
@@ -353,14 +427,39 @@ fun SettingsScreen(
                             Spacer(modifier = Modifier.width(6.dp))
                             Text("Open Birthday 500 Coins Gift 🎂", color = SurakshaOrange)
                         }
+
+                        if (uiState.isMobileOtpLoggedIn) {
+                            OutlinedButton(
+                                onClick = onLogoutMobileOtp,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(48.dp)
+                                    .testTag("settings_logout_button"),
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.error),
+                                shape = RoundedCornerShape(14.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Rounded.Logout,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.error,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = "Logout (Mobile OTP)",
+                                    color = MaterialTheme.colorScheme.error,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
                     }
                 }
 
                 // 3. Notifications (Registered Users Only - FCM + 6 AM / 2 PM / 8 PM)
                 Card(
                     shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = PureWhite),
-                    border = BorderStroke(1.dp, SurakshaGreenBorder)
+                    colors = CardDefaults.cardColors(containerColor = walkPalette.cardSurface),
+                    border = BorderStroke(1.dp, walkPalette.cardBorder)
                 ) {
                     Column(
                         modifier = Modifier.padding(16.dp),
@@ -378,9 +477,9 @@ fun SettingsScreen(
                             ) {
                                 Icon(Icons.Rounded.NotificationsActive, contentDescription = null, tint = SurakshaGreen)
                                 Column {
-                                    Text(strings.notificationsSectionTitle, style = MaterialTheme.typography.titleMedium)
+                                    Text(bilingualText(strings.notificationsSectionTitle), style = MaterialTheme.typography.titleLarge)
                                     Text(
-                                        text = strings.notificationsRegisteredOnlyNote,
+                                        text = bilingualText(strings.notificationsRegisteredOnlyNote),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -430,8 +529,8 @@ fun SettingsScreen(
                 // 4. User-Friendly Ads & Premium Rs 99/month = 0 Ads
                 Card(
                     shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = PureWhite),
-                    border = BorderStroke(1.dp, SurakshaOrangeBorder)
+                    colors = CardDefaults.cardColors(containerColor = walkPalette.cardSurface),
+                    border = BorderStroke(1.dp, walkPalette.goldBorder)
                 ) {
                     Column(
                         modifier = Modifier.padding(16.dp),
@@ -442,12 +541,12 @@ fun SettingsScreen(
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Icon(Icons.Rounded.WorkspacePremium, contentDescription = null, tint = SurakshaOrange)
-                            Text(strings.upgradeZeroAdsTitle, style = MaterialTheme.typography.titleMedium)
+                            Text(bilingualText(strings.upgradeZeroAdsTitle), style = MaterialTheme.typography.titleLarge)
                         }
 
                         Text(
                             text = "User-Friendly Policy: Only 1 Banner Ad at Bottom of Home Page Only. Zero Ads in Quiz, Walk, SOS & Emergency!",
-                            style = MaterialTheme.typography.bodySmall,
+                            style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
 
@@ -456,7 +555,7 @@ fun SettingsScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("Pro (3d Free • ₹199/mo • ₹999/yr)", style = MaterialTheme.typography.titleSmall)
+                            Text("Pro (3d Free • ₹199/mo • ₹999/yr)", style = MaterialTheme.typography.titleMedium)
                             Switch(
                                 checked = uiState.isPremiumZeroAds,
                                 onCheckedChange = onToggleZeroAdsPro,
@@ -475,7 +574,7 @@ fun SettingsScreen(
                         ) {
                             Icon(Icons.Rounded.PlayCircle, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text(strings.watchAdGetCoins)
+                            Text(bilingualText(strings.watchAdGetCoins), style = MaterialTheme.typography.labelLarge)
                         }
                     }
                 }

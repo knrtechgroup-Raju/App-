@@ -1,0 +1,24 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <path
+        android:fillColor="#6C3CE9"
+        android:pathData="M14,4h20c5.52,0 10,4.48 10,10v20c0,5.52 -4.48,10 -10,10H14C8.48,44 4,39.52 4,34V14C4,8.48 8.48,4 14,4z" />
+    <!-- Gamepad body -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M16.5,17h15c3.5,0 6.2,3.1 6.7,7.5l0.6,5.2c0.25,2.2 -1.9,3.8 -3.9,2.8l-4.4,-2.2c-0.9,-0.45 -1.9,-0.7 -2.9,-0.7h-7.2c-1,0 -2,0.25 -2.9,0.7l-4.4,2.2c-2,1 -4.15,-0.6 -3.9,-2.8l0.6,-5.2C10.3,20.1 13,17 16.5,17z" />
+    <!-- D-pad -->
+    <path
+        android:fillColor="#6C3CE9"
+        android:pathData="M15.5,20.5h2v2.5h2.5v2h-2.5v2.5h-2v-2.5H13v-2h2.5z" />
+    <!-- Buttons -->
+    <path
+        android:fillColor="#FF5252"
+        android:pathData="M31.5,21.5m-1.5,0a1.5,1.5 0 1,1 3,0a1.5,1.5 0 1,1 -3,0" />
+    <path
+        android:fillColor="#00C853"
+        android:pathData="M31.5,26.5m-1.5,0a1.5,1.5 0 1,1 3,0a1.5,1.5 0 1,1 -3,0" />
+</vector>

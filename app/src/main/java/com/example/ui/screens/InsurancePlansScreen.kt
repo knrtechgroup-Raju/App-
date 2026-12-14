@@ -2,28 +2,33 @@ package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.ArrowDropDown
 import androidx.compose.material.icons.rounded.CardGiftcard
 import androidx.compose.material.icons.rounded.CheckCircle
@@ -33,12 +38,12 @@ import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -48,8 +53,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -58,13 +61,20 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.credentials.CredentialManager
 import com.example.R
 import com.example.data.FirebaseManager
@@ -74,14 +84,21 @@ import com.example.data.WalkSurakshaCatalog
 import com.example.data.WalkSurakshaUiState
 import com.example.ui.components.AccentLeftBorderCard
 import com.example.ui.theme.AccentInsuranceDarkBlue
-import com.example.ui.theme.AccentInsuranceDarkBlueSoft
+import com.example.ui.theme.EmeraldProgress
+import com.example.ui.theme.ForestGreenDeep
+import com.example.ui.theme.ForestGreenPrimary
+import com.example.ui.theme.LimeAccent
+import com.example.ui.theme.NotoSansTeluguFamily
 import com.example.ui.theme.PureWhite
+import com.example.ui.theme.RefOrange
 import com.example.ui.theme.SurakshaGreen
 import com.example.ui.theme.SurakshaGreenDark
 import com.example.ui.theme.SurakshaGreenSoft
 import com.example.ui.theme.SurakshaOrange
 import com.example.ui.theme.SurakshaOrangeBorder
 import com.example.ui.theme.SurakshaOrangeSoft
+import com.example.ui.theme.WalkTheme
+import com.example.ui.theme.bilingualText
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -116,64 +133,242 @@ fun InsurancePlansScreen(
         )
     }
 
+    val walkPalette = WalkTheme.colors
+    val accentForest = if (walkPalette.isDark) walkPalette.limeAccent else ForestGreenPrimary
+
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = walkPalette.canvasBg,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text(
-                            text = "TATA AIA Insurance Plans",
-                            style = MaterialTheme.typography.titleLarge,
-                            color = PureWhite
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(
+                        Brush.horizontalGradient(
+                            colors = listOf(walkPalette.heroTop, walkPalette.heroMid)
                         )
-                        Text(
-                            text = "Gift Voucher Only • Telugu & English Benefits",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = PureWhite.copy(alpha = 0.9f)
-                        )
-                    }
-                },
-                navigationIcon = {
-                    Row {
-                        IconButton(
-                            onClick = onOpenDrawer,
-                            modifier = Modifier.testTag("plans_menu_button")
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Menu,
-                                contentDescription = "Open menu",
-                                tint = PureWhite
-                            )
-                        }
-                        IconButton(
-                            onClick = onBack,
-                            modifier = Modifier.testTag("plans_back_button")
-                        ) {
+                    )
+                    .statusBarsPadding()
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Surface(
+                        onClick = onBack,
+                        shape = CircleShape,
+                        color = PureWhite.copy(alpha = 0.16f),
+                        modifier = Modifier
+                            .size(44.dp)
+                            .testTag("plans_back_button")
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                                 contentDescription = stringResource(R.string.cd_back),
-                                tint = PureWhite
+                                tint = PureWhite,
+                                modifier = Modifier.size(20.dp)
                             )
                         }
                     }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = SurakshaGreen)
-            )
+
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Insurance Plans",
+                            style = MaterialTheme.typography.headlineMedium,
+                            color = PureWhite,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = "TATA AIA Gift Voucher Only • Telugu & English",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = PureWhite.copy(alpha = 0.85f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+
+                Surface(
+                    onClick = onOpenDrawer,
+                    shape = CircleShape,
+                    color = PureWhite.copy(alpha = 0.16f),
+                    modifier = Modifier
+                        .size(44.dp)
+                        .testTag("plans_menu_button")
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Rounded.Menu,
+                            contentDescription = "Open menu",
+                            tint = PureWhite,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+            }
         }
     ) { innerPadding ->
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
+                .background(walkPalette.canvasBg)
                 .padding(innerPadding)
                 .navigationBarsPadding(),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(14.dp),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp)
+            contentPadding = PaddingValues(16.dp)
         ) {
+            // Flagship Family Protection Hero Card (Reference Bottom-Left #1)
+            item {
+                val flagshipPlan = plans.firstOrNull()
+                Surface(
+                    shape = RoundedCornerShape(24.dp),
+                    color = walkPalette.cardSurface,
+                    border = BorderStroke(1.dp, walkPalette.cardBorder),
+                    shadowElevation = 3.dp,
+                    modifier = Modifier
+                        .widthIn(max = 600.dp)
+                        .fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        // Top gradient hero illustration area
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(
+                                    Brush.verticalGradient(
+                                        colors = listOf(walkPalette.heroTop, walkPalette.heroMid)
+                                    )
+                                )
+                                .padding(horizontal = 20.dp, vertical = 18.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Text(
+                                        text = "Protect Your Family",
+                                        style = MaterialTheme.typography.headlineMedium,
+                                        color = PureWhite
+                                    )
+                                    Text(
+                                        text = "Live Worry Free",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = LimeAccent
+                                    )
+                                }
+                                FamilyProtectionShieldArt(modifier = Modifier.size(72.dp))
+                            }
+                        }
+
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(18.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            // TATA AIA Emblem Strip
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Surface(
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = if (walkPalette.isDark) Color(0xFF1E3A8A) else Color(0xFFE0ECFF)
+                                ) {
+                                    Text(
+                                        text = "TATA AIA",
+                                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
+                                        color = if (walkPalette.isDark) PureWhite else Color(0xFF0B3B8C),
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                                    )
+                                }
+                                Column {
+                                    Text(
+                                        text = "LIFE INSURANCE",
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontWeight = FontWeight.Bold,
+                                            letterSpacing = 0.8.sp
+                                        ),
+                                        color = Color(0xFFE11D48)
+                                    )
+                                    Text(
+                                        text = "Coins = Gift Voucher Reward Only",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = walkPalette.inkSecondary
+                                    )
+                                }
+                            }
+
+                            listOf(
+                                "Family Protection",
+                                "Child Education",
+                                "Retirement Planning"
+                            ).forEach { highlight ->
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.CheckCircle,
+                                        contentDescription = null,
+                                        tint = EmeraldProgress,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                    Text(
+                                        text = highlight,
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = walkPalette.inkPrimary
+                                    )
+                                }
+                            }
+
+                            if (flagshipPlan != null) {
+                                Button(
+                                    onClick = {
+                                        onResetLeadState()
+                                        selectedPlanForQuote = flagshipPlan
+                                    },
+                                    shape = RoundedCornerShape(50),
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = ForestGreenPrimary,
+                                        contentColor = PureWhite
+                                    ),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(50.dp)
+                                ) {
+                                    Text(
+                                        text = "Get Quote",
+                                        style = MaterialTheme.typography.labelLarge
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
             item {
                 AccentLeftBorderCard(
-                    accentColor = AccentInsuranceDarkBlue,
+                    accentColor = ForestGreenPrimary,
                     cornerRadius = 18.dp,
                     modifier = Modifier.widthIn(max = 600.dp)
                 ) {
@@ -185,18 +380,18 @@ fun InsurancePlansScreen(
                         Icon(
                             imageVector = Icons.Rounded.CardGiftcard,
                             contentDescription = null,
-                            tint = AccentInsuranceDarkBlue
+                            tint = accentForest
                         )
                         Column {
                             Text(
                                 text = "Gift Voucher Reward Only (NO Premium Discount)",
-                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                color = AccentInsuranceDarkBlue
+                                style = MaterialTheme.typography.titleMedium,
+                                color = accentForest
                             )
                             Text(
-                                text = "Mee ${uiState.coins} Coins = Rs ${uiState.coins} FREE Gift Voucher labhistundi! Premium rate fixed untundi.",
+                                text = bilingualText("Mee ${uiState.coins} Coins = Rs ${uiState.coins} FREE Gift Voucher labhistundi! Premium rate fixed untundi."),
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = walkPalette.inkSecondary
                             )
                         }
                     }
@@ -216,7 +411,7 @@ fun InsurancePlansScreen(
                             onClick = { selectedCategory = category },
                             label = { Text(category) },
                             colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = AccentInsuranceDarkBlue,
+                                selectedContainerColor = ForestGreenPrimary,
                                 selectedLabelColor = PureWhite
                             )
                         )
@@ -248,12 +443,12 @@ fun InsurancePlansScreen(
                     ) {
                         Text(
                             text = "Saved Quote Requests (Firebase Leads)",
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                            color = AccentInsuranceDarkBlue
+                            style = MaterialTheme.typography.titleLarge,
+                            color = accentForest
                         )
                         uiState.mySubmittedLeads.forEach { lead ->
                             AccentLeftBorderCard(
-                                accentColor = AccentInsuranceDarkBlue,
+                                accentColor = ForestGreenPrimary,
                                 cornerRadius = 14.dp
                             ) {
                                 Row(
@@ -264,17 +459,17 @@ fun InsurancePlansScreen(
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
                                             text = lead.planName,
-                                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                            color = AccentInsuranceDarkBlue
+                                            style = MaterialTheme.typography.titleMedium,
+                                            color = walkPalette.inkPrimary
                                         )
                                         Text(
                                             text = "${lead.name} • ${lead.mobileNumber}",
                                             style = MaterialTheme.typography.bodyMedium,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            color = walkPalette.inkSecondary
                                         )
                                     }
                                     Surface(
-                                        color = AccentInsuranceDarkBlue,
+                                        color = ForestGreenPrimary,
                                         shape = RoundedCornerShape(50)
                                     ) {
                                         Text(
@@ -295,16 +490,59 @@ fun InsurancePlansScreen(
 }
 
 @Composable
+private fun FamilyProtectionShieldArt(modifier: Modifier = Modifier) {
+    Canvas(modifier = modifier) {
+        val w = size.width
+        val h = size.height
+        drawCircle(
+            color = LimeAccent.copy(alpha = 0.22f),
+            radius = w * 0.46f,
+            center = Offset(w * 0.5f, h * 0.5f)
+        )
+        drawRoundRect(
+            color = LimeAccent,
+            topLeft = Offset(w * 0.22f, h * 0.16f),
+            size = Size(w * 0.56f, h * 0.66f),
+            cornerRadius = CornerRadius(14.dp.toPx(), 14.dp.toPx())
+        )
+        // Family silhouette circles inside shield
+        drawCircle(color = ForestGreenDeep, radius = w * 0.08f, center = Offset(w * 0.40f, h * 0.36f))
+        drawCircle(color = ForestGreenDeep, radius = w * 0.075f, center = Offset(w * 0.60f, h * 0.38f))
+        drawCircle(color = ForestGreenDeep, radius = w * 0.055f, center = Offset(w * 0.50f, h * 0.50f))
+        drawRoundRect(
+            color = ForestGreenDeep,
+            topLeft = Offset(w * 0.31f, h * 0.52f),
+            size = Size(w * 0.38f, h * 0.20f),
+            cornerRadius = CornerRadius(6.dp.toPx(), 6.dp.toPx())
+        )
+    }
+}
+
+@Composable
 private fun getCategoryColor(category: String): Color {
-    return when (category) {
-        "Term Insurance" -> Color(0xFF0F2C59)      // Navy Blue
-        "Savings & Income" -> Color(0xFF0A5C36)    // Emerald Green
-        "Wealth & ULIP" -> Color(0xFF4A148C)       // Royal Purple
-        "Child Insurance" -> Color(0xFFE65100)     // Warm Amber/Orange
-        "Retirement & Pension" -> Color(0xFF263238) // Slate Dark
-        "Health Insurance" -> Color(0xFF00695C)    // Teal
-        "Group Insurance" -> Color(0xFF880E4F)     // Corporate Burgundy
-        else -> AccentInsuranceDarkBlue
+    val isDark = WalkTheme.colors.isDark
+    return if (isDark) {
+        when (category) {
+            "Term Insurance" -> Color(0xFF93C5FD)
+            "Savings & Income" -> LimeAccent
+            "Wealth & ULIP" -> Color(0xFFD8B4FE)
+            "Child Insurance" -> Color(0xFFFDBA74)
+            "Retirement & Pension" -> Color(0xFFA7F3D0)
+            "Health Insurance" -> Color(0xFF5EEAD4)
+            "Group Insurance" -> Color(0xFFF9A8D4)
+            else -> LimeAccent
+        }
+    } else {
+        when (category) {
+            "Term Insurance" -> Color(0xFF0F2C59)
+            "Savings & Income" -> ForestGreenPrimary
+            "Wealth & ULIP" -> Color(0xFF4A148C)
+            "Child Insurance" -> Color(0xFFE65100)
+            "Retirement & Pension" -> Color(0xFF263238)
+            "Health Insurance" -> Color(0xFF00695C)
+            "Group Insurance" -> Color(0xFF880E4F)
+            else -> AccentInsuranceDarkBlue
+        }
     }
 }
 
@@ -314,9 +552,11 @@ private fun TataAiaPlanCard(
     onGetQuoteClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val walkPalette = WalkTheme.colors
     val planColor = getCategoryColor(plan.planCategory)
-    val planSoftColor = planColor.copy(alpha = 0.12f)
-    val planBorderColor = planColor.copy(alpha = 0.3f)
+    val planSoftColor = planColor.copy(alpha = if (walkPalette.isDark) 0.16f else 0.10f)
+    val planBorderColor = planColor.copy(alpha = 0.35f)
+    val buttonColor = if (walkPalette.isDark) ForestGreenPrimary else planColor
 
     AccentLeftBorderCard(
         accentColor = planColor,
@@ -348,12 +588,12 @@ private fun TataAiaPlanCard(
                     Column {
                         Text(
                             text = plan.name,
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                            style = MaterialTheme.typography.titleMedium,
                             color = planColor
                         )
                         Text(
                             text = plan.planCategory,
-                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                            style = MaterialTheme.typography.labelSmall,
                             color = planColor
                         )
                     }
@@ -373,7 +613,6 @@ private fun TataAiaPlanCard(
                 }
             }
 
-            // Cover / Income Highlight Row
             Surface(
                 color = planSoftColor,
                 shape = RoundedCornerShape(12.dp),
@@ -387,21 +626,19 @@ private fun TataAiaPlanCard(
                 )
             }
 
-            // Bilingual English + Telugu features
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
-                    text = plan.featuresEnglish,
+                    text = bilingualText(plan.featuresEnglish),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = walkPalette.inkPrimary
                 )
                 Text(
-                    text = plan.featuresTelugu,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    text = bilingualText(plan.featuresTelugu),
+                    style = MaterialTheme.typography.bodyMedium.copy(fontFamily = NotoSansTeluguFamily),
+                    color = walkPalette.inkSecondary
                 )
             }
 
-            // Gift Voucher Badge + Get Quote Button
             Surface(
                 color = planSoftColor,
                 shape = RoundedCornerShape(10.dp),
@@ -421,7 +658,7 @@ private fun TataAiaPlanCard(
                     )
                     Text(
                         text = plan.rewardVoucherLabel,
-                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
                         color = planColor
                     )
                 }
@@ -435,7 +672,7 @@ private fun TataAiaPlanCard(
                     .testTag("get_quote_${plan.id}"),
                 shape = RoundedCornerShape(14.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = planColor,
+                    containerColor = buttonColor,
                     contentColor = PureWhite
                 )
             ) {
@@ -467,6 +704,7 @@ private fun GetQuoteLeadDialog(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val credentialManager = remember(context) { CredentialManager.create(context) }
+    val walkPalette = WalkTheme.colors
 
     var name by remember(signedInName) { mutableStateOf(signedInName.orEmpty()) }
     var age by remember { mutableStateOf("") }
@@ -480,18 +718,18 @@ private fun GetQuoteLeadDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = PureWhite,
+        containerColor = walkPalette.cardSurface,
         title = {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
                     text = "Get Quote • ${plan.name}",
                     style = MaterialTheme.typography.titleLarge,
-                    color = SurakshaGreenDark
+                    color = walkPalette.inkPrimary
                 )
                 Text(
                     text = "${plan.premiumLabel} • ${plan.coverOrIncomeLabel}",
                     style = MaterialTheme.typography.labelMedium,
-                    color = SurakshaOrange
+                    color = RefOrange
                 )
             }
         },
@@ -737,7 +975,7 @@ private fun GetQuoteLeadDialog(
                     } else {
                         Text(
                             text = "Get Free Quote",
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                            style = MaterialTheme.typography.labelLarge,
                             color = PureWhite
                         )
                     }

@@ -1165,6 +1165,168 @@ class FirebaseManager(context: Context) {
         )
     }
 
+    suspend fun saveParentalControlPolicy(
+        groupCode: String,
+        parentName: String,
+        policy: ParentalPolicyState
+    ): Result<Unit> {
+        val uid = auth.currentUser?.uid?.takeIf { it.isNotBlank() }
+            ?: return Result.failure(IllegalStateException("Not signed in"))
+        val cleanCode = groupCode.uppercase().filter { it.isLetterOrDigit() || it == '_' || it == '-' }.take(16)
+        if (cleanCode.length !in 4..16) {
+            return Result.failure(IllegalArgumentException("Group code must be 4-16 chars"))
+        }
+        val docRef = db.collection("family_parental_controls").document(cleanCode)
+        return try {
+            val payload = mapOf(
+                "groupCode" to cleanCode,
+                "updatedByUid" to uid,
+                "parentName" to parentName.trim().ifBlank { "Parent" }.take(60),
+                "guardEnabled" to policy.guardEnabled,
+                "bedtimeLockEnabled" to policy.bedtimeLockEnabled,
+                "safeWebFilterEnabled" to policy.safeWebFilterEnabled,
+                "youtubeMode" to policy.youtubeMode.name,
+                "youtubeLimitMinutes" to policy.youtubeLimitMinutes.coerceIn(0, 600),
+                "instagramMode" to policy.instagramMode.name,
+                "instagramLimitMinutes" to policy.instagramLimitMinutes.coerceIn(0, 600),
+                "whatsappMode" to policy.whatsappMode.name,
+                "whatsappLimitMinutes" to policy.whatsappLimitMinutes.coerceIn(0, 600),
+                "playstoreMode" to policy.playstoreMode.name,
+                "playstoreLimitMinutes" to policy.playstoreLimitMinutes.coerceIn(0, 600),
+                "browsersMode" to policy.browsersMode.name,
+                "browsersLimitMinutes" to policy.browsersLimitMinutes.coerceIn(0, 600),
+                "gamesMode" to policy.gamesMode.name,
+                "gamesLimitMinutes" to policy.gamesLimitMinutes.coerceIn(0, 600),
+                "blockedSites" to policy.blockedSites.take(30).map { it.take(80) },
+                "updatedAt" to FieldValue.serverTimestamp()
+            )
+            docRef.set(payload).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.WRITE, docRef.path)
+            Result.failure(e)
+        }
+    }
+
+    fun observeParentalControlPolicy(groupCode: String): Flow<ParentalPolicyRecord?> = flow {
+        val uid = auth.currentUser?.uid
+        val cleanCode = groupCode.uppercase().filter { it.isLetterOrDigit() || it == '_' || it == '-' }.take(16)
+        if (uid.isNullOrBlank() || cleanCode.length !in 4..16) {
+            emit(null)
+            return@flow
+        }
+        val path = "family_parental_controls/$cleanCode"
+        emitAll(
+            db.collection("family_parental_controls")
+                .document(cleanCode)
+                .snapshots()
+                .map { snapshot ->
+                    if (snapshot.exists()) {
+                        snapshot.toObject(
+                            ParentalPolicyRecord::class.java,
+                            DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+                        )
+                    } else {
+                        null
+                    }
+                }
+                .catch { error ->
+                    val firestoreError = generateSequence(error) { it.cause }
+                        .filterIsInstance<FirebaseFirestoreException>()
+                        .firstOrNull()
+                    if (firestoreError == null && error is CancellationException) throw error
+                    val exceptionToLog = firestoreError ?: (error as? Exception)
+                    if (exceptionToLog != null && auth.currentUser?.uid == uid) {
+                        handleFirestoreError(exceptionToLog, OperationType.GET, path)
+                    }
+                    emit(null)
+                }
+        )
+    }
+
+    suspend fun publishChildScreenMirrorFrame(
+        groupCode: String,
+        childName: String,
+        activeAppLabel: String,
+        activePackage: String,
+        blockedAlertText: String,
+        isMirroring: Boolean,
+        frameBase64: String,
+        frameWidth: Int,
+        frameHeight: Int
+    ): Result<Unit> {
+        val uid = auth.currentUser?.uid?.takeIf { it.isNotBlank() }
+            ?: return Result.failure(IllegalStateException("Not signed in"))
+        val cleanCode = groupCode.uppercase().filter { it.isLetterOrDigit() || it == '_' || it == '-' }.take(16)
+        if (cleanCode.length !in 4..16) {
+            return Result.failure(IllegalArgumentException("Group code must be 4-16 chars"))
+        }
+        if (frameBase64.length > 350000) {
+            return Result.failure(IllegalArgumentException("Frame too large"))
+        }
+        val docRef = db.collection("family_screen_mirrors").document(cleanCode)
+        return try {
+            val payload = mapOf(
+                "groupCode" to cleanCode,
+                "updatedByUid" to uid,
+                "childName" to childName.trim().ifBlank { "Child" }.take(60),
+                "activeAppLabel" to activeAppLabel.trim().ifBlank { "Standby" }.take(80),
+                "activePackage" to activePackage.take(120),
+                "blockedAlertText" to blockedAlertText.take(140),
+                "isMirroring" to isMirroring,
+                "frameBase64" to frameBase64,
+                "frameWidth" to frameWidth.coerceIn(0, 1080),
+                "frameHeight" to frameHeight.coerceIn(0, 1920),
+                "updatedAt" to FieldValue.serverTimestamp()
+            )
+            docRef.set(payload).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.WRITE, docRef.path)
+            Result.failure(e)
+        }
+    }
+
+    fun observeChildScreenMirror(groupCode: String): Flow<ChildScreenMirrorRecord?> = flow {
+        val uid = auth.currentUser?.uid
+        val cleanCode = groupCode.uppercase().filter { it.isLetterOrDigit() || it == '_' || it == '-' }.take(16)
+        if (uid.isNullOrBlank() || cleanCode.length !in 4..16) {
+            emit(null)
+            return@flow
+        }
+        val path = "family_screen_mirrors/$cleanCode"
+        emitAll(
+            db.collection("family_screen_mirrors")
+                .document(cleanCode)
+                .snapshots()
+                .map { snapshot ->
+                    if (snapshot.exists()) {
+                        snapshot.toObject(
+                            ChildScreenMirrorRecord::class.java,
+                            DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+                        )
+                    } else {
+                        null
+                    }
+                }
+                .catch { error ->
+                    val firestoreError = generateSequence(error) { it.cause }
+                        .filterIsInstance<FirebaseFirestoreException>()
+                        .firstOrNull()
+                    if (firestoreError == null && error is CancellationException) throw error
+                    val exceptionToLog = firestoreError ?: (error as? Exception)
+                    if (exceptionToLog != null && auth.currentUser?.uid == uid) {
+                        handleFirestoreError(exceptionToLog, OperationType.GET, path)
+                    }
+                    emit(null)
+                }
+        )
+    }
+
     companion object {
         fun attemptAutoSignIn(
             context: Context,

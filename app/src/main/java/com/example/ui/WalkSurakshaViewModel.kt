@@ -8,11 +8,15 @@ import com.example.data.AiAgentMessage
 import com.example.data.AiAgentStatus
 import com.example.data.AiAgentUiState
 import com.example.data.AiDailyGenState
+import com.example.data.AppControlMode
 import com.example.data.AppDestination
 import com.example.data.AppLanguage
+import com.example.data.AppThemeMode
 import com.example.data.BirthdayCelebrationState
 import com.example.data.BreathingExercise
+import com.example.data.ChildScreenMirrorRecord
 import com.example.data.CrmDashboardState
+import com.example.data.DeviceUsageInspection
 import com.example.data.EmergencyContact
 import com.example.data.EmergencySirenPlayer
 import com.example.data.FallAlertState
@@ -30,6 +34,9 @@ import com.example.data.LeadSubmissionUiState
 import com.example.data.LiveGpsSessionState
 import com.example.data.LiveGpsTrackerManager
 import com.example.data.MissingCheckState
+import com.example.data.ParentalControlManager
+import com.example.data.ParentalPolicyRecord
+import com.example.data.ParentalPolicyState
 import com.example.data.PaymentMethodOption
 import com.example.data.PaymentUiState
 import com.example.data.QuizQuestion
@@ -37,6 +44,7 @@ import com.example.data.RazorpayKeyMode
 import com.example.data.SafetyLocationHelper
 import com.example.data.SafetyVoiceHelper
 import com.example.data.SarvamVoiceProxyClient
+import com.example.data.ScreenMirrorLiveState
 import com.example.data.ShakeDetectorManager
 import com.example.data.SmartWatchSnapshot
 import com.example.data.SosAlertState
@@ -52,6 +60,7 @@ import com.example.data.WhatsAppVoiceAgentState
 import com.example.data.MedicationItem
 import com.example.data.defaultFamilyMembers
 import com.example.notifications.ReminderScheduler
+import com.example.safety.ChildScreenMirrorController
 import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.auth
@@ -159,6 +168,28 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
         }
     }
 
+    private val familyParentalPolicyFlow = combine(
+        authUidFlow,
+        repository.progressFlow.map { it.familyGroupCode }.distinctUntilChanged()
+    ) { uid, code -> uid to code }.flatMapLatest { (uid, code) ->
+        if (uid.isNullOrBlank()) {
+            flowOf(null)
+        } else {
+            firebaseManager.observeParentalControlPolicy(code).catch { emit(null) }
+        }
+    }
+
+    private val familyScreenMirrorFlow = combine(
+        authUidFlow,
+        repository.progressFlow.map { it.familyGroupCode }.distinctUntilChanged()
+    ) { uid, code -> uid to code }.flatMapLatest { (uid, code) ->
+        if (uid.isNullOrBlank()) {
+            flowOf(null)
+        } else {
+            firebaseManager.observeChildScreenMirror(code).catch { emit(null) }
+        }
+    }
+
     private val localControls = MutableStateFlow(LocalUiControls())
 
     private val baseStateFlow = combine(
@@ -204,6 +235,7 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
             birthdayClaimedYear = stored.birthdayClaimedYear,
             birthdayCelebration = local.birthdayCelebration,
             language = stored.language,
+            themeMode = stored.themeMode,
             notificationsEnabled = stored.notificationsEnabled,
             isPremiumZeroAds = stored.isPremiumZeroAds,
             activePlanId = stored.activePlanId,
@@ -219,6 +251,8 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
             leadSubmissionUiState = local.leadSubmissionUiState,
             isSignedIn = !uid.isNullOrBlank(),
             signedInUserName = Firebase.auth.currentUser?.displayName,
+            isAuthLoading = false,
+            isMobileOtpLoggedIn = stored.isMobileOtpLoggedIn,
             pedometer = pedometer,
             smartWatchSnapshot = local.smartWatchSnapshot,
             aiDailyGenState = local.aiDailyGenState,
@@ -233,15 +267,32 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
             activeDestination = local.destination,
             aiAgent = local.aiAgent,
             showMobileRechargeDialog = local.showMobileRechargeDialog,
+            parentalPolicy = stored.parentalPolicy,
+            deviceUsageInspection = local.deviceUsageInspection,
             statusBannerMessage = local.statusMessage
         )
+    }
+
+    private val localMirrorCombinedFlow = combine(
+        ChildScreenMirrorController.isMirroring,
+        ChildScreenMirrorController.latestFrame,
+        familyScreenMirrorFlow,
+        familyParentalPolicyFlow
+    ) { isLocalMirror, localFrame, remoteMirror, remotePolicy ->
+        listOf(isLocalMirror, localFrame, remoteMirror, remotePolicy)
     }
 
     val uiState: StateFlow<WalkSurakshaUiState> = combine(
         baseStateFlow,
         gpsTrackerManager.session,
-        firebaseHealthTipsFlow
-    ) { state, gpsSession, fbTips ->
+        firebaseHealthTipsFlow,
+        localMirrorCombinedFlow
+    ) { state, gpsSession, fbTips, mirrorBundle ->
+        val isLocalMirror = mirrorBundle[0] as Boolean
+        val localFrame = mirrorBundle[1] as? com.example.safety.CapturedMirrorFrame
+        val remoteMirror = mirrorBundle[2] as? ChildScreenMirrorRecord
+        val remotePolicyRecord = mirrorBundle[3] as? ParentalPolicyRecord
+
         fallDetectorManager.setFallDetectionEnabled(state.fallDetectionEnabled)
         val todayIst = WalkSurakshaCatalog.istDateDaysAgo(0)
         val mappedFbTips = fbTips
@@ -280,10 +331,74 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
                 ?: WalkSurakshaCatalog.defaultTodayTip().copy(date = targetDate, tipIdKey = "tip_$targetDate")
         }
 
+        val resolvedPolicy = if (remotePolicyRecord != null) {
+            state.parentalPolicy.copy(
+                guardEnabled = remotePolicyRecord.guardEnabled,
+                bedtimeLockEnabled = remotePolicyRecord.bedtimeLockEnabled,
+                safeWebFilterEnabled = remotePolicyRecord.safeWebFilterEnabled,
+                youtubeMode = AppControlMode.fromRaw(remotePolicyRecord.youtubeMode),
+                youtubeLimitMinutes = remotePolicyRecord.youtubeLimitMinutes,
+                instagramMode = AppControlMode.fromRaw(remotePolicyRecord.instagramMode),
+                instagramLimitMinutes = remotePolicyRecord.instagramLimitMinutes,
+                whatsappMode = AppControlMode.fromRaw(remotePolicyRecord.whatsappMode),
+                whatsappLimitMinutes = remotePolicyRecord.whatsappLimitMinutes,
+                playstoreMode = AppControlMode.fromRaw(remotePolicyRecord.playstoreMode),
+                playstoreLimitMinutes = remotePolicyRecord.playstoreLimitMinutes,
+                browsersMode = AppControlMode.fromRaw(remotePolicyRecord.browsersMode),
+                browsersLimitMinutes = remotePolicyRecord.browsersLimitMinutes,
+                gamesMode = AppControlMode.fromRaw(remotePolicyRecord.gamesMode),
+                gamesLimitMinutes = remotePolicyRecord.gamesLimitMinutes,
+                blockedSites = if (remotePolicyRecord.blockedSites.isNotEmpty()) {
+                    remotePolicyRecord.blockedSites
+                } else {
+                    state.parentalPolicy.blockedSites
+                }
+            )
+        } else {
+            state.parentalPolicy
+        }
+
+        val resolvedMirrorState = when {
+            isLocalMirror && localFrame != null -> {
+                ScreenMirrorLiveState(
+                    isLocalMirrorActive = true,
+                    isRemoteMirrorActive = remoteMirror?.isMirroring == true,
+                    childName = state.userName.ifBlank { "Child Device" },
+                    activeAppLabel = state.deviceUsageInspection.activeForegroundLabel,
+                    activePackage = state.deviceUsageInspection.activeForegroundPackage,
+                    blockedAlertText = state.deviceUsageInspection.blockedAlertText,
+                    frameBase64 = localFrame.base64Jpeg,
+                    frameWidth = localFrame.width,
+                    frameHeight = localFrame.height,
+                    lastUpdatedText = localFrame.capturedAtText
+                )
+            }
+            remoteMirror != null -> {
+                val timeStr = remoteMirror.updatedAt?.toDate()?.let { d ->
+                    SimpleDateFormat("hh:mm:ss a", Locale.US).format(d)
+                } ?: ""
+                ScreenMirrorLiveState(
+                    isLocalMirrorActive = isLocalMirror,
+                    isRemoteMirrorActive = remoteMirror.isMirroring,
+                    childName = remoteMirror.childName.ifBlank { "Child Device" },
+                    activeAppLabel = remoteMirror.activeAppLabel.ifBlank { "Standby" },
+                    activePackage = remoteMirror.activePackage,
+                    blockedAlertText = remoteMirror.blockedAlertText,
+                    frameBase64 = remoteMirror.frameBase64,
+                    frameWidth = remoteMirror.frameWidth,
+                    frameHeight = remoteMirror.frameHeight,
+                    lastUpdatedText = timeStr
+                )
+            }
+            else -> ScreenMirrorLiveState(isLocalMirrorActive = isLocalMirror)
+        }
+
         state.copy(
             liveGpsSession = gpsSession,
             todayHealthTip = todayTip,
-            previous7DaysTips = previous7Days
+            previous7DaysTips = previous7Days,
+            parentalPolicy = resolvedPolicy,
+            screenMirrorState = resolvedMirrorState
         )
     }.stateIn(
         scope = viewModelScope,
@@ -339,6 +454,53 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
                 }
             }
         }
+
+        // Stream live Child Screen Mirror frames + foreground app inspection to Firestore Family Circle
+        viewModelScope.launch {
+            ChildScreenMirrorController.latestFrame.collect { frame ->
+                if (frame != null && ChildScreenMirrorController.isMirroring.value) {
+                    val state = uiState.value
+                    val inspection = ParentalControlManager.inspectDeviceUsage(appContext, state.parentalPolicy)
+                    localControls.update { it.copy(deviceUsageInspection = inspection) }
+                    if (state.isSignedIn) {
+                        firebaseManager.publishChildScreenMirrorFrame(
+                            groupCode = state.familyGroupCode,
+                            childName = state.userName.ifBlank { "Child Device" },
+                            activeAppLabel = inspection.activeForegroundLabel,
+                            activePackage = inspection.activeForegroundPackage,
+                            blockedAlertText = inspection.blockedAlertText,
+                            isMirroring = true,
+                            frameBase64 = frame.base64Jpeg,
+                            frameWidth = frame.width,
+                            frameHeight = frame.height
+                        )
+                    }
+                }
+            }
+        }
+        viewModelScope.launch {
+            var wasMirroring = false
+            ChildScreenMirrorController.isMirroring.collect { active ->
+                if (wasMirroring && !active) {
+                    val state = uiState.value
+                    if (state.isSignedIn) {
+                        firebaseManager.publishChildScreenMirrorFrame(
+                            groupCode = state.familyGroupCode,
+                            childName = state.userName.ifBlank { "Child Device" },
+                            activeAppLabel = "Mirror Stopped",
+                            activePackage = "",
+                            blockedAlertText = "",
+                            isMirroring = false,
+                            frameBase64 = "",
+                            frameWidth = 0,
+                            frameHeight = 0
+                        )
+                    }
+                }
+                wasMirroring = active
+            }
+        }
+        refreshDeviceUsageInspection()
     }
 
     private fun checkBirthdayAndInactivityOnLaunch() {
@@ -1474,6 +1636,12 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
         }
     }
 
+    fun setThemeMode(themeMode: AppThemeMode) {
+        viewModelScope.launch {
+            repository.setThemeMode(themeMode)
+        }
+    }
+
     fun saveUserProfile(name: String, mobile: String, birthdayMmDd: String) {
         val cleanName = name.trim()
         val cleanPhone = mobile.filter { it.isDigit() }.take(10)
@@ -1503,6 +1671,38 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
                 openBirthdayCelebrationPreview()
             }
             setStatusMessage("Profile registered! Daily Notifications & Birthday Gift ready.")
+        }
+    }
+
+    fun completeMobileOtpLogin(name: String, mobile: String) {
+        val cleanPhone = mobile.filter { it.isDigit() }.take(10)
+        val cleanName = name.trim().ifBlank { "User ${cleanPhone.takeLast(4)}" }.take(60)
+        viewModelScope.launch {
+            repository.completeMobileOtpLogin(cleanName, cleanPhone)
+            if (uiState.value.isSignedIn) {
+                firebaseManager.syncUserProfile(
+                    name = cleanName,
+                    mobileNumber = cleanPhone,
+                    birthdayMmDd = uiState.value.birthdayMmDd,
+                    languageCode = uiState.value.language.code,
+                    notificationsEnabled = uiState.value.notificationsEnabled,
+                    premiumZeroAds = uiState.value.isPremiumZeroAds
+                )
+                syncCurrentUserToCrm(nameOverride = cleanName, mobileOverride = cleanPhone)
+            }
+            setStatusMessage("Swagatham $cleanName! Mobile OTP Login Successful 🎉")
+        }
+    }
+
+    fun logoutMobileOtpSession() {
+        viewModelScope.launch {
+            repository.logoutMobileOtpSession()
+            localControls.update {
+                it.copy(
+                    destination = AppDestination.WalkAndRun,
+                    statusMessage = "Logged out successfully."
+                )
+            }
         }
     }
 
@@ -2258,6 +2458,35 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
         }
     }
 
+    // --- Parental Control & Child Screen Mirror ---
+
+    fun refreshDeviceUsageInspection() {
+        val currentPolicy = uiState.value.parentalPolicy
+        val inspection = ParentalControlManager.inspectDeviceUsage(appContext, currentPolicy)
+        localControls.update { it.copy(deviceUsageInspection = inspection) }
+    }
+
+    fun updateParentalPolicy(updated: ParentalPolicyState, syncCloud: Boolean = true) {
+        val inspection = ParentalControlManager.inspectDeviceUsage(appContext, updated)
+        localControls.update { it.copy(deviceUsageInspection = inspection) }
+        viewModelScope.launch {
+            repository.saveParentalPolicy(updated)
+            if (syncCloud && uiState.value.isSignedIn) {
+                firebaseManager.saveParentalControlPolicy(
+                    groupCode = uiState.value.familyGroupCode,
+                    parentName = uiState.value.userName,
+                    policy = updated
+                ).onSuccess {
+                    setStatusMessage("Parental Rules synced to Family Circle (${uiState.value.familyGroupCode})!")
+                }.onFailure {
+                    setStatusMessage("Parental Rules saved locally.")
+                }
+            } else {
+                setStatusMessage("Parental Control Rules saved!")
+            }
+        }
+    }
+
     override fun onCleared() {
         Firebase.auth.removeAuthStateListener(authListener)
         stepCounterManager.stopListening()
@@ -2288,6 +2517,7 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
         val paymentUiState: PaymentUiState = PaymentUiState(),
         val showMobileRechargeDialog: Boolean = false,
         val aiAgent: AiAgentUiState = AiAgentUiState(),
+        val deviceUsageInspection: DeviceUsageInspection = DeviceUsageInspection(),
         val statusMessage: String? = null
     )
 }

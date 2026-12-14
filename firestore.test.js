@@ -344,3 +344,73 @@ test("FamilySosSignals: both family members can get/resolve by groupCode; unauth
     })
   );
 });
+
+test("FamilyParentalControls & ChildScreenMirrors: groupCode scoped, uid-validated, list denied", async () => {
+  const unauthDb = testEnv.unauthenticatedContext().firestore();
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+  const ts = new Date(Date.now() - 2000);
+
+  await assertFails(unauthDb.collection("family_parental_controls").doc("FAM1234").get());
+  await assertFails(aliceDb.collection("family_parental_controls").get());
+  await assertFails(unauthDb.collection("family_screen_mirrors").doc("FAM1234").get());
+  await assertFails(aliceDb.collection("family_screen_mirrors").get());
+
+  await assertSucceeds(
+    aliceDb.collection("family_parental_controls").doc("FAM1234").set({
+      groupCode: "FAM1234",
+      updatedByUid: ALICE_UID,
+      parentName: "Sai",
+      guardEnabled: true,
+      bedtimeLockEnabled: false,
+      safeWebFilterEnabled: true,
+      youtubeMode: "LIMIT",
+      youtubeLimitMinutes: 45,
+      instagramMode: "BLOCK",
+      instagramLimitMinutes: 0,
+      whatsappMode: "ALLOW",
+      whatsappLimitMinutes: 60,
+      browsersMode: "LIMIT",
+      browsersLimitMinutes: 30,
+      gamesMode: "BLOCK",
+      gamesLimitMinutes: 20,
+      blockedSites: ["poki.com", "instagram.com"],
+      updatedAt: ts,
+    })
+  );
+
+  // Child (Bob) in same family group can fetch rules
+  await assertSucceeds(bobDb.collection("family_parental_controls").doc("FAM1234").get());
+
+  // Child (Bob) cannot spoof parent's UID when publishing screen mirror frame
+  await assertFails(
+    bobDb.collection("family_screen_mirrors").doc("FAM1234").set({
+      groupCode: "FAM1234",
+      updatedByUid: ALICE_UID,
+      childName: "Child",
+      activeAppLabel: "YouTube",
+      isMirroring: true,
+      updatedAt: ts,
+    })
+  );
+
+  // Child (Bob) publishes real screen mirror frame with own UID
+  await assertSucceeds(
+    bobDb.collection("family_screen_mirrors").doc("FAM1234").set({
+      groupCode: "FAM1234",
+      updatedByUid: BOB_UID,
+      childName: "Chintu",
+      activeAppLabel: "YouTube",
+      activePackage: "com.google.android.youtube",
+      blockedAlertText: "",
+      isMirroring: true,
+      frameBase64: "abc123",
+      frameWidth: 360,
+      frameHeight: 640,
+      updatedAt: ts,
+    })
+  );
+
+  // Parent (Alice) can read child's live screen mirror frame
+  await assertSucceeds(aliceDb.collection("family_screen_mirrors").doc("FAM1234").get());
+});

@@ -79,19 +79,21 @@ import com.example.data.SosAlertState
 import com.example.data.WalkSurakshaUiState
 import com.example.ui.components.AccentLeftBorderCard
 import com.example.ui.components.DailyChallengePromoCard
+import com.example.ui.components.DailyCoinsAndHealthScoreRow
 import com.example.ui.components.FamilySafetyStatusBannerCard
-import com.example.ui.components.HeroStepsProgressSection
 import com.example.ui.components.HomeBottomNavigationBar
-import com.example.ui.components.HomeTopHeaderBar
+import com.example.ui.components.HomeDailyQuizBannerCard
+import com.example.ui.components.HomeForestHeroDashboard
 import com.example.ui.components.PrizeAndParticipantsRow
 import com.example.ui.components.TodaysHealthCardsRow
+import com.example.ui.components.YourProgressGoalCard
 import com.example.ui.theme.AccentSosRed
 import com.example.ui.theme.AccentSosRedSoft
 import com.example.ui.theme.AccentWalkGreen
 import com.example.ui.theme.InkPrimary
 import com.example.ui.theme.InkSecondary
+import com.example.ui.theme.LimeAccent
 import com.example.ui.theme.PureWhite
-import com.example.ui.theme.RefCanvasBg
 import com.example.ui.theme.SoftLightYellow
 import com.example.ui.theme.StepWinGreenDark
 import com.example.ui.theme.StepWinOrangeBorder
@@ -100,6 +102,8 @@ import com.example.ui.theme.SurakshaGreenDark
 import com.example.ui.theme.SurakshaGreenSoft
 import com.example.ui.theme.SurakshaOrange
 import com.example.ui.theme.SurakshaOrangeSoft
+import com.example.ui.theme.WalkTheme
+import com.example.ui.theme.bilingualText
 import java.text.NumberFormat
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -122,6 +126,7 @@ fun HomeScreen(
     onNavigate: (AppDestination) -> Unit,
     onDismissBanner: () -> Unit
 ) {
+    val walkPalette = WalkTheme.colors
     val snackbarHostState = remember { SnackbarHostState() }
 
     LaunchedEffect(uiState.statusBannerMessage) {
@@ -133,7 +138,7 @@ fun HomeScreen(
     }
 
     Scaffold(
-        containerColor = RefCanvasBg,
+        containerColor = walkPalette.canvasBg,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = {
             SnackbarHost(hostState = snackbarHostState)
@@ -142,7 +147,7 @@ fun HomeScreen(
             HomeBottomNavigationBar(
                 activeDestination = AppDestination.WalkAndRun,
                 onHomeClick = { onNavigate(AppDestination.WalkAndRun) },
-                onReportsClick = { onNavigate(AppDestination.Challenges) },
+                onReportsClick = { onNavigate(AppDestination.Reward) },
                 onFriendsClick = { onNavigate(AppDestination.FamilyGroup) },
                 onStoreClick = { onNavigate(AppDestination.Reward) },
                 onProClick = { onNavigate(AppDestination.Upgrade) },
@@ -154,7 +159,7 @@ fun HomeScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(RefCanvasBg)
+                .background(walkPalette.canvasBg)
                 .padding(innerPadding)
         ) {
             Column(
@@ -168,15 +173,16 @@ fun HomeScreen(
                         .widthIn(max = 600.dp)
                         .fillMaxWidth()
                 ) {
-                    HomeTopHeaderBar(
-                        userName = uiState.userName,
-                        coins = uiState.coins,
+                    HomeForestHeroDashboard(
+                        uiState = uiState,
                         onOpenDrawer = onOpenDrawer,
                         onOpenAccount = { onNavigate(AppDestination.Account) },
-                        onSosClick = onSosClick,
                         onRewardsClick = { onNavigate(AppDestination.Reward) },
                         onOpenSettings = { onNavigate(AppDestination.Settings) },
-                        onOpenGeminiAgent = { onNavigate(AppDestination.VoiceControl) }
+                        onOpenGeminiAgent = { onNavigate(AppDestination.VoiceControl) },
+                        onStartWalking = { onNavigate(AppDestination.LiveGpsTracker) },
+                        onAddSteps = onAddSteps,
+                        onRequestPedometerSync = onRequestPedometerSync
                     )
                 }
 
@@ -184,20 +190,14 @@ fun HomeScreen(
                     modifier = Modifier
                         .widthIn(max = 600.dp)
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 6.dp),
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    // 1. Royal Blue Family Safety Status Banner
-                    FamilySafetyStatusBannerCard(
-                        memberCount = uiState.familyMembers.size,
-                        onClick = { onNavigate(AppDestination.FamilyGroup) }
-                    )
-
                     if (uiState.todaySteps >= uiState.stepGoal) {
                         Surface(
-                            color = SurakshaOrangeSoft,
+                            color = walkPalette.goldSoft,
                             shape = RoundedCornerShape(20.dp),
-                            border = BorderStroke(1.5.dp, SurakshaOrange),
+                            border = BorderStroke(1.5.dp, walkPalette.goldAccent),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .testTag("steps_hero_banner")
@@ -209,34 +209,53 @@ fun HomeScreen(
                             ) {
                                 Text("🏆", fontSize = 24.sp)
                                 Text(
-                                    text = strings.stepsHeroCelebration,
-                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
-                                    color = SurakshaOrange
+                                    text = bilingualText(strings.stepsHeroCelebration),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = walkPalette.goldInk
                                 )
                             }
                         }
                     }
 
-                    // 2. Hero Steps Circular Progress Ring + Distance / Calories / Time
-                    HeroStepsProgressSection(
-                        uiState = uiState,
-                        onStartWalking = { onNavigate(AppDestination.LiveGpsTracker) },
-                        onAddSteps = onAddSteps,
-                        onRequestPedometerSync = onRequestPedometerSync
+                    // 1. Daily Coins & Health Score side-by-side cards (matching reference)
+                    DailyCoinsAndHealthScoreRow(
+                        coins = uiState.coins,
+                        healthScore = uiState.healthScore,
+                        healthStatusLabel = uiState.healthStatusLabel,
+                        onCoinsClick = { onNavigate(AppDestination.Reward) },
+                        onHealthScoreClick = { onNavigate(AppDestination.BpSugarTracker) }
                     )
 
-                    // 3. Daily Challenge Gold Trophy Card
+                    // 2. Your Progress bar card
+                    YourProgressGoalCard(
+                        uiState = uiState,
+                        onClick = { onNavigate(AppDestination.Challenges) }
+                    )
+
+                    // 3. Daily Quiz Banner Card
+                    HomeDailyQuizBannerCard(
+                        quizCompletedToday = uiState.quizCompletedToday,
+                        onQuizClick = { onNavigate(AppDestination.DailyQuiz) }
+                    )
+
+                    // 4. Forest Green Family Safety Status Banner
+                    FamilySafetyStatusBannerCard(
+                        memberCount = uiState.familyMembers.size,
+                        onClick = { onNavigate(AppDestination.FamilyGroup) }
+                    )
+
+                    // 5. Daily Challenge Gold Trophy Card
                     DailyChallengePromoCard(
                         onJoinChallenge = { onNavigate(AppDestination.Challenges) }
                     )
 
-                    // 4. Prize ₹ 5,000 & 256 Participants Cards
+                    // 6. Prize ₹ 5,000 & 256 Walkers Cards
                     PrizeAndParticipantsRow(
                         onPrizeClick = { onNavigate(AppDestination.Reward) },
                         onParticipantsClick = { onNavigate(AppDestination.Leaderboard) }
                     )
 
-                    // 5. Today's Health: Drink Water & Heart Rate Cards
+                    // 7. Today's Health: Drink Water & Heart Rate Cards
                     TodaysHealthCardsRow(
                         waterGlasses = uiState.waterGlasses,
                         waterGoal = uiState.waterGoal,
@@ -830,11 +849,13 @@ fun WeeklyGoalProgressRingCard(
                     color = accentDark
                 )
                 Text(
-                    text = if (uiState.weeklyRemainingSteps == 0) {
-                        "Weekly target complete! వారపు లక్ష్యం పూర్తయింది 🎉"
-                    } else {
-                        "Inka ${formatter.format(uiState.weeklyRemainingSteps)} steps • Ee week target"
-                    },
+                    text = bilingualText(
+                        if (uiState.weeklyRemainingSteps == 0) {
+                            "Weekly target complete! వారపు లక్ష్యం పూర్తయింది 🎉"
+                        } else {
+                            "Inka ${formatter.format(uiState.weeklyRemainingSteps)} steps • Ee week target"
+                        }
+                    ),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -842,7 +863,7 @@ fun WeeklyGoalProgressRingCard(
                     onClick = onEditGoalClick,
                     modifier = Modifier
                         .padding(top = 4.dp)
-                        .height(40.dp)
+                        .height(42.dp)
                         .testTag("set_weekly_goal_button"),
                     shape = RoundedCornerShape(12.dp),
                     border = BorderStroke(1.dp, accentColor),
@@ -857,7 +878,7 @@ fun WeeklyGoalProgressRingCard(
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
                         text = "Set Weekly Goal",
-                        style = MaterialTheme.typography.labelMedium
+                        style = MaterialTheme.typography.labelLarge
                     )
                 }
             }
@@ -875,20 +896,21 @@ fun WeeklyGoalPickerDialog(
     var draftGoal by remember { mutableIntStateOf(currentGoal) }
     val presets = listOf(35000, 50000, 70000, 100000)
 
+    val walkPalette = WalkTheme.colors
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = PureWhite,
+        containerColor = walkPalette.cardSurface,
         title = {
             Text(
                 text = "Set Weekly Step Goal",
                 style = MaterialTheme.typography.titleLarge,
-                color = SurakshaGreenDark
+                color = walkPalette.inkPrimary
             )
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
-                    text = "Mee ee week target select cheyandi (వారపు లక్ష్యాన్ని ఎంచుకోండి):",
+                    text = bilingualText("Mee ee week target select cheyandi (వారపు లక్ష్యాన్ని ఎంచుకోండి):"),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

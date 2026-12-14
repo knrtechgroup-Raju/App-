@@ -37,23 +37,27 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.DirectionsWalk
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.CardGiftcard
-import androidx.compose.material.icons.rounded.Phone
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.DirectionsRun
 import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.Leaderboard
 import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.NightsStay
 import androidx.compose.material.icons.rounded.PersonAdd
+import androidx.compose.material.icons.rounded.Phone
 import androidx.compose.material.icons.rounded.PlayCircle
+import androidx.compose.material.icons.rounded.Quiz
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.Stars
 import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
@@ -61,6 +65,7 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.window.Dialog
 import kotlin.random.Random
 import com.example.data.AppDestination
@@ -117,7 +122,6 @@ import com.example.data.WalkSurakshaCatalog
 import com.example.data.WalkSurakshaUiState
 import com.example.ui.components.AccentLeftBorderCard
 import com.example.ui.components.HomeBottomNavigationBar
-import com.example.ui.theme.AccentQuizYellowButtonText
 import com.example.ui.theme.AccentRewardGold
 import com.example.ui.theme.AccentRewardGoldInk
 import com.example.ui.theme.AccentSleepPurple
@@ -126,18 +130,19 @@ import com.example.ui.theme.AccentSleepPurpleSoft
 import com.example.ui.theme.AccentWaterBlue
 import com.example.ui.theme.AccentWaterBlueDark
 import com.example.ui.theme.AccentWaterBlueSoft
-import com.example.ui.theme.InkPrimary
-import com.example.ui.theme.InkSecondary
+import com.example.ui.theme.EmeraldProgress
+import com.example.ui.theme.ForestGreenBorder
+import com.example.ui.theme.ForestGreenDeep
+import com.example.ui.theme.ForestGreenMid
+import com.example.ui.theme.ForestGreenPrimary
+import com.example.ui.theme.ForestGreenSoft
+import com.example.ui.theme.LimeAccent
+import com.example.ui.theme.LimeBright
+import com.example.ui.theme.LimeDeepInk
 import com.example.ui.theme.PureWhite
-import com.example.ui.theme.RefBlue
-import com.example.ui.theme.RefBlueDark
-import com.example.ui.theme.RefBlueSoft
-import com.example.ui.theme.RefCanvasBg
 import com.example.ui.theme.RefGold
 import com.example.ui.theme.RefGoldBorder
 import com.example.ui.theme.RefGoldCardBg
-import com.example.ui.theme.RefGreen
-import com.example.ui.theme.RefGreenSoft
 import com.example.ui.theme.RefOrange
 import com.example.ui.theme.SoftLightYellow
 import com.example.ui.theme.StepWinGreen
@@ -148,12 +153,13 @@ import com.example.ui.theme.StepWinGreenSoft
 import com.example.ui.theme.StepWinOrange
 import com.example.ui.theme.StepWinOrangeBorder
 import com.example.ui.theme.StepWinYellow
-import com.example.ui.theme.SurfaceMuted
 import com.example.ui.theme.SurakshaGreen
 import com.example.ui.theme.SurakshaGreenDark
 import com.example.ui.theme.SurakshaGreenSoft
 import com.example.ui.theme.SurakshaOrange
 import com.example.ui.theme.SurakshaOrangeSoft
+import com.example.ui.theme.WalkTheme
+import com.example.ui.theme.bilingualText
 import kotlinx.coroutines.launch
 import java.text.NumberFormat
 import java.util.Locale
@@ -171,9 +177,10 @@ private fun SubPageScaffold(
     content: @Composable () -> Unit
 ) {
     BackHandler(onBack = onBack)
+    val walkPalette = WalkTheme.colors
 
     Scaffold(
-        containerColor = RefCanvasBg,
+        containerColor = walkPalette.canvasBg,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = {
             SnackbarHost(
@@ -185,28 +192,32 @@ private fun SubPageScaffold(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(PureWhite)
+                    .background(
+                        Brush.horizontalGradient(
+                            colors = listOf(walkPalette.heroTop, walkPalette.heroMid)
+                        )
+                    )
                     .statusBarsPadding()
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                     modifier = Modifier.weight(1f)
                 ) {
                     Surface(
                         onClick = onBack,
                         shape = CircleShape,
-                        color = SurfaceMuted,
+                        color = PureWhite.copy(alpha = 0.16f),
                         modifier = Modifier.size(44.dp)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                                 contentDescription = stringResource(R.string.cd_back),
-                                tint = InkPrimary,
+                                tint = PureWhite,
                                 modifier = Modifier.size(20.dp)
                             )
                         }
@@ -215,8 +226,8 @@ private fun SubPageScaffold(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = title,
-                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                            color = InkPrimary,
+                            style = MaterialTheme.typography.headlineMedium,
+                            color = PureWhite,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -224,7 +235,7 @@ private fun SubPageScaffold(
                             Text(
                                 text = subtitle,
                                 style = MaterialTheme.typography.labelSmall,
-                                color = InkSecondary,
+                                color = PureWhite.copy(alpha = 0.85f),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -239,8 +250,8 @@ private fun SubPageScaffold(
                     if (coins != null) {
                         Surface(
                             shape = RoundedCornerShape(50),
-                            color = SoftLightYellow,
-                            border = BorderStroke(1.dp, StepWinOrangeBorder),
+                            color = PureWhite.copy(alpha = 0.15f),
+                            border = BorderStroke(1.dp, walkPalette.goldAccent.copy(alpha = 0.55f)),
                             modifier = Modifier.height(36.dp)
                         ) {
                             Row(
@@ -252,20 +263,19 @@ private fun SubPageScaffold(
                                     modifier = Modifier
                                         .size(20.dp)
                                         .clip(CircleShape)
-                                        .background(StepWinYellow),
+                                        .background(walkPalette.goldAccent),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Text(
                                         text = "₹",
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.ExtraBold,
-                                        color = PureWhite
+                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.ExtraBold),
+                                        color = ForestGreenDeep
                                     )
                                 }
                                 Text(
                                     text = "$coins",
-                                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.ExtraBold),
-                                    color = InkPrimary
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = PureWhite
                                 )
                             }
                         }
@@ -274,14 +284,14 @@ private fun SubPageScaffold(
                     Surface(
                         onClick = onOpenDrawer,
                         shape = CircleShape,
-                        color = SurfaceMuted,
+                        color = PureWhite.copy(alpha = 0.16f),
                         modifier = Modifier.size(44.dp)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
                                 imageVector = Icons.Rounded.Menu,
                                 contentDescription = "Open menu",
-                                tint = InkPrimary,
+                                tint = PureWhite,
                                 modifier = Modifier.size(20.dp)
                             )
                         }
@@ -294,14 +304,14 @@ private fun SubPageScaffold(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(RefCanvasBg)
+                .background(walkPalette.canvasBg)
                 .padding(innerPadding)
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Column(
@@ -343,8 +353,10 @@ fun WaterTrackerScreen(
         onBack = onBack,
         snackbarHostState = snackbarHostState
     ) {
+        val walkPalette = WalkTheme.colors
         val progress = (uiState.waterGlasses.toFloat() / uiState.waterGoal).coerceIn(0f, 1f)
         val goalComplete = uiState.waterGlasses >= uiState.waterGoal
+        val waterTitleColor = if (walkPalette.isDark) Color(0xFF7DD3FC) else AccentWaterBlueDark
 
         AccentLeftBorderCard(
             accentColor = AccentWaterBlue,
@@ -365,7 +377,7 @@ fun WaterTrackerScreen(
                 Text(
                     text = "Today: ${uiState.waterGlasses} / ${uiState.waterGoal} Glasses",
                     style = MaterialTheme.typography.headlineMedium,
-                    color = AccentWaterBlueDark,
+                    color = waterTitleColor,
                     modifier = Modifier.testTag("water_count_text")
                 )
 
@@ -376,13 +388,13 @@ fun WaterTrackerScreen(
                         .height(14.dp)
                         .clip(RoundedCornerShape(50)),
                     color = AccentWaterBlue,
-                    trackColor = AccentWaterBlueSoft
+                    trackColor = if (walkPalette.isDark) AccentWaterBlue.copy(alpha = 0.22f) else AccentWaterBlueSoft
                 )
 
                 Text(
                     text = "${strings.waterTeluguPrompt} • 8 Glasses = +5 Coins",
                     style = MaterialTheme.typography.titleSmall,
-                    color = AccentWaterBlueDark
+                    color = walkPalette.inkSecondary
                 )
 
                 Row(
@@ -396,7 +408,7 @@ fun WaterTrackerScreen(
                             .height(50.dp),
                         shape = RoundedCornerShape(14.dp),
                         border = BorderStroke(1.dp, AccentWaterBlue),
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = AccentWaterBlueDark)
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = waterTitleColor)
                     ) {
                         Icon(Icons.Rounded.Remove, contentDescription = null)
                         Spacer(modifier = Modifier.width(6.dp))
@@ -454,12 +466,12 @@ fun WaterTrackerScreen(
                         Text(
                             text = "Target Complete! 8/8 Glasses = +5 Coins 💧🎉",
                             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                            color = AccentWaterBlueDark
+                            color = waterTitleColor
                         )
                         Text(
                             text = "Shabash! Ee roju hydration goal complete chesaru.",
                             style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = walkPalette.inkPrimary
                         )
                     }
                 }
@@ -568,6 +580,10 @@ fun SleepTrackerScreen(
         onBack = onBack,
         snackbarHostState = snackbarHostState
     ) {
+        val walkPalette = WalkTheme.colors
+        val sleepInk = if (walkPalette.isDark) Color(0xFFC4B5FD) else AccentSleepPurpleDark
+        val sleepSoftBg = if (walkPalette.isDark) AccentSleepPurple.copy(alpha = 0.2f) else AccentSleepPurpleSoft
+
         AccentLeftBorderCard(
             accentColor = AccentSleepPurple,
             cornerRadius = 22.dp
@@ -586,13 +602,13 @@ fun SleepTrackerScreen(
                         modifier = Modifier
                             .size(64.dp)
                             .clip(CircleShape)
-                            .background(AccentSleepPurpleSoft),
+                            .background(sleepSoftBg),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.NightsStay,
                             contentDescription = "Moon Icon",
-                            tint = AccentSleepPurple,
+                            tint = if (walkPalette.isDark) Color(0xFFC4B5FD) else AccentSleepPurple,
                             modifier = Modifier.size((32 * (0.9f + 0.1f * starPulse)).dp)
                         )
                     }
@@ -600,18 +616,17 @@ fun SleepTrackerScreen(
                         Text(
                             text = "Last Night: ${formatSleepHours(draftHours)} Hours",
                             style = MaterialTheme.typography.headlineSmall,
-                            color = AccentSleepPurpleDark,
+                            color = sleepInk,
                             modifier = Modifier.testTag("sleep_hours_text")
                         )
                         Text(
                             text = "Target: 7-8 Hours • +5 Coins",
                             style = MaterialTheme.typography.labelLarge,
-                            color = AccentSleepPurple
+                            color = if (walkPalette.isDark) Color(0xFFA78BFA) else AccentSleepPurple
                         )
                     }
                 }
 
-                // Purple Progress Bar toward 8-hour sleep target
                 LinearProgressIndicator(
                     progress = { (draftHours / 8.0f).coerceIn(0f, 1f) },
                     modifier = Modifier
@@ -620,12 +635,11 @@ fun SleepTrackerScreen(
                         .clip(RoundedCornerShape(50))
                         .testTag("sleep_progress_bar"),
                     color = AccentSleepPurple,
-                    trackColor = AccentSleepPurpleSoft
+                    trackColor = sleepSoftBg
                 )
 
-                // Sleep Time: 10 PM - 6 AM with Purple Moon Icon
                 Surface(
-                    color = AccentSleepPurpleSoft,
+                    color = sleepSoftBg,
                     shape = RoundedCornerShape(14.dp),
                     border = BorderStroke(1.dp, AccentSleepPurple.copy(alpha = 0.25f)),
                     modifier = Modifier.fillMaxWidth()
@@ -638,18 +652,18 @@ fun SleepTrackerScreen(
                         Icon(
                             imageVector = Icons.Rounded.Bedtime,
                             contentDescription = "Moon",
-                            tint = AccentSleepPurple
+                            tint = sleepInk
                         )
                         Column {
                             Text(
                                 text = "Sleep Time: $selectedSchedule",
                                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                color = AccentSleepPurpleDark
+                                color = sleepInk
                             )
                             Text(
                                 text = "Manchi Nidra = Manchi Arogyam",
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = walkPalette.inkSecondary
                             )
                         }
                     }
@@ -670,8 +684,8 @@ fun SleepTrackerScreen(
                                 )
                             },
                             colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = AccentSleepPurpleSoft,
-                                selectedLabelColor = AccentSleepPurpleDark
+                                selectedContainerColor = sleepSoftBg,
+                                selectedLabelColor = sleepInk
                             ),
                             modifier = Modifier.weight(1f)
                         )
@@ -687,7 +701,7 @@ fun SleepTrackerScreen(
                     colors = SliderDefaults.colors(
                         thumbColor = AccentSleepPurple,
                         activeTrackColor = AccentSleepPurple,
-                        inactiveTrackColor = AccentSleepPurpleSoft
+                        inactiveTrackColor = sleepSoftBg
                     )
                 )
 
@@ -742,12 +756,12 @@ fun SleepTrackerScreen(
                         Text(
                             text = "Target Complete! 7-8 Hours = +5 Coins 🌙✨",
                             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                            color = AccentSleepPurpleDark
+                            color = sleepInk
                         )
                         Text(
                             text = "Manchi Nidra = Manchi Arogyam! Morning walk ki full energy ready.",
                             style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = walkPalette.inkPrimary
                         )
                     }
                 }
@@ -855,10 +869,14 @@ fun ChallengesScreen(
             )
         }
     ) {
-        // Active / Upcoming / Completed Tabs (matching reference style)
+        val walkPalette = WalkTheme.colors
+        val accentForest = if (walkPalette.isDark) walkPalette.limeAccent else ForestGreenPrimary
+
+        // Active / Upcoming / Completed Tabs
         Surface(
-            color = PureWhite,
-            shape = RoundedCornerShape(16.dp),
+            color = walkPalette.cardSurface,
+            shape = RoundedCornerShape(18.dp),
+            border = BorderStroke(1.dp, walkPalette.cardBorder),
             shadowElevation = 1.dp,
             modifier = Modifier.fillMaxWidth()
         ) {
@@ -877,24 +895,24 @@ fun ChallengesScreen(
                             style = MaterialTheme.typography.titleSmall.copy(
                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
                             ),
-                            color = if (isSelected) RefBlue else InkSecondary
+                            color = if (isSelected) accentForest else walkPalette.inkSecondary
                         )
                         Spacer(modifier = Modifier.height(10.dp))
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth(0.75f)
                                 .height(3.dp)
-                                .background(if (isSelected) RefBlue else Color.Transparent)
+                                .background(if (isSelected) accentForest else Color.Transparent)
                         )
                     }
                 }
             }
         }
 
-        // Gold Gradient Hero Banner Card ("Daily Challenge")
+        // Forest + Gold Hero Banner Card ("Daily Challenge")
         Surface(
-            shape = RoundedCornerShape(20.dp),
-            border = BorderStroke(1.dp, RefGoldBorder),
+            shape = RoundedCornerShape(22.dp),
+            border = BorderStroke(1.dp, walkPalette.goldBorder),
             shadowElevation = 2.dp,
             modifier = Modifier.fillMaxWidth()
         ) {
@@ -903,7 +921,11 @@ fun ChallengesScreen(
                     .fillMaxWidth()
                     .background(
                         Brush.horizontalGradient(
-                            colors = listOf(Color(0xFFFFF7DC), Color(0xFFFFE59E))
+                            colors = if (walkPalette.isDark) {
+                                listOf(walkPalette.heroTop, walkPalette.heroMid)
+                            } else {
+                                listOf(ForestGreenPrimary, ForestGreenDeep)
+                            }
                         )
                     )
                     .padding(18.dp)
@@ -920,17 +942,17 @@ fun ChallengesScreen(
                         Text(
                             text = "Daily Challenge",
                             style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                            color = RefOrange
+                            color = LimeAccent
                         )
                         Text(
                             text = "10,000 Steps Challenge",
                             style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
-                            color = InkPrimary
+                            color = PureWhite
                         )
                         Text(
                             text = "Ends in  05 : 18 : 45",
                             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                            color = InkSecondary
+                            color = PureWhite.copy(alpha = 0.85f)
                         )
                     }
 
@@ -938,21 +960,21 @@ fun ChallengesScreen(
                         modifier = Modifier
                             .size(64.dp)
                             .clip(CircleShape)
-                            .background(Color(0xFFFFD86B)),
+                            .background(walkPalette.goldAccent),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.EmojiEvents,
                             contentDescription = "Trophy",
-                            tint = Color(0xFFB36B00),
-                            modifier = Modifier.size(38.dp)
+                            tint = ForestGreenDeep,
+                            modifier = Modifier.size(36.dp)
                         )
                     }
                 }
             }
         }
 
-        // Leaderboard Preview Card (matching reference style)
+        // Leaderboard Preview Card
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -961,12 +983,12 @@ fun ChallengesScreen(
             Text(
                 text = "Leaderboard",
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
-                color = InkPrimary
+                color = walkPalette.inkPrimary
             )
             Text(
                 text = "View All",
                 style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                color = RefBlue,
+                color = accentForest,
                 modifier = Modifier
                     .clip(RoundedCornerShape(8.dp))
                     .clickable { onNavigate(AppDestination.Leaderboard) }
@@ -985,8 +1007,8 @@ fun ChallengesScreen(
                 Surface(
                     onClick = { onNavigate(AppDestination.Leaderboard) },
                     shape = RoundedCornerShape(16.dp),
-                    color = if (isUser) RefBlueSoft else PureWhite,
-                    border = if (isUser) BorderStroke(1.dp, RefBlue.copy(alpha = 0.4f)) else null,
+                    color = if (isUser) walkPalette.emeraldSoft else walkPalette.cardSurface,
+                    border = BorderStroke(1.dp, if (isUser) accentForest.copy(alpha = 0.55f) else walkPalette.cardBorder),
                     shadowElevation = 1.dp,
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -1004,32 +1026,32 @@ fun ChallengesScreen(
                             Text(
                                 text = "$rank",
                                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.ExtraBold),
-                                color = if (rank <= 3) RefGold else RefBlue,
+                                color = if (rank <= 3) walkPalette.goldAccent else accentForest,
                                 modifier = Modifier.width(22.dp)
                             )
                             Box(
                                 modifier = Modifier
                                     .size(34.dp)
                                     .clip(CircleShape)
-                                    .background(if (isUser) RefBlue else RefGreenSoft),
+                                    .background(if (isUser) ForestGreenPrimary else walkPalette.emeraldSoft),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
                                     text = name.first().uppercaseChar().toString(),
                                     fontWeight = FontWeight.Bold,
-                                    color = if (isUser) PureWhite else RefGreen
+                                    color = if (isUser) PureWhite else accentForest
                                 )
                             }
                             Column {
                                 Text(
                                     text = name,
                                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                    color = InkPrimary
+                                    color = walkPalette.inkPrimary
                                 )
                                 Text(
                                     text = stats.first,
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = InkSecondary
+                                    color = walkPalette.inkSecondary
                                 )
                             }
                         }
@@ -1041,15 +1063,15 @@ fun ChallengesScreen(
                                 modifier = Modifier
                                     .size(16.dp)
                                     .clip(CircleShape)
-                                    .background(RefGold),
+                                    .background(walkPalette.goldAccent),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Text("₹", fontSize = 9.sp, fontWeight = FontWeight.ExtraBold, color = PureWhite)
+                                Text("₹", fontSize = 9.sp, fontWeight = FontWeight.ExtraBold, color = ForestGreenDeep)
                             }
                             Text(
                                 text = "${stats.second}",
                                 style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.ExtraBold),
-                                color = InkPrimary
+                                color = walkPalette.inkPrimary
                             )
                         }
                     }
@@ -1057,9 +1079,9 @@ fun ChallengesScreen(
             }
         }
 
-        // Day / Week / Month pill selector ("Week" selected in Green #7AC142)
+        // Day / Week / Month pill selector
         Surface(
-            color = SurfaceMuted,
+            color = walkPalette.cardMuted,
             shape = RoundedCornerShape(20.dp),
             modifier = Modifier.fillMaxWidth()
         ) {
@@ -1074,7 +1096,7 @@ fun ChallengesScreen(
                     Surface(
                         onClick = { selectedRange = tab },
                         shape = RoundedCornerShape(16.dp),
-                        color = if (selected) StepWinGreen else Color.Transparent,
+                        color = if (selected) ForestGreenPrimary else Color.Transparent,
                         shadowElevation = if (selected) 2.dp else 0.dp,
                         modifier = Modifier
                             .weight(1f)
@@ -1086,7 +1108,7 @@ fun ChallengesScreen(
                                 style = MaterialTheme.typography.labelLarge.copy(
                                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
                                 ),
-                                color = if (selected) PureWhite else InkSecondary
+                                color = if (selected) PureWhite else walkPalette.inkSecondary
                             )
                         }
                     }
@@ -1102,28 +1124,28 @@ fun ChallengesScreen(
             ReportStatMiniCard(
                 label = "Total Steps",
                 value = formatter.format(rangeSteps),
-                accentColor = StepWinGreen,
+                accentColor = LimeBright,
                 modifier = Modifier.weight(1f)
             )
             ReportStatMiniCard(
                 label = "Total Coins",
                 value = "$rangeCoins",
-                accentColor = StepWinYellow,
+                accentColor = walkPalette.goldAccent,
                 modifier = Modifier.weight(1f)
             )
             ReportStatMiniCard(
                 label = "Total Kcal",
                 value = "$rangeCalories",
-                accentColor = StepWinOrange,
+                accentColor = RefOrange,
                 modifier = Modifier.weight(1f)
             )
         }
 
-        // 7 Days Bar Chart (Mon-Sun), Green bars, highest bar highlighted with value label
+        // 7 Days Bar Chart (Mon-Sun)
         Surface(
             shape = RoundedCornerShape(20.dp),
-            color = PureWhite,
-            border = BorderStroke(1.dp, Color(0xFFF0F2EE)),
+            color = walkPalette.cardSurface,
+            border = BorderStroke(1.dp, walkPalette.cardBorder),
             shadowElevation = 2.dp,
             modifier = Modifier
                 .fillMaxWidth()
@@ -1143,16 +1165,16 @@ fun ChallengesScreen(
                     Text(
                         text = "Steps Overview",
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                        color = InkPrimary
+                        color = walkPalette.inkPrimary
                     )
                     Surface(
-                        color = StepWinGreenSoft,
+                        color = walkPalette.emeraldSoft,
                         shape = RoundedCornerShape(50)
                     ) {
                         Text(
                             text = "Peak ${formatter.format(maxBarValue)}",
                             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                            color = StepWinGreenDark,
+                            color = accentForest,
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                         )
                     }
@@ -1177,7 +1199,7 @@ fun ChallengesScreen(
                         ) {
                             if (isHighest) {
                                 Surface(
-                                    color = StepWinGreenSoft,
+                                    color = walkPalette.limeSoft,
                                     shape = RoundedCornerShape(8.dp)
                                 ) {
                                     Text(
@@ -1186,7 +1208,7 @@ fun ChallengesScreen(
                                             fontSize = 11.5.sp,
                                             fontWeight = FontWeight.Bold
                                         ),
-                                        color = StepWinGreenDark,
+                                        color = if (walkPalette.isDark) LimeAccent else ForestGreenDeep,
                                         modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp),
                                         maxLines = 1
                                     )
@@ -1195,7 +1217,7 @@ fun ChallengesScreen(
                                 Text(
                                     text = if (value >= 1000) String.format(Locale.US, "%.1fk", value / 1000f) else "$value",
                                     style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.5.sp),
-                                    color = InkSecondary,
+                                    color = walkPalette.inkSecondary,
                                     maxLines = 1
                                 )
                             }
@@ -1211,7 +1233,7 @@ fun ChallengesScreen(
                                         .width(20.dp)
                                         .fillMaxHeight(ratio)
                                         .clip(RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 4.dp, bottomEnd = 4.dp))
-                                        .background(if (isHighest) StepWinGreen else StepWinGreenLight)
+                                        .background(if (isHighest) ForestGreenPrimary else LimeBright)
                                 )
                             }
                             Spacer(modifier = Modifier.height(6.dp))
@@ -1220,7 +1242,7 @@ fun ChallengesScreen(
                                 style = MaterialTheme.typography.labelSmall.copy(
                                     fontWeight = if (isHighest) FontWeight.Bold else FontWeight.Medium
                                 ),
-                                color = if (isHighest) InkPrimary else InkSecondary,
+                                color = if (isHighest) walkPalette.inkPrimary else walkPalette.inkSecondary,
                                 maxLines = 1
                             )
                         }
@@ -1232,8 +1254,8 @@ fun ChallengesScreen(
         // Daily List with Date, Steps, Coins Earned
         Surface(
             shape = RoundedCornerShape(20.dp),
-            color = PureWhite,
-            border = BorderStroke(1.dp, Color(0xFFF0F2EE)),
+            color = walkPalette.cardSurface,
+            border = BorderStroke(1.dp, walkPalette.cardBorder),
             shadowElevation = 1.dp,
             modifier = Modifier.fillMaxWidth()
         ) {
@@ -1246,7 +1268,7 @@ fun ChallengesScreen(
                 Text(
                     text = "Daily Activity Log",
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    color = InkPrimary
+                    color = walkPalette.inkPrimary
                 )
 
                 uiState.last7DaysMetrics.reversed().forEachIndexed { idx, metric ->
@@ -1255,7 +1277,7 @@ fun ChallengesScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(14.dp))
-                            .background(if (idx == 0) SoftLightYellow else SurfaceMuted)
+                            .background(if (idx == 0) walkPalette.emeraldSoft else walkPalette.cardMuted)
                             .padding(horizontal = 12.dp, vertical = 10.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
@@ -1264,24 +1286,24 @@ fun ChallengesScreen(
                             Text(
                                 text = if (idx == 0) "${metric.isoDate} • Today" else "${metric.isoDate} • ${metric.dayShortLabel}",
                                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                color = InkPrimary
+                                color = walkPalette.inkPrimary
                             )
                             Text(
                                 text = "${formatter.format(metric.steps)} steps • ${metric.caloriesKcal} Kcal",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = InkSecondary
+                                color = walkPalette.inkSecondary
                             )
                         }
 
                         Surface(
-                            color = SoftLightYellow,
+                            color = walkPalette.goldSoft,
                             shape = RoundedCornerShape(50),
-                            border = BorderStroke(1.dp, StepWinOrangeBorder)
+                            border = BorderStroke(1.dp, walkPalette.goldBorder)
                         ) {
                             Text(
                                 text = "+$coinsEarned Coins",
                                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                                color = AccentRewardGoldInk,
+                                color = walkPalette.goldInk,
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                             )
                         }
@@ -1293,7 +1315,7 @@ fun ChallengesScreen(
         WeeklyGoalProgressRingCard(
             uiState = uiState,
             onEditGoalClick = { showWeeklyGoalDialog = true },
-            accentColor = StepWinGreen
+            accentColor = ForestGreenPrimary
         )
 
         Button(
@@ -1303,8 +1325,8 @@ fun ChallengesScreen(
                 .height(48.dp),
             shape = RoundedCornerShape(20.dp),
             colors = ButtonDefaults.buttonColors(
-                containerColor = StepWinGreen,
-                contentColor = PureWhite
+                containerColor = LimeAccent,
+                contentColor = LimeDeepInk
             )
         ) {
             Text("+1,000 Steps Walk Log", fontWeight = FontWeight.Bold)
@@ -1319,10 +1341,11 @@ private fun ReportStatMiniCard(
     accentColor: Color,
     modifier: Modifier = Modifier
 ) {
+    val walkPalette = WalkTheme.colors
     Surface(
         shape = RoundedCornerShape(20.dp),
-        color = SoftLightYellow,
-        border = BorderStroke(1.dp, StepWinOrangeBorder),
+        color = walkPalette.cardSurface,
+        border = BorderStroke(1.dp, walkPalette.cardBorder),
         shadowElevation = 1.dp,
         modifier = modifier
     ) {
@@ -1342,14 +1365,14 @@ private fun ReportStatMiniCard(
             Text(
                 text = value,
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
-                color = InkPrimary,
+                color = walkPalette.inkPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelSmall,
-                color = InkSecondary,
+                color = walkPalette.inkSecondary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -1417,13 +1440,69 @@ fun RewardScreen(
         )
     }
 
-    val walletDecimalCoins = uiState.coins + 30.07f
+    val walkPalette = WalkTheme.colors
+    val accentForest = if (walkPalette.isDark) walkPalette.limeAccent else ForestGreenPrimary
     val totalEarnedDisplay = 500 + (uiState.coins - 250).coerceAtLeast(0)
     val totalSpentDisplay = 220 + (uiState.redeemedVoucherCodes.size * 100)
+    var selectedFilter by remember { mutableStateOf("All") }
+
+    val transactionItems = remember {
+        listOf(
+            RewardTransactionUi(
+                title = "Daily Walk Bonus",
+                dateTime = "Today, 9:00 AM",
+                amountLabel = "+25 Coins",
+                isCredit = true,
+                category = "Streak",
+                icon = Icons.AutoMirrored.Rounded.DirectionsWalk,
+                badgeColor = RefOrange
+            ),
+            RewardTransactionUi(
+                title = "Quiz Reward",
+                dateTime = "Yesterday",
+                amountLabel = "+50 Coins",
+                isCredit = true,
+                category = "Quiz",
+                icon = Icons.Rounded.EmojiEvents,
+                badgeColor = AccentWaterBlue
+            ),
+            RewardTransactionUi(
+                title = "Referral Bonus",
+                dateTime = "12 Apr 2025",
+                amountLabel = "+100 Coins",
+                isCredit = true,
+                category = "Referral",
+                icon = Icons.Rounded.PersonAdd,
+                badgeColor = AccentSleepPurple
+            ),
+            RewardTransactionUi(
+                title = "Streak Bonus",
+                dateTime = "10 Apr 2025",
+                amountLabel = "+25 Coins",
+                isCredit = true,
+                category = "Streak",
+                icon = Icons.Rounded.LocalFireDepartment,
+                badgeColor = EmeraldProgress
+            ),
+            RewardTransactionUi(
+                title = "Redeemed Gift Card",
+                dateTime = "05 Apr 2025",
+                amountLabel = "-100 Coins",
+                isCredit = false,
+                category = "Streak",
+                icon = Icons.Rounded.CardGiftcard,
+                badgeColor = RefOrange
+            )
+        )
+    }
+
+    val visibleTransactions = remember(selectedFilter, transactionItems) {
+        if (selectedFilter == "All") transactionItems else transactionItems.filter { it.category == selectedFilter }
+    }
 
     SubPageScaffold(
-        title = "Rewards",
-        subtitle = "Coins & Redeem Vouchers",
+        title = "My Coins",
+        subtitle = "Rewards & History",
         onOpenDrawer = onOpenDrawer,
         onBack = onBack,
         coins = uiState.coins,
@@ -1441,8 +1520,176 @@ fun RewardScreen(
             )
         }
     ) {
-        // Royal Blue Wallet Card (matching Bottom-Right Reference Style)
+        // Hero My Coins Forest Green Card (Reference Top-Right #4)
         Surface(
+            shape = RoundedCornerShape(26.dp),
+            shadowElevation = 6.dp,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(
+                        Brush.verticalGradient(
+                            colors = listOf(walkPalette.heroTop, walkPalette.heroMid, walkPalette.heroBottom)
+                        )
+                    )
+                    .padding(horizontal = 20.dp, vertical = 22.dp)
+            ) {
+                Canvas(modifier = Modifier.matchParentSize()) {
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            colors = listOf(LimeAccent.copy(alpha = 0.22f), Color.Transparent),
+                            center = Offset(size.width * 0.5f, size.height * 0.25f),
+                            radius = size.maxDimension * 0.6f
+                        ),
+                        center = Offset(size.width * 0.5f, size.height * 0.25f),
+                        radius = size.maxDimension * 0.6f
+                    )
+                }
+
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    StackedGoldCoinsEmblem(modifier = Modifier.size(92.dp))
+
+                    Text(
+                        text = "${uiState.coins}",
+                        style = MaterialTheme.typography.displayLarge.copy(fontFeatureSettings = "tnum"),
+                        color = PureWhite,
+                        modifier = Modifier.testTag("redeem_title_coins")
+                    )
+
+                    Text(
+                        text = "Walking Coins",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = PureWhite.copy(alpha = 0.88f)
+                    )
+
+                    Spacer(modifier = Modifier.height(4.dp))
+
+                    // Gold Banner Pill: "Walk More Earn More"
+                    Surface(
+                        shape = RoundedCornerShape(18.dp),
+                        border = BorderStroke(1.dp, Color(0xFFFDE68A)),
+                        shadowElevation = 3.dp,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(
+                                    Brush.horizontalGradient(
+                                        colors = listOf(Color(0xFFFCD34D), Color(0xFFF59E0B), Color(0xFFFBBF24))
+                                    )
+                                )
+                                .padding(horizontal = 16.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(30.dp)
+                                    .clip(CircleShape)
+                                    .background(ForestGreenDeep),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = "₹",
+                                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.ExtraBold),
+                                    color = RefGold
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Column {
+                                Text(
+                                    text = "Walk More Earn More",
+                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
+                                    color = ForestGreenDeep
+                                )
+                                Text(
+                                    text = "1,000 Steps = +10 Coins • Instant Vouchers",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = ForestGreenDeep.copy(alpha = 0.85f)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // How to Earn? 2x3 Grid (Reference My Coins)
+        Text(
+            text = "How to Earn?",
+            style = MaterialTheme.typography.titleLarge,
+            color = walkPalette.inkPrimary
+        )
+
+        val earnWays = listOf(
+            Triple("Walking\nCoins", Icons.AutoMirrored.Rounded.DirectionsWalk, ForestGreenPrimary to { onNavigate(AppDestination.LiveGpsTracker) }),
+            Triple("Running\nCoins", Icons.Rounded.DirectionsRun, EmeraldProgress to { onNavigate(AppDestination.LiveGpsTracker) }),
+            Triple("Quiz\nRewards", Icons.Rounded.Quiz, Color(0xFFE11D48) to { onNavigate(AppDestination.DailyQuiz) }),
+            Triple("Referral\nRewards", Icons.Rounded.PersonAdd, AccentWaterBlue to { onNavigateRefer() }),
+            Triple("Daily Login\nBonus", Icons.Rounded.Stars, RefOrange to onOpenRewardAd),
+            Triple("Streak\nRewards", Icons.Rounded.LocalFireDepartment, RefGold to { onNavigate(AppDestination.Challenges) })
+        )
+
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            earnWays.chunked(3).forEach { rowItems ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    rowItems.forEach { (label, icon, colorAndAction) ->
+                        val (badgeColor, onTileClick) = colorAndAction
+                        Surface(
+                            onClick = onTileClick,
+                            shape = RoundedCornerShape(18.dp),
+                            color = walkPalette.cardSurface,
+                            border = BorderStroke(1.dp, walkPalette.cardBorder),
+                            shadowElevation = 1.dp,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 12.dp, horizontal = 6.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(40.dp)
+                                        .clip(CircleShape)
+                                        .background(badgeColor.copy(alpha = if (walkPalette.isDark) 0.24f else 0.14f)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = icon,
+                                        contentDescription = label.replace("\n", " "),
+                                        tint = badgeColor,
+                                        modifier = Modifier.size(21.dp)
+                                    )
+                                }
+                                Text(
+                                    text = label,
+                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                                    color = walkPalette.inkPrimary,
+                                    textAlign = TextAlign.Center,
+                                    maxLines = 2
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Lime Green Primary Redeem CTA
+        Button(
             onClick = {
                 val firstAffordable = WalkSurakshaCatalog.voucherCatalog.firstOrNull { uiState.coins >= it.costCoins }
                 if (firstAffordable != null) {
@@ -1451,80 +1698,29 @@ fun RewardScreen(
                     scope.launch { snackbarHostState.showSnackbar("Collect 50+ Coins to redeem gift cards!") }
                 }
             },
-            shape = RoundedCornerShape(22.dp),
-            shadowElevation = 4.dp,
+            shape = RoundedCornerShape(50),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = LimeAccent,
+                contentColor = LimeDeepInk
+            ),
             modifier = Modifier
                 .fillMaxWidth()
+                .height(52.dp)
                 .testTag("wallet_redeem_now_button")
         ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(Brush.horizontalGradient(listOf(RefBlue, RefBlueDark)))
-                    .padding(horizontal = 20.dp, vertical = 20.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(
-                            text = "Your Coins",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = PureWhite.copy(alpha = 0.85f)
-                        )
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(34.dp)
-                                    .clip(CircleShape)
-                                    .background(RefGold),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text("₹", fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = PureWhite)
-                            }
-                            Text(
-                                text = "${uiState.coins}",
-                                style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.ExtraBold),
-                                color = PureWhite,
-                                modifier = Modifier.testTag("redeem_title_coins")
-                            )
-                        }
-                    }
-
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(54.dp)
-                                .clip(CircleShape)
-                                .background(PureWhite.copy(alpha = 0.16f)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.CardGiftcard,
-                                contentDescription = "Redeem Rewards",
-                                tint = RefGold,
-                                modifier = Modifier.size(30.dp)
-                            )
-                        }
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                            contentDescription = null,
-                            tint = PureWhite
-                        )
-                    }
-                }
-            }
+            Text(
+                text = "Redeem Gift Voucher",
+                style = MaterialTheme.typography.labelLarge
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+            Icon(
+                imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp)
+            )
         }
 
-        // Redeem & Win Quick Brand Row (4 Tiles matching reference screenshot)
+        // Redeem & Win Quick Brand Row
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -1532,13 +1728,13 @@ fun RewardScreen(
         ) {
             Text(
                 text = "Redeem & Win",
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
-                color = InkPrimary
+                style = MaterialTheme.typography.titleLarge,
+                color = walkPalette.inkPrimary
             )
             Text(
                 text = "View all",
-                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                color = RefBlue
+                style = MaterialTheme.typography.labelLarge,
+                color = accentForest
             )
         }
 
@@ -1547,10 +1743,10 @@ fun RewardScreen(
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             listOf(
-                Triple("Recharge", "50c", RefBlueSoft to RefBlue),
+                Triple("Recharge", "50c", ForestGreenSoft to ForestGreenPrimary),
                 Triple("Amazon", "100c", RefGoldCardBg to RefOrange),
-                Triple("Flipkart", "100c", RefBlueSoft to RefBlueDark),
-                Triple("Paytm", "50c", RefGreenSoft to RefGreen)
+                Triple("Flipkart", "100c", AccentWaterBlueSoft to AccentWaterBlueDark),
+                Triple("Paytm", "50c", ForestGreenSoft to EmeraldProgress)
             ).forEachIndexed { idx, (brand, cost, colors) ->
                 Surface(
                     onClick = {
@@ -1562,7 +1758,8 @@ fun RewardScreen(
                         }
                     },
                     shape = RoundedCornerShape(16.dp),
-                    color = PureWhite,
+                    color = walkPalette.cardSurface,
+                    border = BorderStroke(1.dp, walkPalette.cardBorder),
                     shadowElevation = 1.dp,
                     modifier = Modifier.weight(1f)
                 ) {
@@ -1575,19 +1772,19 @@ fun RewardScreen(
                             modifier = Modifier
                                 .size(38.dp)
                                 .clip(RoundedCornerShape(10.dp))
-                                .background(colors.first),
+                                .background(if (walkPalette.isDark) colors.second.copy(alpha = 0.22f) else colors.first),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
                                 text = brand.first().toString(),
-                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
+                                style = MaterialTheme.typography.titleMedium,
                                 color = colors.second
                             )
                         }
                         Text(
                             text = brand,
-                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                            color = InkPrimary,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = walkPalette.inkPrimary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -1596,15 +1793,15 @@ fun RewardScreen(
             }
         }
 
-        // Two Cards: Total Earned 500, Total Spent 220
+        // Two Cards: Total Earned & Total Spent
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Surface(
                 shape = RoundedCornerShape(20.dp),
-                color = StepWinGreenSoft,
-                border = BorderStroke(1.dp, StepWinGreenBorder),
+                color = walkPalette.emeraldSoft,
+                border = BorderStroke(1.dp, walkPalette.cardBorder),
                 modifier = Modifier.weight(1f)
             ) {
                 Column(
@@ -1616,20 +1813,20 @@ fun RewardScreen(
                 ) {
                     Text(
                         text = "$totalEarnedDisplay",
-                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
-                        color = InkPrimary
+                        style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),
+                        color = walkPalette.inkPrimary
                     )
                     Text(
                         text = "Total Earned",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = StepWinGreenDark
+                        style = MaterialTheme.typography.labelSmall,
+                        color = accentForest
                     )
                 }
             }
             Surface(
                 shape = RoundedCornerShape(20.dp),
-                color = SoftLightYellow,
-                border = BorderStroke(1.dp, StepWinOrangeBorder),
+                color = walkPalette.goldSoft,
+                border = BorderStroke(1.dp, walkPalette.goldBorder),
                 modifier = Modifier.weight(1f)
             ) {
                 Column(
@@ -1641,78 +1838,99 @@ fun RewardScreen(
                 ) {
                     Text(
                         text = "$totalSpentDisplay",
-                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
-                        color = InkPrimary
+                        style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),
+                        color = walkPalette.inkPrimary
                     )
                     Text(
                         text = "Total Spent",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = InkSecondary
+                        style = MaterialTheme.typography.labelSmall,
+                        color = walkPalette.goldInk
                     )
                 }
             }
         }
 
-        // Transaction History Card
+        // Rewards & Transaction History Card with All / Streak / Quiz / Referral Filter Chips (Reference #8)
         Surface(
-            shape = RoundedCornerShape(20.dp),
-            color = PureWhite,
-            border = BorderStroke(1.dp, Color(0xFFF0F2EE)),
-            shadowElevation = 1.dp,
+            shape = RoundedCornerShape(22.dp),
+            color = walkPalette.cardSurface,
+            border = BorderStroke(1.dp, walkPalette.cardBorder),
+            shadowElevation = 2.dp,
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Text(
-                    text = "Transaction History",
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    color = InkPrimary
+                    text = "Rewards History",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = walkPalette.inkPrimary
                 )
 
-                WalletTransactionRow(
-                    title = "Daily Steps Reward",
-                    dateTime = "Today • 08:30 AM",
-                    amountLabel = "+10",
-                    isCredit = true
-                )
-                WalletTransactionRow(
-                    title = "Referral Bonus",
-                    dateTime = "Yesterday • 06:15 PM",
-                    amountLabel = "+10",
-                    isCredit = true
-                )
-                WalletTransactionRow(
-                    title = "Redeemed Gift Card",
-                    dateTime = "05 Dec • 02:40 PM",
-                    amountLabel = "-100",
-                    isCredit = false
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    listOf("All", "Streak", "Quiz", "Referral").forEach { filter ->
+                        val selected = selectedFilter == filter
+                        Surface(
+                            onClick = { selectedFilter = filter },
+                            shape = RoundedCornerShape(50),
+                            color = if (selected) ForestGreenPrimary else walkPalette.cardMuted,
+                            border = if (selected) null else BorderStroke(1.dp, walkPalette.cardBorder),
+                            modifier = Modifier.height(34.dp)
+                        ) {
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier.padding(horizontal = 12.dp)
+                            ) {
+                                Text(
+                                    text = filter,
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                                    ),
+                                    color = if (selected) PureWhite else walkPalette.inkSecondary
+                                )
+                            }
+                        }
+                    }
+                }
+
+                visibleTransactions.forEach { tx ->
+                    WalletTransactionRow(
+                        title = tx.title,
+                        dateTime = tx.dateTime,
+                        amountLabel = tx.amountLabel,
+                        isCredit = tx.isCredit,
+                        icon = tx.icon,
+                        badgeColor = tx.badgeColor
+                    )
+                }
             }
         }
 
         OutlinedButton(
             onClick = onOpenRewardAd,
             shape = RoundedCornerShape(20.dp),
-            border = BorderStroke(1.dp, StepWinOrangeBorder),
-            colors = ButtonDefaults.outlinedButtonColors(containerColor = SoftLightYellow),
+            border = BorderStroke(1.dp, walkPalette.goldBorder),
+            colors = ButtonDefaults.outlinedButtonColors(containerColor = walkPalette.goldSoft),
             modifier = Modifier
                 .fillMaxWidth()
                 .height(48.dp)
                 .testTag("reward_watch_ad_button")
         ) {
-            Icon(Icons.Rounded.PlayCircle, contentDescription = null, tint = StepWinOrange, modifier = Modifier.size(18.dp))
+            Icon(Icons.Rounded.PlayCircle, contentDescription = null, tint = RefOrange, modifier = Modifier.size(18.dp))
             Spacer(modifier = Modifier.width(6.dp))
-            Text(strings.watchAdGetCoins, color = InkPrimary, fontWeight = FontWeight.Bold)
+            Text(bilingualText(strings.watchAdGetCoins), style = MaterialTheme.typography.labelLarge, color = walkPalette.inkPrimary)
         }
 
         Text(
             text = "Gift Vouchers Store",
-            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-            color = InkPrimary,
+            style = MaterialTheme.typography.titleLarge,
+            color = walkPalette.inkPrimary,
             modifier = Modifier.padding(top = 4.dp)
         )
 
@@ -1721,8 +1939,8 @@ fun RewardScreen(
             val shareBonusDone = uiState.voucherShareRewardedIds.contains(voucher.id)
             Surface(
                 shape = RoundedCornerShape(20.dp),
-                color = PureWhite,
-                border = BorderStroke(1.dp, Color(0xFFF0F2EE)),
+                color = walkPalette.cardSurface,
+                border = BorderStroke(1.dp, walkPalette.cardBorder),
                 shadowElevation = 1.dp,
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -1742,50 +1960,54 @@ fun RewardScreen(
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                             modifier = Modifier.weight(1f)
                         ) {
-                        val brandSymbol = when {
-                            voucher.brand.contains("Amazon", ignoreCase = true) -> "🛒"
-                            voucher.brand.contains("Flipkart", ignoreCase = true) -> "🛍️"
-                            voucher.brand.contains("Zomato", ignoreCase = true) -> "🍔"
-                            voucher.brand.contains("Recharge", ignoreCase = true) -> "📱"
-                            else -> "🩺"
-                        }
-                        val brandBg = when {
-                            voucher.brand.contains("Amazon", ignoreCase = true) -> Color(0xFFFF9900).copy(alpha = 0.15f)
-                            voucher.brand.contains("Flipkart", ignoreCase = true) -> Color(0xFF2874F0).copy(alpha = 0.15f)
-                            voucher.brand.contains("Zomato", ignoreCase = true) -> Color(0xFFE23744).copy(alpha = 0.15f)
-                            voucher.brand.contains("Recharge", ignoreCase = true) -> Color(0xFF10B981).copy(alpha = 0.15f)
-                            else -> Color(0xFFE91E63).copy(alpha = 0.15f)
-                        }
-                        Box(
-                            modifier = Modifier
-                                .size(42.dp)
-                                .clip(CircleShape)
-                                .background(brandBg),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = brandSymbol,
-                                style = MaterialTheme.typography.titleMedium
-                            )
-                        }
+                            val brandSymbol = when {
+                                voucher.brand.contains("Amazon", ignoreCase = true) -> "🛒"
+                                voucher.brand.contains("Flipkart", ignoreCase = true) -> "🛍️"
+                                voucher.brand.contains("Zomato", ignoreCase = true) -> "🍔"
+                                voucher.brand.contains("Recharge", ignoreCase = true) -> "📱"
+                                else -> "🩺"
+                            }
+                            val brandBg = when {
+                                voucher.brand.contains("Amazon", ignoreCase = true) -> Color(0xFFFF9900).copy(alpha = 0.18f)
+                                voucher.brand.contains("Flipkart", ignoreCase = true) -> Color(0xFF2874F0).copy(alpha = 0.18f)
+                                voucher.brand.contains("Zomato", ignoreCase = true) -> Color(0xFFE23744).copy(alpha = 0.18f)
+                                voucher.brand.contains("Recharge", ignoreCase = true) -> Color(0xFF10B981).copy(alpha = 0.18f)
+                                else -> Color(0xFFE91E63).copy(alpha = 0.18f)
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .size(42.dp)
+                                    .clip(CircleShape)
+                                    .background(brandBg),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = brandSymbol,
+                                    style = MaterialTheme.typography.titleMedium
+                                )
+                            }
                             Column {
                                 Text(
                                     text = voucher.brand,
-                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                                    color = InkPrimary
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = walkPalette.inkPrimary
                                 )
                                 Text(
-                                    text = voucher.titleTenglish,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = InkSecondary
+                                    text = bilingualText(voucher.titleTenglish),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = walkPalette.inkSecondary
                                 )
                             }
                         }
-                        Surface(color = SoftLightYellow, shape = RoundedCornerShape(50)) {
+                        Surface(
+                            color = walkPalette.goldSoft,
+                            border = BorderStroke(1.dp, walkPalette.goldBorder),
+                            shape = RoundedCornerShape(50)
+                        ) {
                             Text(
                                 text = "${voucher.costCoins} Coins",
-                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                                color = AccentRewardGoldInk,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = walkPalette.goldInk,
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
                             )
                         }
@@ -1793,9 +2015,9 @@ fun RewardScreen(
 
                     if (redeemedCode != null) {
                         Surface(
-                            color = SoftLightYellow,
+                            color = walkPalette.goldSoft,
                             shape = RoundedCornerShape(14.dp),
-                            border = BorderStroke(1.dp, StepWinYellow),
+                            border = BorderStroke(1.dp, walkPalette.goldBorder),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column(
@@ -1805,7 +2027,7 @@ fun RewardScreen(
                                 Text(
                                     text = "🎉 ${strings.redeemCelebrationText}",
                                     style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                                    color = AccentRewardGoldInk
+                                    color = walkPalette.goldInk
                                 )
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
@@ -1816,11 +2038,11 @@ fun RewardScreen(
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                                     ) {
-                                        Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = AccentRewardGoldInk)
+                                        Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = walkPalette.goldInk)
                                         Text(
                                             text = redeemedCode,
                                             style = MaterialTheme.typography.titleSmall,
-                                            color = AccentRewardGoldInk
+                                            color = walkPalette.goldInk
                                         )
                                     }
                                     OutlinedButton(
@@ -1845,7 +2067,7 @@ fun RewardScreen(
                                     },
                                     modifier = Modifier.fillMaxWidth(),
                                     colors = ButtonDefaults.buttonColors(
-                                        containerColor = StepWinOrange,
+                                        containerColor = ForestGreenPrimary,
                                         contentColor = PureWhite
                                     ),
                                     shape = RoundedCornerShape(12.dp)
@@ -1873,7 +2095,7 @@ fun RewardScreen(
                                 .testTag("redeem_btn_${voucher.id}"),
                             shape = RoundedCornerShape(16.dp),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = StepWinOrange,
+                                containerColor = ForestGreenPrimary,
                                 contentColor = PureWhite
                             )
                         ) {
@@ -1885,7 +2107,7 @@ fun RewardScreen(
                                 } else {
                                     "Need ${voucher.costCoins - uiState.coins} more Coins"
                                 },
-                                fontWeight = FontWeight.Bold
+                                style = MaterialTheme.typography.labelLarge
                             )
                         }
                     }
@@ -1899,13 +2121,80 @@ fun RewardScreen(
                 .fillMaxWidth()
                 .height(48.dp),
             shape = RoundedCornerShape(20.dp),
-            border = BorderStroke(1.dp, StepWinGreenBorder),
-            colors = ButtonDefaults.outlinedButtonColors(containerColor = PureWhite)
+            border = BorderStroke(1.dp, walkPalette.cardBorder),
+            colors = ButtonDefaults.outlinedButtonColors(containerColor = walkPalette.cardSurface)
         ) {
-            Icon(Icons.Rounded.Share, contentDescription = null, tint = StepWinGreenDark)
+            Icon(Icons.Rounded.Share, contentDescription = null, tint = accentForest)
             Spacer(modifier = Modifier.width(8.dp))
-            Text("Refer & Earn +10 Coins", color = StepWinGreenDark, fontWeight = FontWeight.Bold)
+            Text("Refer & Earn +10 Coins", style = MaterialTheme.typography.labelLarge, color = accentForest)
         }
+    }
+}
+
+private data class RewardTransactionUi(
+    val title: String,
+    val dateTime: String,
+    val amountLabel: String,
+    val isCredit: Boolean,
+    val category: String,
+    val icon: ImageVector,
+    val badgeColor: Color
+)
+
+@Composable
+private fun StackedGoldCoinsEmblem(modifier: Modifier = Modifier) {
+    Canvas(modifier = modifier) {
+        val w = size.width
+        val h = size.height
+
+        // Left stack (3 coins)
+        for (i in 0..2) {
+            val cy = h * (0.76f - i * 0.12f)
+            drawOval(
+                color = Color(0xFFD97706),
+                topLeft = Offset(w * 0.10f, cy),
+                size = Size(w * 0.34f, h * 0.14f)
+            )
+            drawOval(
+                color = Color(0xFFFDE047),
+                topLeft = Offset(w * 0.10f, cy - h * 0.03f),
+                size = Size(w * 0.34f, h * 0.12f)
+            )
+        }
+
+        // Center tall stack (5 coins)
+        for (i in 0..4) {
+            val cy = h * (0.80f - i * 0.12f)
+            drawOval(
+                color = Color(0xFFB45309),
+                topLeft = Offset(w * 0.33f, cy),
+                size = Size(w * 0.36f, h * 0.15f)
+            )
+            drawOval(
+                color = Color(0xFFFACC15),
+                topLeft = Offset(w * 0.33f, cy - h * 0.03f),
+                size = Size(w * 0.36f, h * 0.12f)
+            )
+        }
+
+        // Right stack (4 coins)
+        for (i in 0..3) {
+            val cy = h * (0.78f - i * 0.12f)
+            drawOval(
+                color = Color(0xFFD97706),
+                topLeft = Offset(w * 0.56f, cy),
+                size = Size(w * 0.34f, h * 0.14f)
+            )
+            drawOval(
+                color = Color(0xFFFDE047),
+                topLeft = Offset(w * 0.56f, cy - h * 0.03f),
+                size = Size(w * 0.34f, h * 0.12f)
+            )
+        }
+
+        // Sparkle stars
+        drawCircle(color = LimeAccent, radius = w * 0.035f, center = Offset(w * 0.18f, h * 0.25f))
+        drawCircle(color = Color(0xFFFEF08A), radius = w * 0.03f, center = Offset(w * 0.84f, h * 0.20f))
     }
 }
 
@@ -1914,34 +2203,62 @@ private fun WalletTransactionRow(
     title: String,
     dateTime: String,
     amountLabel: String,
-    isCredit: Boolean
+    isCredit: Boolean,
+    icon: ImageVector = Icons.Rounded.Stars,
+    badgeColor: Color = RefOrange
 ) {
+    val walkPalette = WalkTheme.colors
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(SurfaceMuted)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
+            .clip(RoundedCornerShape(16.dp))
+            .background(walkPalette.cardMuted)
+            .padding(horizontal = 12.dp, vertical = 11.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Column {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                color = InkPrimary
-            )
-            Text(
-                text = dateTime,
-                style = MaterialTheme.typography.labelSmall,
-                color = InkSecondary
-            )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.weight(1f)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(badgeColor.copy(alpha = if (walkPalette.isDark) 0.24f else 0.15f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = badgeColor,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+            Column {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = walkPalette.inkPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = dateTime,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = walkPalette.inkSecondary
+                )
+            }
         }
 
         Text(
             text = amountLabel,
-            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.ExtraBold),
-            color = if (isCredit) StepWinGreenDark else StepWinOrange
+            style = MaterialTheme.typography.titleMedium.copy(
+                fontFeatureSettings = "tnum",
+                fontWeight = FontWeight.Bold
+            ),
+            color = if (isCredit) RefOrange else walkPalette.inkSecondary
         )
     }
 }
@@ -1951,12 +2268,13 @@ private fun MobileRechargeDialog(
     onDismiss: () -> Unit,
     onSubmit: (String) -> Unit
 ) {
+    val walkPalette = WalkTheme.colors
     var phoneInput by remember { mutableStateOf("") }
     Dialog(onDismissRequest = onDismiss) {
         Card(
             shape = RoundedCornerShape(24.dp),
-            colors = CardDefaults.cardColors(containerColor = PureWhite),
-            border = BorderStroke(2.dp, Color(0xFF10B981))
+            colors = CardDefaults.cardColors(containerColor = walkPalette.cardSurface),
+            border = BorderStroke(2.dp, ForestGreenPrimary)
         ) {
             Column(
                 modifier = Modifier
@@ -1969,20 +2287,20 @@ private fun MobileRechargeDialog(
                     modifier = Modifier
                         .size(64.dp)
                         .clip(CircleShape)
-                        .background(Color(0xFF10B981).copy(alpha = 0.15f)),
+                        .background(walkPalette.emeraldSoft),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(Icons.Rounded.Phone, contentDescription = null, tint = Color(0xFF10B981), modifier = Modifier.size(32.dp))
+                    Icon(Icons.Rounded.Phone, contentDescription = null, tint = ForestGreenPrimary, modifier = Modifier.size(32.dp))
                 }
                 Text(
                     text = "Mobile Recharge (₹50)",
                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
-                    color = InkPrimary
+                    color = walkPalette.inkPrimary
                 )
                 Text(
                     text = "Enter your 10-digit mobile number for instant Rs 50 top-up (Jio, Airtel, Vi, BSNL):",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = InkSecondary
+                    color = walkPalette.inkSecondary
                 )
                 OutlinedTextField(
                     value = phoneInput,
@@ -1996,13 +2314,13 @@ private fun MobileRechargeDialog(
                     onClick = { onSubmit(phoneInput) },
                     enabled = phoneInput.length == 10,
                     modifier = Modifier.fillMaxWidth().height(48.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981), contentColor = PureWhite),
+                    colors = ButtonDefaults.buttonColors(containerColor = ForestGreenPrimary, contentColor = PureWhite),
                     shape = RoundedCornerShape(12.dp)
                 ) {
                     Text("Recharge Now (1000 Coins)", fontWeight = FontWeight.Bold)
                 }
                 TextButton(onClick = onDismiss) {
-                    Text("Cancel", color = InkSecondary)
+                    Text("Cancel", color = walkPalette.inkSecondary)
                 }
             }
         }
@@ -2018,6 +2336,7 @@ private fun VoucherRedeemedCelebrationDialog(
     onShareWhatsApp: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    val walkPalette = WalkTheme.colors
     val infiniteTransition = rememberInfiniteTransition(label = "voucherConfetti")
     val fallProgress by infiniteTransition.animateFloat(
         initialValue = 0f,
@@ -2036,7 +2355,7 @@ private fun VoucherRedeemedCelebrationDialog(
             Triple(
                 Random.nextFloat(),
                 Random.nextFloat(),
-                listOf(SurakshaGreen, SurakshaOrange, Color(0xFFFFD600), Color(0xFFE91E63))[it % 4]
+                listOf(ForestGreenPrimary, LimeAccent, RefGold, Color(0xFFE91E63))[it % 4]
             )
         }
     }
@@ -2044,8 +2363,8 @@ private fun VoucherRedeemedCelebrationDialog(
     Dialog(onDismissRequest = onDismiss) {
         Card(
             shape = RoundedCornerShape(24.dp),
-            colors = CardDefaults.cardColors(containerColor = PureWhite),
-            border = BorderStroke(2.dp, SurakshaOrange)
+            colors = CardDefaults.cardColors(containerColor = walkPalette.cardSurface),
+            border = BorderStroke(2.dp, ForestGreenPrimary)
         ) {
             Box(modifier = Modifier.fillMaxWidth()) {
                 Canvas(
@@ -2077,28 +2396,28 @@ private fun VoucherRedeemedCelebrationDialog(
                         modifier = Modifier
                             .size((72 * giftScale).dp)
                             .clip(CircleShape)
-                            .background(SurakshaOrangeSoft),
+                            .background(walkPalette.goldSoft),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(Icons.Rounded.CardGiftcard, contentDescription = null, tint = SurakshaOrange, modifier = Modifier.size(40.dp))
+                        Icon(Icons.Rounded.CardGiftcard, contentDescription = null, tint = RefOrange, modifier = Modifier.size(40.dp))
                     }
 
                     Text(
                         text = celebrationText,
                         style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold),
-                        color = SurakshaGreenDark
+                        color = walkPalette.inkPrimary
                     )
 
                     Text(
                         text = "${voucher.brand} • Rs ${voucher.valueRs} FREE",
                         style = MaterialTheme.typography.titleMedium,
-                        color = SurakshaOrange
+                        color = RefOrange
                     )
 
                     Surface(
-                        color = SurakshaGreenSoft,
+                        color = walkPalette.emeraldSoft,
                         shape = RoundedCornerShape(14.dp),
-                        border = BorderStroke(1.5.dp, SurakshaGreen),
+                        border = BorderStroke(1.5.dp, ForestGreenPrimary),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(
@@ -2106,7 +2425,7 @@ private fun VoucherRedeemedCelebrationDialog(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(voucher.code, style = MaterialTheme.typography.titleLarge, color = SurakshaGreenDark)
+                            Text(voucher.code, style = MaterialTheme.typography.titleLarge, color = walkPalette.inkPrimary)
                             OutlinedButton(onClick = onCopyCode) {
                                 Icon(Icons.Rounded.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(4.dp))
@@ -2118,7 +2437,7 @@ private fun VoucherRedeemedCelebrationDialog(
                     Button(
                         onClick = onShareWhatsApp,
                         modifier = Modifier.fillMaxWidth().height(48.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = SurakshaGreen, contentColor = PureWhite),
+                        colors = ButtonDefaults.buttonColors(containerColor = ForestGreenPrimary, contentColor = PureWhite),
                         shape = RoundedCornerShape(14.dp)
                     ) {
                         Icon(Icons.Rounded.Share, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -2129,9 +2448,9 @@ private fun VoucherRedeemedCelebrationDialog(
                     OutlinedButton(
                         onClick = onDismiss,
                         modifier = Modifier.fillMaxWidth(),
-                        border = BorderStroke(1.dp, SurakshaOrange)
+                        border = BorderStroke(1.dp, walkPalette.cardBorder)
                     ) {
-                        Text("Close", color = SurakshaOrange)
+                        Text("Close", color = walkPalette.inkSecondary)
                     }
                 }
             }
@@ -2154,6 +2473,8 @@ fun ReferEarnScreen(
     val clipboard = LocalClipboardManager.current
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+    val walkPalette = WalkTheme.colors
+    val accentForest = if (walkPalette.isDark) walkPalette.limeAccent else ForestGreenPrimary
     val referralCode = "Nira7195"
 
     val shareReferral: () -> Unit = {
@@ -2179,8 +2500,8 @@ fun ReferEarnScreen(
     }
 
     SubPageScaffold(
-        title = "Friends",
-        subtitle = "Invite & Win Together",
+        title = "Refer & Earn",
+        subtitle = "Invite Friends & Win Together",
         onOpenDrawer = onOpenDrawer,
         onBack = onBack,
         coins = coins,
@@ -2198,41 +2519,51 @@ fun ReferEarnScreen(
             )
         }
     ) {
-        // Header: "Refer your friend & earn 10 Coins"
-        Text(
-            text = "Refer your friend\n& earn 10 Coins",
-            style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold),
-            color = InkPrimary
-        )
-
-        // Referral Code Box: Dashed border box with code "Nira7195" and Green Copy button
+        // Gift Box + Gold Coins Hero Card (Reference Refer & Earn #7)
         Surface(
-            shape = RoundedCornerShape(20.dp),
-            color = PureWhite,
-            shadowElevation = 2.dp,
+            shape = RoundedCornerShape(24.dp),
+            color = walkPalette.cardSurface,
+            border = BorderStroke(1.dp, walkPalette.cardBorder),
+            shadowElevation = 3.dp,
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+                    .padding(horizontal = 20.dp, vertical = 22.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
+                ReferralGiftBoxHeroArt(modifier = Modifier.size(110.dp))
+
+                Text(
+                    text = "Invite Friends &\nEarn 10 Coins",
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = walkPalette.inkPrimary,
+                    textAlign = TextAlign.Center
+                )
+                Text(
+                    text = "Your friends get bonus coins on signup, and you earn 10 Coins per invite!",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = walkPalette.inkSecondary,
+                    textAlign = TextAlign.Center
+                )
+
                 Text(
                     text = "Your Referral Code",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = InkSecondary
+                    style = MaterialTheme.typography.labelSmall,
+                    color = walkPalette.inkSecondary
                 )
 
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(16.dp))
-                        .background(SoftLightYellow)
+                        .background(if (walkPalette.isDark) walkPalette.cardMuted else ForestGreenSoft)
                 ) {
                     Canvas(modifier = Modifier.matchParentSize()) {
                         drawRoundRect(
-                            color = StepWinOrange,
+                            color = if (walkPalette.isDark) LimeAccent else ForestGreenPrimary,
                             cornerRadius = CornerRadius(16.dp.toPx(), 16.dp.toPx()),
                             style = Stroke(
                                 width = 1.6.dp.toPx(),
@@ -2250,8 +2581,8 @@ fun ReferEarnScreen(
                     ) {
                         Text(
                             text = referralCode,
-                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
-                            color = InkPrimary
+                            style = MaterialTheme.typography.headlineMedium.copy(letterSpacing = 1.2.sp),
+                            color = walkPalette.inkPrimary
                         )
 
                         Button(
@@ -2261,37 +2592,37 @@ fun ReferEarnScreen(
                             },
                             shape = RoundedCornerShape(12.dp),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = StepWinGreen,
+                                containerColor = ForestGreenPrimary,
                                 contentColor = PureWhite
                             ),
                             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
-                            modifier = Modifier.height(38.dp)
+                            modifier = Modifier.height(40.dp)
                         ) {
                             Icon(Icons.Rounded.ContentCopy, contentDescription = "Copy", modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(5.dp))
-                            Text("Copy", fontWeight = FontWeight.Bold)
+                            Text("Copy", style = MaterialTheme.typography.labelLarge)
                         }
                     }
                 }
 
-                // Big Black Share Button: "Share Invite Link"
+                // Bright WhatsApp Forest Green Share Pill Button
                 Button(
                     onClick = shareReferral,
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(52.dp)
                         .testTag("refer_share_button"),
-                    shape = RoundedCornerShape(20.dp),
+                    shape = RoundedCornerShape(50),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = InkPrimary,
+                        containerColor = Color(0xFF169C4C),
                         contentColor = PureWhite
                     )
                 ) {
                     Icon(Icons.Rounded.Share, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "Share Invite Link",
-                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
+                        text = "Share via WhatsApp",
+                        style = MaterialTheme.typography.labelLarge
                     )
                 }
             }
@@ -2301,8 +2632,8 @@ fun ReferEarnScreen(
         Surface(
             onClick = onOpenLeaderboard,
             shape = RoundedCornerShape(20.dp),
-            color = SoftLightYellow,
-            border = BorderStroke(1.dp, StepWinOrangeBorder),
+            color = walkPalette.goldSoft,
+            border = BorderStroke(1.dp, walkPalette.goldBorder),
             modifier = Modifier
                 .fillMaxWidth()
                 .testTag("open_leaderboard_button")
@@ -2318,41 +2649,41 @@ fun ReferEarnScreen(
                     modifier = Modifier
                         .size(44.dp)
                         .clip(CircleShape)
-                        .background(StepWinYellow),
+                        .background(walkPalette.goldAccent),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Leaderboard,
                         contentDescription = "Weekly Leaderboard",
-                        tint = PureWhite,
+                        tint = ForestGreenDeep,
                         modifier = Modifier.size(22.dp)
                     )
                 }
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = "Weekly Leaderboard",
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                        color = InkPrimary
+                        style = MaterialTheme.typography.titleMedium,
+                        color = walkPalette.inkPrimary
                     )
                     Text(
                         text = "Top 3 Podium & Rank 1 to 10",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = InkSecondary
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = walkPalette.inkSecondary
                     )
                 }
                 Icon(
                     imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
                     contentDescription = null,
-                    tint = InkSecondary
+                    tint = walkPalette.inkSecondary
                 )
             }
         }
 
-        // Section: "My Invites (2)"
+        // Section: "My Invites"
         Surface(
             shape = RoundedCornerShape(20.dp),
-            color = PureWhite,
-            border = BorderStroke(1.dp, Color(0xFFF0F2EE)),
+            color = walkPalette.cardSurface,
+            border = BorderStroke(1.dp, walkPalette.cardBorder),
             shadowElevation = 1.dp,
             modifier = Modifier.fillMaxWidth()
         ) {
@@ -2364,8 +2695,8 @@ fun ReferEarnScreen(
             ) {
                 Text(
                     text = "My Invites (${inviteItems.size})",
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    color = InkPrimary
+                    style = MaterialTheme.typography.titleLarge,
+                    color = walkPalette.inkPrimary
                 )
 
                 inviteItems.forEachIndexed { idx, friend ->
@@ -2373,7 +2704,7 @@ fun ReferEarnScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(14.dp))
-                            .background(SurfaceMuted)
+                            .background(walkPalette.cardMuted)
                             .padding(horizontal = 12.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
@@ -2387,27 +2718,27 @@ fun ReferEarnScreen(
                                 modifier = Modifier
                                     .size(42.dp)
                                     .clip(CircleShape)
-                                    .background(if (idx % 2 == 0) StepWinGreen else StepWinOrange),
+                                    .background(if (idx % 2 == 0) ForestGreenPrimary else EmeraldProgress),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
                                     text = friend.name.firstOrNull()?.uppercaseChar()?.toString() ?: "F",
-                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                    style = MaterialTheme.typography.titleMedium,
                                     color = PureWhite
                                 )
                             }
                             Column {
                                 Text(
                                     text = friend.name,
-                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                    color = InkPrimary,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = walkPalette.inkPrimary,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
                                 Text(
                                     text = friend.lastUpdatedText,
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = InkSecondary,
+                                    color = walkPalette.inkSecondary,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
@@ -2416,8 +2747,8 @@ fun ReferEarnScreen(
 
                         Surface(
                             shape = RoundedCornerShape(50),
-                            color = SoftLightYellow,
-                            border = BorderStroke(1.dp, StepWinOrangeBorder)
+                            color = walkPalette.goldSoft,
+                            border = BorderStroke(1.dp, walkPalette.goldBorder)
                         ) {
                             Row(
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
@@ -2428,15 +2759,15 @@ fun ReferEarnScreen(
                                     modifier = Modifier
                                         .size(16.dp)
                                         .clip(CircleShape)
-                                        .background(StepWinYellow),
+                                        .background(walkPalette.goldAccent),
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Text("₹", fontSize = 9.sp, fontWeight = FontWeight.ExtraBold, color = PureWhite)
+                                    Text("₹", fontSize = 9.sp, fontWeight = FontWeight.ExtraBold, color = ForestGreenDeep)
                                 }
                                 Text(
                                     text = "+10",
-                                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                                    color = InkPrimary
+                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                    color = walkPalette.inkPrimary
                                 )
                             }
                         }
@@ -2444,5 +2775,62 @@ fun ReferEarnScreen(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun ReferralGiftBoxHeroArt(modifier: Modifier = Modifier) {
+    Canvas(modifier = modifier) {
+        val w = size.width
+        val h = size.height
+
+        // Soft mint-lime aura
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(LimeAccent.copy(alpha = 0.25f), Color.Transparent),
+                center = Offset(w * 0.5f, h * 0.52f),
+                radius = w * 0.52f
+            ),
+            center = Offset(w * 0.5f, h * 0.52f),
+            radius = w * 0.52f
+        )
+
+        // Gift box base
+        drawRoundRect(
+            color = Color(0xFFEF4444),
+            topLeft = Offset(w * 0.26f, h * 0.42f),
+            size = Size(w * 0.48f, h * 0.42f),
+            cornerRadius = CornerRadius(8.dp.toPx(), 8.dp.toPx())
+        )
+        // Gift box lid
+        drawRoundRect(
+            color = Color(0xFFDC2626),
+            topLeft = Offset(w * 0.22f, h * 0.30f),
+            size = Size(w * 0.56f, h * 0.14f),
+            cornerRadius = CornerRadius(6.dp.toPx(), 6.dp.toPx())
+        )
+        // Gold vertical & horizontal ribbon
+        drawRect(
+            color = Color(0xFFFACC15),
+            topLeft = Offset(w * 0.455f, h * 0.30f),
+            size = Size(w * 0.09f, h * 0.54f)
+        )
+        drawOval(
+            color = Color(0xFFFACC15),
+            topLeft = Offset(w * 0.34f, h * 0.19f),
+            size = Size(w * 0.16f, h * 0.12f)
+        )
+        drawOval(
+            color = Color(0xFFFACC15),
+            topLeft = Offset(w * 0.50f, h * 0.19f),
+            size = Size(w * 0.16f, h * 0.12f)
+        )
+
+        // Floating gold coins
+        drawCircle(color = Color(0xFFF59E0B), radius = w * 0.085f, center = Offset(w * 0.18f, h * 0.68f))
+        drawCircle(color = Color(0xFFFDE047), radius = w * 0.065f, center = Offset(w * 0.18f, h * 0.68f))
+        drawCircle(color = Color(0xFFF59E0B), radius = w * 0.09f, center = Offset(w * 0.82f, h * 0.72f))
+        drawCircle(color = Color(0xFFFDE047), radius = w * 0.07f, center = Offset(w * 0.82f, h * 0.72f))
+        drawCircle(color = Color(0xFFFACC15), radius = w * 0.065f, center = Offset(w * 0.78f, h * 0.26f))
     }
 }

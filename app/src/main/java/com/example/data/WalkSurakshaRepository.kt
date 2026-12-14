@@ -38,9 +38,11 @@ data class StoredProgress(
     val lastMovementTimestampMs: Long = System.currentTimeMillis(),
     val userName: String = "Sai",
     val userMobile: String = "",
+    val isMobileOtpLoggedIn: Boolean = false,
     val birthdayMmDd: String = "",
     val birthdayClaimedYear: Int = 0,
     val language: AppLanguage = AppLanguage.MIX,
+    val themeMode: AppThemeMode = AppThemeMode.SYSTEM,
     val notificationsEnabled: Boolean = false,
     val isPremiumZeroAds: Boolean = false,
     val activePlanId: String = "",
@@ -52,7 +54,8 @@ data class StoredProgress(
     val readHealthTipIds: Set<String> = emptySet(),
     val sharedHealthTipIds: Set<String> = emptySet(),
     val last7DaysMetrics: List<DailyFitnessMetric> = emptyList(),
-    val medications: List<MedicationItem> = defaultMedicationItems()
+    val medications: List<MedicationItem> = defaultMedicationItems(),
+    val parentalPolicy: ParentalPolicyState = ParentalPolicyState()
 )
 
 fun defaultFamilyMembers(): List<FamilyMemberUi> = listOf(
@@ -97,9 +100,11 @@ class WalkSurakshaRepository(private val context: Context) {
         val LAST_MOVEMENT_MS = longPreferencesKey("last_movement_timestamp_ms")
         val USER_NAME = stringPreferencesKey("user_profile_name")
         val USER_MOBILE = stringPreferencesKey("user_profile_mobile")
+        val MOBILE_OTP_LOGGED_IN = booleanPreferencesKey("mobile_otp_logged_in")
         val BIRTHDAY_MM_DD = stringPreferencesKey("birthday_mm_dd")
         val BIRTHDAY_CLAIMED_YEAR = intPreferencesKey("birthday_claimed_year")
         val LANGUAGE_CODE = stringPreferencesKey("app_language_code")
+        val THEME_MODE_CODE = stringPreferencesKey("app_theme_mode_code")
         val NOTIFICATIONS_ENABLED = booleanPreferencesKey("notifications_enabled")
         val PREMIUM_ZERO_ADS = booleanPreferencesKey("premium_zero_ads")
         val ACTIVE_PLAN_ID = stringPreferencesKey("active_upgrade_plan_id")
@@ -112,6 +117,7 @@ class WalkSurakshaRepository(private val context: Context) {
         val SHARED_HEALTH_TIP_IDS = stringPreferencesKey("shared_health_tip_ids")
         val WEEKLY_DAILY_STEPS = stringPreferencesKey("weekly_daily_steps_map")
         val MEDICATIONS = stringPreferencesKey("medications_serialized")
+        val PARENTAL_POLICY = stringPreferencesKey("parental_policy_serialized")
     }
 
     val progressFlow: Flow<StoredProgress> = context.walkSurakshaDataStore.data.map { prefs ->
@@ -194,9 +200,11 @@ class WalkSurakshaRepository(private val context: Context) {
             lastMovementTimestampMs = prefs[Keys.LAST_MOVEMENT_MS] ?: System.currentTimeMillis(),
             userName = prefs[Keys.USER_NAME] ?: "Sai",
             userMobile = prefs[Keys.USER_MOBILE] ?: "",
+            isMobileOtpLoggedIn = prefs[Keys.MOBILE_OTP_LOGGED_IN] ?: false,
             birthdayMmDd = prefs[Keys.BIRTHDAY_MM_DD] ?: "",
             birthdayClaimedYear = prefs[Keys.BIRTHDAY_CLAIMED_YEAR] ?: 0,
             language = AppLanguage.fromCode(prefs[Keys.LANGUAGE_CODE]),
+            themeMode = AppThemeMode.fromCode(prefs[Keys.THEME_MODE_CODE]),
             notificationsEnabled = prefs[Keys.NOTIFICATIONS_ENABLED] ?: false,
             isPremiumZeroAds = rawPremium && !isTrialExpired,
             activePlanId = if (isTrialExpired) "" else savedPlanId,
@@ -208,7 +216,8 @@ class WalkSurakshaRepository(private val context: Context) {
             readHealthTipIds = parsedReadTips,
             sharedHealthTipIds = parsedSharedTips,
             last7DaysMetrics = last7Days,
-            medications = parsedMeds
+            medications = parsedMeds,
+            parentalPolicy = parseParentalPolicy(prefs[Keys.PARENTAL_POLICY])
         )
     }
 
@@ -364,11 +373,33 @@ class WalkSurakshaRepository(private val context: Context) {
         }
     }
 
+    suspend fun setThemeMode(themeMode: AppThemeMode) {
+        context.walkSurakshaDataStore.edit { prefs ->
+            prefs[Keys.THEME_MODE_CODE] = themeMode.code
+        }
+    }
+
     suspend fun saveUserProfile(name: String, mobile: String, birthdayMmDd: String) {
         context.walkSurakshaDataStore.edit { prefs ->
             prefs[Keys.USER_NAME] = name.trim().ifBlank { "Sai" }.take(60)
             prefs[Keys.USER_MOBILE] = mobile.filter { it.isDigit() }.take(10)
             prefs[Keys.BIRTHDAY_MM_DD] = birthdayMmDd.trim().take(10)
+        }
+    }
+
+    suspend fun completeMobileOtpLogin(name: String, mobile: String) {
+        val cleanPhone = mobile.filter { it.isDigit() }.take(10)
+        val cleanName = name.trim().ifBlank { "User ${cleanPhone.takeLast(4)}" }.take(60)
+        context.walkSurakshaDataStore.edit { prefs ->
+            prefs[Keys.USER_NAME] = cleanName
+            prefs[Keys.USER_MOBILE] = cleanPhone
+            prefs[Keys.MOBILE_OTP_LOGGED_IN] = true
+        }
+    }
+
+    suspend fun logoutMobileOtpSession() {
+        context.walkSurakshaDataStore.edit { prefs ->
+            prefs[Keys.MOBILE_OTP_LOGGED_IN] = false
         }
     }
 
@@ -622,5 +653,60 @@ class WalkSurakshaRepository(private val context: Context) {
         return items.joinToString(";;") {
             "${it.id}|${it.medicineName}|${it.dosage}|${it.time}|${it.frequency}|${it.isTakenToday}|${it.notes}"
         }
+    }
+
+    suspend fun saveParentalPolicy(policy: ParentalPolicyState) {
+        context.walkSurakshaDataStore.edit { prefs ->
+            prefs[Keys.PARENTAL_POLICY] = serializeParentalPolicy(policy)
+        }
+    }
+
+    private fun serializeParentalPolicy(p: ParentalPolicyState): String {
+        val sitesCsv = p.blockedSites.joinToString(",") { sanitize(it).replace(",", "") }
+        return listOf(
+            p.guardEnabled.toString(),
+            p.bedtimeLockEnabled.toString(),
+            p.safeWebFilterEnabled.toString(),
+            sanitize(p.parentPin).ifBlank { "1234" },
+            p.youtubeMode.name,
+            p.youtubeLimitMinutes.toString(),
+            p.instagramMode.name,
+            p.instagramLimitMinutes.toString(),
+            p.whatsappMode.name,
+            p.whatsappLimitMinutes.toString(),
+            p.browsersMode.name,
+            p.browsersLimitMinutes.toString(),
+            p.gamesMode.name,
+            p.gamesLimitMinutes.toString(),
+            sitesCsv,
+            p.playstoreMode.name,
+            p.playstoreLimitMinutes.toString()
+        ).joinToString("|")
+    }
+
+    private fun parseParentalPolicy(raw: String?): ParentalPolicyState {
+        if (raw.isNullOrBlank()) return ParentalPolicyState()
+        val parts = raw.split("|")
+        if (parts.size < 15) return ParentalPolicyState()
+        val sites = parts[14].split(",").map { it.trim() }.filter { it.isNotBlank() }
+        return ParentalPolicyState(
+            guardEnabled = parts[0].toBooleanStrictOrNull() ?: true,
+            bedtimeLockEnabled = parts[1].toBooleanStrictOrNull() ?: false,
+            safeWebFilterEnabled = parts[2].toBooleanStrictOrNull() ?: true,
+            parentPin = parts[3].filter { it.isDigit() }.take(4).ifBlank { "1234" },
+            youtubeMode = AppControlMode.fromRaw(parts[4]),
+            youtubeLimitMinutes = parts[5].toIntOrNull() ?: 45,
+            instagramMode = AppControlMode.fromRaw(parts[6]),
+            instagramLimitMinutes = parts[7].toIntOrNull() ?: 30,
+            whatsappMode = AppControlMode.fromRaw(parts[8]),
+            whatsappLimitMinutes = parts[9].toIntOrNull() ?: 60,
+            browsersMode = AppControlMode.fromRaw(parts[10]),
+            browsersLimitMinutes = parts[11].toIntOrNull() ?: 30,
+            gamesMode = AppControlMode.fromRaw(parts[12]),
+            gamesLimitMinutes = parts[13].toIntOrNull() ?: 30,
+            blockedSites = if (sites.isEmpty()) ParentalPolicyState().blockedSites else sites,
+            playstoreMode = if (parts.size >= 16) AppControlMode.fromRaw(parts[15]) else AppControlMode.ALLOW,
+            playstoreLimitMinutes = if (parts.size >= 17) (parts[16].toIntOrNull() ?: 20) else 20
+        )
     }
 }

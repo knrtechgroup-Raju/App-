@@ -196,6 +196,53 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["groupCode", "alertId", "triggeredByUid", "triggeredByName", "locationMapLink", "timeLabel", "status", "createdAt", "updatedAt"]
+    },
+    "ParentalPolicy": {
+      "title": "ParentalPolicy",
+      "description": "Parent-configured app, website, and online game limits synced to child devices in the family circle",
+      "type": "object",
+      "properties": {
+        "groupCode": { "type": "string" },
+        "updatedByUid": { "type": "string" },
+        "parentName": { "type": "string" },
+        "guardEnabled": { "type": "boolean" },
+        "bedtimeLockEnabled": { "type": "boolean" },
+        "safeWebFilterEnabled": { "type": "boolean" },
+        "youtubeMode": { "type": "string", "enum": ["ALLOW", "LIMIT", "BLOCK"] },
+        "youtubeLimitMinutes": { "type": "integer" },
+        "instagramMode": { "type": "string", "enum": ["ALLOW", "LIMIT", "BLOCK"] },
+        "instagramLimitMinutes": { "type": "integer" },
+        "whatsappMode": { "type": "string", "enum": ["ALLOW", "LIMIT", "BLOCK"] },
+        "whatsappLimitMinutes": { "type": "integer" },
+        "playstoreMode": { "type": "string", "enum": ["ALLOW", "LIMIT", "BLOCK"] },
+        "playstoreLimitMinutes": { "type": "integer" },
+        "browsersMode": { "type": "string", "enum": ["ALLOW", "LIMIT", "BLOCK"] },
+        "browsersLimitMinutes": { "type": "integer" },
+        "gamesMode": { "type": "string", "enum": ["ALLOW", "LIMIT", "BLOCK"] },
+        "gamesLimitMinutes": { "type": "integer" },
+        "blockedSites": { "type": "array", "items": { "type": "string" } },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["groupCode", "updatedByUid", "guardEnabled", "safeWebFilterEnabled", "updatedAt"]
+    },
+    "ChildScreenMirror": {
+      "title": "ChildScreenMirror",
+      "description": "Live MediaProjection thumbnail stream and active foreground app status sent from child device to parents",
+      "type": "object",
+      "properties": {
+        "groupCode": { "type": "string" },
+        "updatedByUid": { "type": "string" },
+        "childName": { "type": "string" },
+        "activeAppLabel": { "type": "string" },
+        "activePackage": { "type": "string" },
+        "blockedAlertText": { "type": "string" },
+        "isMirroring": { "type": "boolean" },
+        "frameBase64": { "type": "string" },
+        "frameWidth": { "type": "integer" },
+        "frameHeight": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["groupCode", "updatedByUid", "childName", "activeAppLabel", "isMirroring", "updatedAt"]
     }
   },
   "firestore": {
@@ -211,6 +258,8 @@
     "/sos_alerts/{alertId}": { "schema": { "$ref": "#/entities/SosAlert" }, "description": "Emergency SOS alerts" },
     "/health_tips/{tipId}": { "schema": { "$ref": "#/entities/HealthTip" }, "description": "Gemini daily health tips & TATA quiz" },
     "/walk_routes/{routeId}": { "schema": { "$ref": "#/entities/WalkRoute" }, "description": "GPS walk & run routes" },
-    "/family_sos_signals/{groupCode}": { "schema": { "$ref": "#/entities/FamilySosSignal" }, "description": "Real-time family SOS siren broadcast signals" }
+    "/family_sos_signals/{groupCode}": { "schema": { "$ref": "#/entities/FamilySosSignal" }, "description": "Real-time family SOS siren broadcast signals" },
+    "/family_parental_controls/{groupCode}": { "schema": { "$ref": "#/entities/ParentalPolicy" }, "description": "Synced parental control rules per family group" },
+    "/family_screen_mirrors/{groupCode}": { "schema": { "$ref": "#/entities/ChildScreenMirror" }, "description": "Live child screen mirror frames per family group" }
   }
 }

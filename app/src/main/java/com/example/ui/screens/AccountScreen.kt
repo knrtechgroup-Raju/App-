@@ -31,6 +31,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.DirectionsWalk
 import androidx.compose.material.icons.automirrored.rounded.HelpOutline
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.CardGiftcard
 import androidx.compose.material.icons.rounded.GroupAdd
 import androidx.compose.material.icons.rounded.Inventory2
@@ -40,12 +41,12 @@ import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Savings
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.WorkspacePremium
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -79,14 +80,16 @@ import com.example.R
 import com.example.data.AppDestination
 import com.example.data.SafetyLocationHelper
 import com.example.data.WalkSurakshaUiState
-import com.example.ui.theme.InkPrimary
-import com.example.ui.theme.InkSecondary
+import com.example.ui.theme.ForestGreenDeep
+import com.example.ui.theme.ForestGreenPrimary
+import com.example.ui.theme.LimeAccent
 import com.example.ui.theme.PureWhite
+import com.example.ui.theme.RefGold
+import com.example.ui.theme.RefOrange
 import com.example.ui.theme.StepWinGreen
-import com.example.ui.theme.StepWinGreenDark
-import com.example.ui.theme.StepWinGreenSoft
 import com.example.ui.theme.StepWinOrange
-import com.example.ui.theme.StepWinYellow
+import com.example.ui.theme.WalkTheme
+import java.text.NumberFormat
 import java.util.Locale
 import kotlin.math.cos
 import kotlin.math.sin
@@ -95,6 +98,7 @@ import kotlin.math.sin
 fun AccountScreen(
     uiState: WalkSurakshaUiState,
     onSaveUserProfile: (String, String, String) -> Unit,
+    onLogoutMobileOtp: () -> Unit = {},
     onDismissBanner: () -> Unit,
     onNavigate: (AppDestination) -> Unit,
     onBack: () -> Unit
@@ -174,8 +178,12 @@ fun AccountScreen(
         )
     }
 
+    val walkPalette = WalkTheme.colors
+    val accentForest = if (walkPalette.isDark) walkPalette.limeAccent else ForestGreenPrimary
+    val stepFormatter = remember { NumberFormat.getIntegerInstance(Locale("en", "IN")) }
+
     Scaffold(
-        containerColor = PureWhite,
+        containerColor = walkPalette.canvasBg,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = {
             SnackbarHost(
@@ -187,15 +195,7 @@ fun AccountScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(
-                            Color(0xFFF3F8EC),
-                            Color(0xFFFAF6E6),
-                            PureWhite
-                        )
-                    )
-                )
+                .background(walkPalette.canvasBg)
                 .padding(innerPadding)
         ) {
             Column(
@@ -205,210 +205,335 @@ fun AccountScreen(
                     .navigationBarsPadding(),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Column(
+                // Curved Deep Forest Green Header (Reference My Profile #9)
+                Box(
                     modifier = Modifier
-                        .widthIn(max = 600.dp)
                         .fillMaxWidth()
+                        .clip(RoundedCornerShape(bottomStart = 32.dp, bottomEnd = 32.dp))
+                        .background(
+                            Brush.verticalGradient(
+                                colors = listOf(walkPalette.heroTop, walkPalette.heroMid, walkPalette.heroBottom)
+                            )
+                        )
                 ) {
-                    // Top Bar matching screenshot: < Account   [Gift] [Bell] [280.07]
-                    Row(
+                    Canvas(modifier = Modifier.matchParentSize()) {
+                        drawCircle(
+                            brush = Brush.radialGradient(
+                                colors = listOf(LimeAccent.copy(alpha = 0.22f), Color.Transparent),
+                                center = Offset(size.width * 0.5f, size.height * 0.72f),
+                                radius = size.width * 0.52f
+                            ),
+                            center = Offset(size.width * 0.5f, size.height * 0.72f),
+                            radius = size.width * 0.52f
+                        )
+                    }
+
+                    Column(
                         modifier = Modifier
+                            .widthIn(max = 600.dp)
+                            .align(Alignment.Center)
                             .fillMaxWidth()
                             .statusBarsPadding()
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
+                            .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
+                        // Top Bar: Back + My Profile   [Gift] [Bell] [Coins] [Settings]
                         Row(
+                            modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Surface(
-                                onClick = onBack,
-                                shape = CircleShape,
-                                color = Color(0xFFECF1E5),
-                                modifier = Modifier
-                                    .size(44.dp)
-                                    .testTag("account_back_button")
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                                        contentDescription = stringResource(R.string.cd_back),
-                                        tint = InkPrimary,
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                }
-                            }
-                            Text(
-                                text = "Account",
-                                style = MaterialTheme.typography.titleLarge.copy(
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 20.sp
-                                ),
-                                color = InkPrimary
-                            )
-                        }
-
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Surface(
-                                onClick = { onNavigate(AppDestination.Reward) },
-                                shape = CircleShape,
-                                color = Color(0xFFEDF1E8),
-                                modifier = Modifier
-                                    .size(38.dp)
-                                    .testTag("account_gift_button")
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.CardGiftcard,
-                                        contentDescription = "Rewards Store",
-                                        tint = InkPrimary,
-                                        modifier = Modifier.size(19.dp)
-                                    )
-                                }
-                            }
-
-                            Surface(
-                                onClick = { showNotificationsDialog = true },
-                                shape = CircleShape,
-                                color = Color(0xFFEDF1E8),
-                                modifier = Modifier
-                                    .size(38.dp)
-                                    .testTag("account_notifications_button")
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Notifications,
-                                        contentDescription = "Notifications",
-                                        tint = InkPrimary,
-                                        modifier = Modifier.size(19.dp)
-                                    )
-                                    if (uiState.notificationsEnabled) {
-                                        Box(
-                                            modifier = Modifier
-                                                .align(Alignment.TopEnd)
-                                                .padding(top = 8.dp, end = 8.dp)
-                                                .size(7.dp)
-                                                .clip(CircleShape)
-                                                .background(StepWinGreen)
+                                Surface(
+                                    onClick = onBack,
+                                    shape = CircleShape,
+                                    color = PureWhite.copy(alpha = 0.16f),
+                                    modifier = Modifier
+                                        .size(44.dp)
+                                        .testTag("account_back_button")
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(
+                                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                                            contentDescription = stringResource(R.string.cd_back),
+                                            tint = PureWhite,
+                                            modifier = Modifier.size(20.dp)
                                         )
                                     }
                                 }
+                                Text(
+                                    text = "My Profile",
+                                    style = MaterialTheme.typography.headlineMedium,
+                                    color = PureWhite
+                                )
                             }
 
-                            Surface(
-                                onClick = { onNavigate(AppDestination.Reward) },
-                                shape = RoundedCornerShape(50),
-                                color = Color(0xFFFFF0B8),
-                                modifier = Modifier
-                                    .height(38.dp)
-                                    .testTag("account_coin_pill")
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                Row(
-                                    modifier = Modifier.padding(start = 6.dp, end = 12.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                Surface(
+                                    onClick = { onNavigate(AppDestination.Reward) },
+                                    shape = CircleShape,
+                                    color = PureWhite.copy(alpha = 0.16f),
+                                    modifier = Modifier
+                                        .size(38.dp)
+                                        .testTag("account_gift_button")
                                 ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(22.dp)
-                                            .clip(CircleShape)
-                                            .background(StepWinYellow),
-                                        contentAlignment = Alignment.Center
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.CardGiftcard,
+                                            contentDescription = "Rewards Store",
+                                            tint = PureWhite,
+                                            modifier = Modifier.size(19.dp)
+                                        )
+                                    }
+                                }
+
+                                Surface(
+                                    onClick = { showNotificationsDialog = true },
+                                    shape = CircleShape,
+                                    color = PureWhite.copy(alpha = 0.16f),
+                                    modifier = Modifier
+                                        .size(38.dp)
+                                        .testTag("account_notifications_button")
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Notifications,
+                                            contentDescription = "Notifications",
+                                            tint = PureWhite,
+                                            modifier = Modifier.size(19.dp)
+                                        )
+                                        if (uiState.notificationsEnabled) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .align(Alignment.TopEnd)
+                                                    .padding(top = 8.dp, end = 8.dp)
+                                                    .size(7.dp)
+                                                    .clip(CircleShape)
+                                                    .background(LimeAccent)
+                                            )
+                                        }
+                                    }
+                                }
+
+                                Surface(
+                                    onClick = { onNavigate(AppDestination.Reward) },
+                                    shape = RoundedCornerShape(50),
+                                    color = PureWhite.copy(alpha = 0.16f),
+                                    border = BorderStroke(1.dp, walkPalette.goldAccent.copy(alpha = 0.55f)),
+                                    modifier = Modifier
+                                        .height(38.dp)
+                                        .testTag("account_coin_pill")
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(start = 6.dp, end = 10.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(5.dp)
                                     ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(20.dp)
+                                                .clip(CircleShape)
+                                                .background(walkPalette.goldAccent),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Text(
+                                                text = "₹",
+                                                fontSize = 10.sp,
+                                                fontWeight = FontWeight.ExtraBold,
+                                                color = ForestGreenDeep
+                                            )
+                                        }
                                         Text(
-                                            text = "₹",
-                                            fontSize = 11.sp,
-                                            fontWeight = FontWeight.ExtraBold,
+                                            text = "${uiState.coins}",
+                                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.ExtraBold),
                                             color = PureWhite
                                         )
                                     }
-                                    Text(
-                                        text = coinDisplay,
-                                        style = MaterialTheme.typography.labelLarge.copy(
-                                            fontWeight = FontWeight.ExtraBold
-                                        ),
-                                        color = InkPrimary
-                                    )
                                 }
                             }
                         }
-                    }
 
-                    // Profile Avatar + Name + Email/Phone + Black "Edit" pill
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 20.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(16.dp)
-                    ) {
-                        MandalaProfileAvatar(
-                            initial = displayName.firstOrNull()?.uppercaseChar()?.toString() ?: "S",
-                            modifier = Modifier.size(76.dp)
-                        )
+                        // Circular Profile Avatar with Lime/White Halo
+                        Surface(
+                            shape = CircleShape,
+                            color = PureWhite,
+                            border = BorderStroke(3.dp, LimeAccent),
+                            shadowElevation = 6.dp,
+                            modifier = Modifier.size(90.dp)
+                        ) {
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier.padding(4.dp)
+                            ) {
+                                MandalaProfileAvatar(
+                                    initial = displayName.firstOrNull()?.uppercaseChar()?.toString() ?: "S",
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                            }
+                        }
 
+                        // User Name + Crown Premium Member Badge + Edit Pill
                         Column(
-                            modifier = Modifier.weight(1f),
+                            horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             Text(
                                 text = displayName,
-                                style = MaterialTheme.typography.titleLarge.copy(
-                                    fontWeight = FontWeight.ExtraBold,
-                                    fontSize = 21.sp
-                                ),
-                                color = InkPrimary,
+                                style = MaterialTheme.typography.headlineMedium,
+                                color = PureWhite,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
-                            Text(
-                                text = subtitleContact,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = InkSecondary,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Spacer(modifier = Modifier.height(2.dp))
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.WorkspacePremium,
+                                    contentDescription = "Premium Member",
+                                    tint = RefGold,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Text(
+                                    text = "Premium Member • $subtitleContact",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = PureWhite.copy(alpha = 0.88f),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(4.dp))
                             Surface(
                                 onClick = { showEditProfileDialog = true },
                                 shape = RoundedCornerShape(50),
-                                color = InkPrimary,
+                                color = LimeAccent,
                                 modifier = Modifier
-                                    .height(30.dp)
+                                    .height(34.dp)
                                     .testTag("account_edit_button")
                             ) {
                                 Box(
                                     contentAlignment = Alignment.Center,
-                                    modifier = Modifier.padding(horizontal = 16.dp)
+                                    modifier = Modifier.padding(horizontal = 20.dp)
                                 ) {
                                     Text(
-                                        text = "Edit",
-                                        style = MaterialTheme.typography.labelMedium.copy(
-                                            fontWeight = FontWeight.Bold
-                                        ),
-                                        color = PureWhite
+                                        text = "Edit Profile",
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = ForestGreenDeep
                                     )
                                 }
                             }
                         }
                     }
+                }
 
-                    // Two Side-by-Side Stat Pills (Green "280.07 Earned" & Blue "30.00 Refer a friend")
+                Column(
+                    modifier = Modifier
+                        .widthIn(max = 600.dp)
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    // 3-Column Metrics Card (Total Steps, Total Coins, Day Streak) - Reference My Profile #9
+                    Surface(
+                        shape = RoundedCornerShape(22.dp),
+                        color = walkPalette.cardSurface,
+                        border = BorderStroke(1.dp, walkPalette.cardBorder),
+                        shadowElevation = 2.dp,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 16.dp, horizontal = 10.dp),
+                            horizontalArrangement = Arrangement.SpaceEvenly,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Text(
+                                    text = stepFormatter.format(uiState.todaySteps),
+                                    style = MaterialTheme.typography.titleLarge.copy(
+                                        fontWeight = FontWeight.ExtraBold,
+                                        fontFeatureSettings = "tnum"
+                                    ),
+                                    color = walkPalette.inkPrimary
+                                )
+                                Text(
+                                    text = "Today Steps",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = walkPalette.inkSecondary
+                                )
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .width(1.dp)
+                                    .height(34.dp)
+                                    .background(walkPalette.cardBorder)
+                            )
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Text(
+                                    text = "${uiState.coins}",
+                                    style = MaterialTheme.typography.titleLarge.copy(
+                                        fontWeight = FontWeight.ExtraBold,
+                                        fontFeatureSettings = "tnum"
+                                    ),
+                                    color = accentForest
+                                )
+                                Text(
+                                    text = "Total Coins",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = walkPalette.inkSecondary
+                                )
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .width(1.dp)
+                                    .height(34.dp)
+                                    .background(walkPalette.cardBorder)
+                            )
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Text(
+                                    text = "${uiState.streakDays}d",
+                                    style = MaterialTheme.typography.titleLarge.copy(
+                                        fontWeight = FontWeight.ExtraBold,
+                                        fontFeatureSettings = "tnum"
+                                    ),
+                                    color = RefOrange
+                                )
+                                Text(
+                                    text = "Day Streak",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = walkPalette.inkSecondary
+                                )
+                            }
+                        }
+                    }
+
+                    // Two Side-by-Side Stat Pills (Earned & Refer a friend)
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 20.dp, vertical = 10.dp),
+                        modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Surface(
                             onClick = { onNavigate(AppDestination.Reward) },
                             shape = RoundedCornerShape(20.dp),
-                            color = Color(0xFFB8F0B4),
+                            color = walkPalette.emeraldSoft,
+                            border = BorderStroke(1.dp, walkPalette.cardBorder),
                             modifier = Modifier
                                 .weight(1f)
                                 .height(68.dp)
@@ -424,22 +549,20 @@ fun AccountScreen(
                                 Icon(
                                     imageVector = Icons.Rounded.Savings,
                                     contentDescription = "Earned Coins",
-                                    tint = InkPrimary,
+                                    tint = accentForest,
                                     modifier = Modifier.size(26.dp)
                                 )
                                 Column {
                                     Text(
                                         text = coinDisplay,
-                                        style = MaterialTheme.typography.titleMedium.copy(
-                                            fontWeight = FontWeight.ExtraBold
-                                        ),
-                                        color = InkPrimary,
+                                        style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
+                                        color = walkPalette.inkPrimary,
                                         maxLines = 1
                                     )
                                     Text(
                                         text = "Earned",
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = InkPrimary.copy(alpha = 0.78f),
+                                        color = walkPalette.inkSecondary,
                                         maxLines = 1
                                     )
                                 }
@@ -449,7 +572,8 @@ fun AccountScreen(
                         Surface(
                             onClick = { onNavigate(AppDestination.ReferEarn) },
                             shape = RoundedCornerShape(20.dp),
-                            color = Color(0xFFBBEBFB),
+                            color = walkPalette.goldSoft,
+                            border = BorderStroke(1.dp, walkPalette.goldBorder),
                             modifier = Modifier
                                 .weight(1f)
                                 .height(68.dp)
@@ -465,22 +589,20 @@ fun AccountScreen(
                                 Icon(
                                     imageVector = Icons.Rounded.GroupAdd,
                                     contentDescription = "Refer a friend",
-                                    tint = InkPrimary,
+                                    tint = RefOrange,
                                     modifier = Modifier.size(26.dp)
                                 )
                                 Column {
                                     Text(
-                                        text = "30.00",
-                                        style = MaterialTheme.typography.titleMedium.copy(
-                                            fontWeight = FontWeight.ExtraBold
-                                        ),
-                                        color = InkPrimary,
+                                        text = "+10 / Friend",
+                                        style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
+                                        color = walkPalette.inkPrimary,
                                         maxLines = 1
                                     )
                                     Text(
                                         text = "Refer a friend",
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = InkPrimary.copy(alpha = 0.78f),
+                                        color = walkPalette.inkSecondary,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
@@ -489,20 +611,19 @@ fun AccountScreen(
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(6.dp))
-
-                    // White Rounded Sheet Container with Account Menu Rows
+                    // Rounded Sheet Container with Account Menu Rows
                     Surface(
-                        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-                        color = PureWhite,
-                        shadowElevation = 4.dp,
+                        shape = RoundedCornerShape(24.dp),
+                        color = walkPalette.cardSurface,
+                        border = BorderStroke(1.dp, walkPalette.cardBorder),
+                        shadowElevation = 2.dp,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 18.dp, vertical = 18.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                                .padding(horizontal = 14.dp, vertical = 14.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             AccountMenuRowCard(
                                 icon = Icons.Rounded.Person,
@@ -513,7 +634,7 @@ fun AccountScreen(
                             )
                             AccountMenuRowCard(
                                 icon = Icons.AutoMirrored.Rounded.DirectionsWalk,
-                                title = "Challenges",
+                                title = "Challenges & Activity History",
                                 subtitle = "Push your limits every day",
                                 testTag = "account_row_challenges",
                                 onClick = { onNavigate(AppDestination.Challenges) }
@@ -527,15 +648,15 @@ fun AccountScreen(
                             )
                             AccountMenuRowCard(
                                 icon = Icons.Rounded.MonetizationOn,
-                                title = "Coins",
+                                title = "My Wallet & Coins",
                                 subtitle = "Check all rewards & History",
                                 testTag = "account_row_coins",
                                 onClick = { onNavigate(AppDestination.Reward) }
                             )
                             AccountMenuRowCard(
                                 icon = Icons.Rounded.Inventory2,
-                                title = "Orders",
-                                subtitle = "Check orders details & status",
+                                title = "My Bookings & Orders",
+                                subtitle = "Check voucher orders & status",
                                 testTag = "account_row_orders",
                                 onClick = { showOrdersDialog = true }
                             )
@@ -548,18 +669,27 @@ fun AccountScreen(
                             )
                             AccountMenuRowCard(
                                 icon = Icons.AutoMirrored.Rounded.HelpOutline,
-                                title = "Help",
+                                title = "Help & Support",
                                 subtitle = "Get support & FAQs",
                                 testTag = "account_row_help",
                                 onClick = { showHelpDialog = true }
                             )
                             AccountMenuRowCard(
                                 icon = Icons.Rounded.Settings,
-                                title = "App Settings",
-                                subtitle = "Language, Alerts & Preferences",
+                                title = "App Settings & Dark Mode",
+                                subtitle = "Language, Theme & Preferences",
                                 testTag = "account_row_settings",
                                 onClick = { onNavigate(AppDestination.Settings) }
                             )
+                            if (uiState.isMobileOtpLoggedIn) {
+                                AccountMenuRowCard(
+                                    icon = Icons.AutoMirrored.Rounded.Logout,
+                                    title = "Logout",
+                                    subtitle = "Sign out & switch Mobile Number",
+                                    testTag = "account_row_logout",
+                                    onClick = onLogoutMobileOtp
+                                )
+                            }
                         }
                     }
                 }
@@ -576,27 +706,25 @@ private fun MandalaProfileAvatar(
     Box(
         modifier = modifier
             .clip(CircleShape)
-            .background(Color(0xFFE95420)),
+            .background(ForestGreenPrimary),
         contentAlignment = Alignment.Center
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
             val radius = size.minDimension / 2f
             val center = Offset(size.width / 2f, size.height / 2f)
 
-            drawCircle(color = Color(0xFF4CAF50), radius = radius * 0.96f, center = center)
-            drawCircle(color = Color(0xFFFFB020), radius = radius * 0.80f, center = center)
-            drawCircle(color = Color(0xFF6A1B9A), radius = radius * 0.64f, center = center)
-            drawCircle(color = Color(0xFFFF5722), radius = radius * 0.48f, center = center)
+            drawCircle(color = ForestGreenPrimary, radius = radius * 0.96f, center = center)
+            drawCircle(color = LimeAccent, radius = radius * 0.80f, center = center)
+            drawCircle(color = ForestGreenDeep, radius = radius * 0.64f, center = center)
 
-            // Decorative mandala petals
             val petalCount = 12
             for (i in 0 until petalCount) {
                 val angle = (2.0 * Math.PI * i) / petalCount
                 val px = center.x + (radius * 0.72f * cos(angle)).toFloat()
                 val py = center.y + (radius * 0.72f * sin(angle)).toFloat()
                 drawCircle(
-                    color = if (i % 2 == 0) PureWhite else Color(0xFFFFEB3B),
-                    radius = radius * 0.09f,
+                    color = if (i % 2 == 0) PureWhite else Color(0xFFFDE047),
+                    radius = radius * 0.08f,
                     center = Offset(px, py)
                 )
             }
@@ -610,14 +738,14 @@ private fun MandalaProfileAvatar(
         }
         Surface(
             shape = CircleShape,
-            color = PureWhite.copy(alpha = 0.92f),
-            modifier = Modifier.size(30.dp)
+            color = PureWhite,
+            modifier = Modifier.size(34.dp)
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Text(
                     text = initial,
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
-                    color = InkPrimary
+                    color = ForestGreenDeep
                 )
             }
         }
@@ -632,11 +760,14 @@ private fun AccountMenuRowCard(
     testTag: String,
     onClick: () -> Unit
 ) {
+    val walkPalette = WalkTheme.colors
+    val accentForest = if (walkPalette.isDark) walkPalette.limeAccent else ForestGreenPrimary
+
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(18.dp),
-        color = Color(0xFFF9FAF7),
-        border = BorderStroke(1.dp, Color(0xFFF0F1EC)),
+        color = walkPalette.cardMuted,
+        border = BorderStroke(1.dp, walkPalette.cardBorder),
         modifier = Modifier
             .fillMaxWidth()
             .testTag(testTag)
@@ -650,15 +781,14 @@ private fun AccountMenuRowCard(
         ) {
             Surface(
                 shape = CircleShape,
-                color = PureWhite,
-                shadowElevation = 1.dp,
+                color = walkPalette.emeraldSoft,
                 modifier = Modifier.size(42.dp)
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         imageVector = icon,
                         contentDescription = title,
-                        tint = InkPrimary,
+                        tint = accentForest,
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -667,16 +797,13 @@ private fun AccountMenuRowCard(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.titleSmall.copy(
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 15.sp
-                    ),
-                    color = InkPrimary
+                    style = MaterialTheme.typography.titleMedium,
+                    color = walkPalette.inkPrimary
                 )
                 Text(
                     text = subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = InkSecondary,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = walkPalette.inkSecondary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -685,7 +812,7 @@ private fun AccountMenuRowCard(
             Icon(
                 imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
                 contentDescription = null,
-                tint = InkSecondary,
+                tint = walkPalette.inkSecondary,
                 modifier = Modifier.size(20.dp)
             )
         }
@@ -701,18 +828,20 @@ private fun EditAccountProfileDialog(
     onSave: (String, String, String) -> Unit,
     onOpenFullSettings: () -> Unit
 ) {
+    val walkPalette = WalkTheme.colors
+    val accentForest = if (walkPalette.isDark) walkPalette.limeAccent else ForestGreenPrimary
     var name by remember { mutableStateOf(initialName) }
     var mobile by remember { mutableStateOf(initialMobile) }
     var birthday by remember { mutableStateOf(initialBirthday) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = PureWhite,
+        containerColor = walkPalette.cardSurface,
         title = {
             Text(
                 text = "Edit Profile",
-                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                color = InkPrimary
+                style = MaterialTheme.typography.titleLarge,
+                color = walkPalette.inkPrimary
             )
         },
         text = {
@@ -743,7 +872,7 @@ private fun EditAccountProfileDialog(
                     onClick = onOpenFullSettings,
                     contentPadding = PaddingValues(0.dp)
                 ) {
-                    Text("Open Language & Alert Settings", color = StepWinGreenDark)
+                    Text("Open Language, Theme & Alert Settings", style = MaterialTheme.typography.labelLarge, color = accentForest)
                 }
             }
         },
@@ -751,16 +880,16 @@ private fun EditAccountProfileDialog(
             Button(
                 onClick = { onSave(name.ifBlank { "Sai" }, mobile, birthday) },
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = StepWinGreen,
+                    containerColor = ForestGreenPrimary,
                     contentColor = PureWhite
                 )
             ) {
-                Text("Save", fontWeight = FontWeight.Bold)
+                Text("Save", style = MaterialTheme.typography.labelLarge)
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel", color = InkSecondary)
+                Text("Cancel", color = walkPalette.inkSecondary)
             }
         }
     )
@@ -772,14 +901,16 @@ private fun OrdersSummaryDialog(
     onDismiss: () -> Unit,
     onOpenStore: () -> Unit
 ) {
+    val walkPalette = WalkTheme.colors
+    val accentForest = if (walkPalette.isDark) walkPalette.limeAccent else ForestGreenPrimary
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = PureWhite,
+        containerColor = walkPalette.cardSurface,
         title = {
             Text(
                 text = "Orders & Redemptions",
                 style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                color = InkPrimary
+                color = walkPalette.inkPrimary
             )
         },
         text = {
@@ -788,24 +919,24 @@ private fun OrdersSummaryDialog(
                     Text(
                         text = "No gift vouchers redeemed yet. Visit Store to redeem your WalkSuraksha coins!",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = InkSecondary
+                        color = walkPalette.inkSecondary
                     )
                 } else {
                     Text(
                         text = "Redeemed Orders (${redeemedCodes.size}):",
                         style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                        color = StepWinGreenDark
+                        color = accentForest
                     )
                     redeemedCodes.forEach { (id, code) ->
                         Surface(
                             shape = RoundedCornerShape(12.dp),
-                            color = StepWinGreenSoft,
+                            color = walkPalette.emeraldSoft,
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Text(
                                 text = "Voucher #$id ($code) • Delivered",
                                 style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
-                                color = InkPrimary,
+                                color = walkPalette.inkPrimary,
                                 modifier = Modifier.padding(10.dp)
                             )
                         }
@@ -817,7 +948,7 @@ private fun OrdersSummaryDialog(
             Button(
                 onClick = onOpenStore,
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = StepWinOrange,
+                    containerColor = ForestGreenPrimary,
                     contentColor = PureWhite
                 )
             ) {
@@ -826,7 +957,7 @@ private fun OrdersSummaryDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Close", color = InkSecondary)
+                Text("Close", color = walkPalette.inkSecondary)
             }
         }
     )
@@ -838,14 +969,15 @@ private fun NotificationsPreviewDialog(
     onDismiss: () -> Unit,
     onOpenSettings: () -> Unit
 ) {
+    val walkPalette = WalkTheme.colors
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = PureWhite,
+        containerColor = walkPalette.cardSurface,
         title = {
             Text(
                 text = "Notifications",
                 style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                color = InkPrimary
+                color = walkPalette.inkPrimary
             )
         },
         text = {
@@ -857,17 +989,17 @@ private fun NotificationsPreviewDialog(
                         "Notifications are currently paused. Enable them in App Settings."
                     },
                     style = MaterialTheme.typography.bodyMedium,
-                    color = InkSecondary
+                    color = walkPalette.inkSecondary
                 )
                 Surface(
                     shape = RoundedCornerShape(12.dp),
-                    color = Color(0xFFF6F8F5),
+                    color = walkPalette.cardMuted,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = "• Keep walking! 1,314 steps left for today's 3,000 goal.",
+                        text = "• Keep walking! Every 1,000 steps adds bonus Walk & Suraksha coins.",
                         style = MaterialTheme.typography.bodySmall,
-                        color = InkPrimary,
+                        color = walkPalette.inkPrimary,
                         modifier = Modifier.padding(10.dp)
                     )
                 }
@@ -877,7 +1009,7 @@ private fun NotificationsPreviewDialog(
             Button(
                 onClick = onOpenSettings,
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = StepWinGreen,
+                    containerColor = ForestGreenPrimary,
                     contentColor = PureWhite
                 )
             ) {
@@ -886,7 +1018,7 @@ private fun NotificationsPreviewDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Close", color = InkSecondary)
+                Text("Close", color = walkPalette.inkSecondary)
             }
         }
     )
@@ -898,14 +1030,16 @@ private fun AccountHelpDialog(
     onOpenSettings: () -> Unit
 ) {
     val context = LocalContext.current
+    val walkPalette = WalkTheme.colors
+    val accentForest = if (walkPalette.isDark) walkPalette.limeAccent else ForestGreenPrimary
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = PureWhite,
+        containerColor = walkPalette.cardSurface,
         title = {
             Text(
                 text = "Help & Support Services",
                 style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                color = InkPrimary
+                color = walkPalette.inkPrimary
             )
         },
         text = {
@@ -913,12 +1047,12 @@ private fun AccountHelpDialog(
                 Text(
                     text = "• How are coins calculated?\nWalk steps, drink 8 glasses of water, complete daily challenges, and refer friends to earn WalkSuraksha coins.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = InkPrimary
+                    color = walkPalette.inkPrimary
                 )
-                
+
                 Surface(
                     shape = RoundedCornerShape(12.dp),
-                    color = StepWinGreenSoft,
+                    color = walkPalette.emeraldSoft,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(
@@ -928,7 +1062,7 @@ private fun AccountHelpDialog(
                         Text(
                             text = "📞 24/7 Helpline: +91 9848012345",
                             style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
-                            color = StepWinGreenDark,
+                            color = accentForest,
                             modifier = Modifier.clickable {
                                 SafetyLocationHelper.launchDialIntent(context, "+919848012345")
                             }
@@ -936,7 +1070,7 @@ private fun AccountHelpDialog(
                         Text(
                             text = "💬 WhatsApp Support: +91 9848012345",
                             style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
-                            color = StepWinGreenDark,
+                            color = accentForest,
                             modifier = Modifier.clickable {
                                 SafetyLocationHelper.launchDirectWhatsApp(
                                     context = context,
@@ -949,7 +1083,7 @@ private fun AccountHelpDialog(
                         Text(
                             text = "✉️ Support Email: support@walksuraksha.in",
                             style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
-                            color = InkPrimary
+                            color = walkPalette.inkPrimary
                         )
                     }
                 }
@@ -965,14 +1099,14 @@ private fun AccountHelpDialog(
                         chooserTitle = "Contact Support"
                     )
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = StepWinGreen, contentColor = PureWhite)
+                colors = ButtonDefaults.buttonColors(containerColor = ForestGreenPrimary, contentColor = PureWhite)
             ) {
                 Text("Chat on WhatsApp")
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Close", color = InkSecondary)
+                Text("Close", color = walkPalette.inkSecondary)
             }
         }
     )

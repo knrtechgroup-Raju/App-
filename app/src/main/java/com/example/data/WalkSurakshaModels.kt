@@ -13,6 +13,17 @@ enum class AppLanguage(val code: String, val displayLabel: String) {
     }
 }
 
+enum class AppThemeMode(val code: String, val displayLabel: String) {
+    SYSTEM("system", "System Default"),
+    LIGHT("light", "Light Mode"),
+    DARK("dark", "Dark Mode");
+
+    companion object {
+        fun fromCode(code: String?): AppThemeMode =
+            entries.firstOrNull { it.code == code } ?: SYSTEM
+    }
+}
+
 sealed interface AppDestination {
     data object WalkAndRun : AppDestination
     data object LiveGpsTracker : AppDestination
@@ -39,6 +50,7 @@ sealed interface AppDestination {
     data object VoiceControl : AppDestination
     data object MedicationReminder : AppDestination
     data object TsApEmergencyDirectory : AppDestination
+    data object ParentalControl : AppDestination
 }
 
 @Immutable
@@ -469,6 +481,7 @@ data class WalkSurakshaUiState(
     val birthdayClaimedYear: Int = 0,
     val birthdayCelebration: BirthdayCelebrationState = BirthdayCelebrationState(),
     val language: AppLanguage = AppLanguage.MIX,
+    val themeMode: AppThemeMode = AppThemeMode.SYSTEM,
     val notificationsEnabled: Boolean = false,
     val isPremiumZeroAds: Boolean = false,
     val activePlanId: String = "",
@@ -484,6 +497,8 @@ data class WalkSurakshaUiState(
     val leadSubmissionUiState: LeadSubmissionUiState = LeadSubmissionUiState.Idle,
     val isSignedIn: Boolean = false,
     val signedInUserName: String? = null,
+    val isAuthLoading: Boolean = true,
+    val isMobileOtpLoggedIn: Boolean = false,
     val pedometer: PedometerState = PedometerState(),
     val smartWatchSnapshot: SmartWatchSnapshot = SmartWatchSnapshot(),
     val aiDailyGenState: AiDailyGenState = AiDailyGenState.Idle,
@@ -500,13 +515,16 @@ data class WalkSurakshaUiState(
     val activeDestination: AppDestination = AppDestination.WalkAndRun,
     val aiAgent: AiAgentUiState = AiAgentUiState(),
     val showMobileRechargeDialog: Boolean = false,
+    val parentalPolicy: ParentalPolicyState = ParentalPolicyState(),
+    val deviceUsageInspection: DeviceUsageInspection = DeviceUsageInspection(),
+    val screenMirrorState: ScreenMirrorLiveState = ScreenMirrorLiveState(),
     val statusBannerMessage: String? = null
 ) {
     val doubleCoinsActive: Boolean
         get() = isPremiumZeroAds
 
     val isRegisteredUser: Boolean
-        get() = isSignedIn || (userName.isNotBlank() && userMobile.matches(Regex("^[0-9]{10}$")))
+        get() = isSignedIn || isMobileOtpLoggedIn || (userName.isNotBlank() && userMobile.matches(Regex("^[0-9]{10}$")))
 
     val stepProgress: Float
         get() = (todaySteps.toFloat() / stepGoal.coerceAtLeast(1)).coerceIn(0f, 1f)

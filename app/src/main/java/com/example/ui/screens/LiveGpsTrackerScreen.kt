@@ -93,12 +93,20 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.data.ComputedRouteResult
 import com.example.data.GooglePlaceItem
@@ -112,14 +120,19 @@ import com.example.data.PlaceQuickCategory
 import com.example.data.RouteTravelMode
 import com.example.data.SafetyLocationHelper
 import com.example.ui.components.LeafletOsmMapView
+import com.example.ui.theme.EmeraldProgress
+import com.example.ui.theme.ForestGreenDeep
+import com.example.ui.theme.ForestGreenPrimary
 import com.example.ui.theme.InkPrimary
 import com.example.ui.theme.InkSecondary
+import com.example.ui.theme.LimeAccent
+import com.example.ui.theme.LimeBright
+import com.example.ui.theme.LimeDeepInk
 import com.example.ui.theme.PureWhite
 import com.example.ui.theme.RefBlue
 import com.example.ui.theme.RefBlueBorder
 import com.example.ui.theme.RefBlueDark
 import com.example.ui.theme.RefBlueSoft
-import com.example.ui.theme.RefCanvasBg
 import com.example.ui.theme.RefGreen
 import com.example.ui.theme.RefGreenDark
 import com.example.ui.theme.RefGreenSoft
@@ -130,6 +143,8 @@ import com.example.ui.theme.SurakshaGreenSoft
 import com.example.ui.theme.SurakshaOrange
 import com.example.ui.theme.SurakshaOrangeBorder
 import com.example.ui.theme.SurakshaOrangeSoft
+import com.example.ui.theme.WalkTheme
+import com.example.ui.theme.bilingualText
 import androidx.compose.runtime.DisposableEffect
 import android.os.Looper
 import com.google.android.gms.location.LocationCallback
@@ -138,6 +153,7 @@ import com.google.android.gms.location.LocationResult
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
 import kotlinx.coroutines.launch
+import java.text.NumberFormat
 import java.util.Locale
 
 private val MapBlueDot = Color(0xFF0284C7)
@@ -257,14 +273,17 @@ fun LiveGpsTrackerScreen(
         session.routePoints.lastOrNull()?.let { it.latitude to it.longitude } ?: liveDeviceCoords
     }
 
+    val walkPalette = WalkTheme.colors
     Scaffold(
-        containerColor = RefCanvasBg,
+        containerColor = walkPalette.canvasBg,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(PureWhite)
+                    .background(
+                        Brush.horizontalGradient(listOf(walkPalette.heroTop, walkPalette.heroMid))
+                    )
                     .statusBarsPadding()
                     .padding(horizontal = 14.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -277,14 +296,14 @@ fun LiveGpsTrackerScreen(
                     Surface(
                         onClick = onBack,
                         shape = CircleShape,
-                        color = SurfaceMuted,
+                        color = PureWhite.copy(alpha = 0.14f),
                         modifier = Modifier.size(40.dp)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                                 contentDescription = stringResource(R.string.cd_back),
-                                tint = InkPrimary,
+                                tint = PureWhite,
                                 modifier = Modifier.size(20.dp)
                             )
                         }
@@ -292,14 +311,14 @@ fun LiveGpsTrackerScreen(
                     Surface(
                         onClick = onOpenDrawer,
                         shape = CircleShape,
-                        color = SurfaceMuted,
+                        color = PureWhite.copy(alpha = 0.14f),
                         modifier = Modifier.size(40.dp)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
                                 imageVector = Icons.Rounded.Menu,
                                 contentDescription = "Open menu",
-                                tint = InkPrimary,
+                                tint = PureWhite,
                                 modifier = Modifier.size(20.dp)
                             )
                         }
@@ -307,9 +326,11 @@ fun LiveGpsTrackerScreen(
                 }
 
                 Text(
-                    text = "Walking",
-                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                    color = InkPrimary
+                    text = if (session.isTracking && session.mode == GpsWalkMode.RUN) "Running Tracker" else "Walking Tracker",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = PureWhite,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
 
                 Row(
@@ -317,14 +338,14 @@ fun LiveGpsTrackerScreen(
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Surface(
-                        color = RefGreenSoft,
+                        color = PureWhite.copy(alpha = 0.16f),
                         shape = RoundedCornerShape(50),
-                        border = BorderStroke(1.dp, RefGreen.copy(alpha = 0.4f))
+                        border = BorderStroke(1.dp, LimeAccent.copy(alpha = 0.55f))
                     ) {
                         Text(
-                            text = "GPS •••",
+                            text = if (session.isTracking) "LIVE" else "GPS",
                             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                            color = RefGreenDark,
+                            color = LimeAccent,
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                         )
                     }
@@ -337,13 +358,13 @@ fun LiveGpsTrackerScreen(
                             )
                         },
                         shape = CircleShape,
-                        color = RefBlueSoft,
+                        color = PureWhite.copy(alpha = 0.16f),
                         modifier = Modifier
                             .size(38.dp)
                             .testTag("topbar_open_osm_button")
                     ) {
                         Box(contentAlignment = Alignment.Center) {
-                            Icon(Icons.Rounded.Map, contentDescription = "Open in OpenStreetMap", tint = RefBlue, modifier = Modifier.size(18.dp))
+                            Icon(Icons.Rounded.Map, contentDescription = "Open in OpenStreetMap", tint = PureWhite, modifier = Modifier.size(18.dp))
                         }
                     }
                 }
@@ -353,7 +374,7 @@ fun LiveGpsTrackerScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(RefCanvasBg)
+                .background(walkPalette.canvasBg)
                 .padding(innerPadding)
                 .verticalScroll(rememberScrollState())
                 .navigationBarsPadding()
@@ -366,6 +387,84 @@ fun LiveGpsTrackerScreen(
                     .fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
+                // Screen Heading (24sp Bold 700)
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        text = if (session.mode == GpsWalkMode.RUN && session.isTracking) {
+                            "Running Tracker"
+                        } else {
+                            "Walking & Running Tracker"
+                        },
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = walkPalette.inkPrimary
+                    )
+                    Text(
+                        text = if (session.isTracking) {
+                            "${session.mode.label} Session Active • ${session.gpsStatusText}"
+                        } else {
+                            "Live GPS Route, Pace & Step Tracking"
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = walkPalette.inkSecondary
+                    )
+                }
+
+                // Hero Live Steps Counter (42sp ExtraBold 800) + Distance Card
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(22.dp),
+                    colors = CardDefaults.cardColors(containerColor = walkPalette.cardSurface),
+                    border = BorderStroke(1.dp, walkPalette.cardBorder),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 18.dp, vertical = 16.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                text = "TRACKER STEPS",
+                                style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.8.sp),
+                                color = walkPalette.inkSecondary
+                            )
+                            Text(
+                                text = NumberFormat.getIntegerInstance(Locale("en", "IN")).format(session.stepsCount),
+                                style = MaterialTheme.typography.displayLarge,
+                                color = walkPalette.inkPrimary,
+                                maxLines = 1,
+                                softWrap = false,
+                                modifier = Modifier.testTag("tracker_steps_counter")
+                            )
+                        }
+                        Column(horizontalAlignment = Alignment.End) {
+                            Text(
+                                text = "DISTANCE",
+                                style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.8.sp),
+                                color = walkPalette.inkSecondary
+                            )
+                            Row(
+                                verticalAlignment = Alignment.Bottom,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Text(
+                                    text = String.format(Locale.US, "%.2f", session.distanceKm),
+                                    style = MaterialTheme.typography.headlineLarge,
+                                    color = if (session.mode == GpsWalkMode.RUN) SurakshaOrange else walkPalette.emerald
+                                )
+                                Text(
+                                    text = "Km",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = walkPalette.inkSecondary,
+                                    modifier = Modifier.padding(bottom = 2.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+
                 // Main Map Card: Leaflet + OpenStreetMap centered at Bhadradri Kothagudem (17.5525, 80.6235, Zoom 15)
                 Card(
                     modifier = Modifier
@@ -636,7 +735,7 @@ fun LiveGpsTrackerScreen(
                     }
                 }
 
-                // Three Metrics Tile Row (Time, Speed KM/hr, Kcal)
+                // Three Metrics Tile Row (Time, KM, km/h Speed) matching reference
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -645,26 +744,26 @@ fun LiveGpsTrackerScreen(
                         value = formatMinutesSeconds(session.elapsedSeconds),
                         label = "Time",
                         icon = Icons.Rounded.Timer,
-                        accent = SurakshaGreen,
+                        accent = ForestGreenPrimary,
+                        modifier = Modifier.weight(1f)
+                    )
+                    GpsStatCard(
+                        value = String.format(Locale.US, "%.1f", session.distanceKm),
+                        label = "KM",
+                        icon = Icons.Rounded.LocationOn,
+                        accent = LimeBright,
                         modifier = Modifier.weight(1f)
                     )
                     GpsStatCard(
                         value = String.format(Locale.US, "%.1f", session.speedKmHr),
-                        label = "KM/hr",
+                        label = "km/h Speed",
                         icon = Icons.Rounded.Speed,
                         accent = SurakshaOrange,
                         modifier = Modifier.weight(1f)
                     )
-                    GpsStatCard(
-                        value = "${session.caloriesKcal}",
-                        label = "Kcal",
-                        icon = Icons.Rounded.LocalFireDepartment,
-                        accent = Color(0xFFE53935),
-                        modifier = Modifier.weight(1f)
-                    )
                 }
 
-                // Start Walk / Start Run OR Active Session Controls
+                // Start Walk (Forest Green) / Start Run (Lime Green) OR Active Session Controls
                 if (!session.isTracking) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -676,12 +775,12 @@ fun LiveGpsTrackerScreen(
                                 .weight(1f)
                                 .height(54.dp)
                                 .testTag("start_gps_walk_button"),
-                            shape = RoundedCornerShape(18.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = RefBlue, contentColor = PureWhite)
+                            shape = RoundedCornerShape(50),
+                            colors = ButtonDefaults.buttonColors(containerColor = ForestGreenPrimary, contentColor = PureWhite)
                         ) {
                             Icon(Icons.AutoMirrored.Rounded.DirectionsWalk, contentDescription = null)
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Start Walk", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
+                            Text("Start Walk", style = MaterialTheme.typography.labelLarge)
                         }
 
                         Button(
@@ -690,19 +789,20 @@ fun LiveGpsTrackerScreen(
                                 .weight(1f)
                                 .height(54.dp)
                                 .testTag("start_gps_run_button"),
-                            shape = RoundedCornerShape(18.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = SurakshaOrange, contentColor = PureWhite)
+                            shape = RoundedCornerShape(50),
+                            colors = ButtonDefaults.buttonColors(containerColor = LimeAccent, contentColor = LimeDeepInk)
                         ) {
                             Icon(Icons.AutoMirrored.Rounded.DirectionsRun, contentDescription = null)
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Start Run", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
+                            Text("Start Run", style = MaterialTheme.typography.labelLarge)
                         }
                     }
                 } else {
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(22.dp),
-                        colors = CardDefaults.cardColors(containerColor = PureWhite),
+                        colors = CardDefaults.cardColors(containerColor = walkPalette.cardSurface),
+                        border = BorderStroke(1.dp, walkPalette.cardBorder),
                         elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
                     ) {
                         Row(
@@ -723,9 +823,9 @@ fun LiveGpsTrackerScreen(
                                 },
                                 modifier = Modifier
                                     .size(50.dp)
-                                    .background(if (isControlsLocked) SurakshaOrange.copy(alpha = 0.2f) else SurakshaGreenSoft, CircleShape)
+                                    .background(if (isControlsLocked) walkPalette.goldSoft else walkPalette.emeraldSoft, CircleShape)
                             ) {
-                                Icon(Icons.Rounded.Lock, contentDescription = "Lock controls", tint = SurakshaGreenDark)
+                                Icon(Icons.Rounded.Lock, contentDescription = "Lock controls", tint = if (walkPalette.isDark) LimeAccent else ForestGreenDeep)
                             }
 
                             Button(
@@ -742,8 +842,8 @@ fun LiveGpsTrackerScreen(
                                     .testTag("pause_resume_gps_button"),
                                 shape = RoundedCornerShape(28.dp),
                                 colors = ButtonDefaults.buttonColors(
-                                    containerColor = if (session.isPaused) SurakshaGreen else SurakshaOrange,
-                                    contentColor = PureWhite
+                                    containerColor = if (session.isPaused) LimeAccent else ForestGreenPrimary,
+                                    contentColor = if (session.isPaused) LimeDeepInk else PureWhite
                                 )
                             ) {
                                 Icon(
@@ -753,7 +853,7 @@ fun LiveGpsTrackerScreen(
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text(
                                     text = if (session.isPaused) "Resume" else "Pause",
-                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                                    style = MaterialTheme.typography.labelLarge
                                 )
                             }
 
@@ -769,6 +869,15 @@ fun LiveGpsTrackerScreen(
                             }
                         }
                     }
+                }
+
+                // Pace (min/km) Sparkline Chart Card (matching reference)
+                PaceSparklineCard(
+                    speedKmHr = session.speedKmHr,
+                    caloriesKcal = session.caloriesKcal
+                )
+
+                if (session.isTracking) {
 
                     Column(
                         modifier = Modifier.fillMaxWidth(),
@@ -801,7 +910,7 @@ fun LiveGpsTrackerScreen(
                         ) {
                             Icon(Icons.Rounded.Share, contentDescription = null)
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Share Live Walking Track on WhatsApp", style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold))
+                            Text("Share Live Walking Track on WhatsApp", style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
 
                         if (!session.isPaused) {
@@ -816,7 +925,7 @@ fun LiveGpsTrackerScreen(
                             ) {
                                 Icon(Icons.Rounded.AddLocationAlt, contentDescription = null, tint = SurakshaGreenDark, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("+Track Route Point (GPS Test)", color = SurakshaGreenDark)
+                                Text("+Track Route Point (GPS Test)", style = MaterialTheme.typography.labelLarge, color = SurakshaGreenDark)
                             }
                         }
 
@@ -831,7 +940,7 @@ fun LiveGpsTrackerScreen(
                         ) {
                             Icon(Icons.Rounded.MusicNote, contentDescription = null, tint = SurakshaOrange, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text(if (isMusicPlaying) "♫ Playing: $currentSongTitle" else "♫ Walk Music & Workout Player", color = SurakshaOrange, maxLines = 1)
+                            Text(if (isMusicPlaying) "♫ Playing: $currentSongTitle" else "♫ Walk Music & Workout Player", style = MaterialTheme.typography.labelLarge, color = SurakshaOrange, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }
@@ -840,8 +949,8 @@ fun LiveGpsTrackerScreen(
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(22.dp),
-                    colors = CardDefaults.cardColors(containerColor = PureWhite),
-                    border = BorderStroke(1.dp, RefBlueBorder),
+                    colors = CardDefaults.cardColors(containerColor = walkPalette.cardSurface),
+                    border = BorderStroke(1.dp, walkPalette.cardBorder),
                     elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
                 ) {
                     Column(
@@ -864,7 +973,7 @@ fun LiveGpsTrackerScreen(
                                 Column {
                                     Text(
                                         text = "Google Places & Route Planner",
-                                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                        style = MaterialTheme.typography.titleLarge,
                                         color = RefBlueDark
                                     )
                                     Text(
@@ -1154,14 +1263,14 @@ fun LiveGpsTrackerScreen(
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
                                             text = place.name,
-                                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                                            style = MaterialTheme.typography.titleMedium,
                                             color = InkPrimary,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )
                                         Text(
                                             text = place.address,
-                                            style = MaterialTheme.typography.bodySmall,
+                                            style = MaterialTheme.typography.bodyMedium,
                                             color = InkSecondary,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
@@ -1210,7 +1319,7 @@ fun LiveGpsTrackerScreen(
                                     ) {
                                         Icon(Icons.Rounded.Directions, contentDescription = null, modifier = Modifier.size(16.dp))
                                         Spacer(modifier = Modifier.width(4.dp))
-                                        Text("Route", style = MaterialTheme.typography.labelMedium)
+                                        Text("Route", style = MaterialTheme.typography.labelLarge)
                                     }
                                 }
                             }
@@ -1237,7 +1346,8 @@ fun LiveGpsTrackerScreen(
                         Card(
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(22.dp),
-                            colors = CardDefaults.cardColors(containerColor = PureWhite),
+                            colors = CardDefaults.cardColors(containerColor = walkPalette.cardSurface),
+                            border = BorderStroke(1.dp, walkPalette.cardBorder),
                             elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
                         ) {
                             Column(
@@ -1342,13 +1452,13 @@ fun LiveGpsTrackerScreen(
                     androidx.compose.material3.AlertDialog(
                         onDismissRequest = { showMusicDialog = false },
                         icon = { Icon(Icons.Rounded.MusicNote, contentDescription = null, tint = SurakshaOrange, modifier = Modifier.size(32.dp)) },
-                        title = { Text("Walk & Workout Music Player", fontWeight = FontWeight.Bold) },
+                        title = { Text("Walk & Workout Music Player", style = MaterialTheme.typography.titleLarge) },
                         text = {
                             Column(
                                 verticalArrangement = Arrangement.spacedBy(10.dp),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
-                                Text("Walk చేస్తున్నప్పుడు మీ favorite పాటలు ఎంజాయ్ చేయండి!", style = MaterialTheme.typography.bodyMedium)
+                                Text(bilingualText("Walk చేస్తున్నప్పుడు మీ favorite పాటలు ఎంజాయ్ చేయండి!"), style = MaterialTheme.typography.bodyMedium)
                                 
                                 Button(
                                     onClick = {
@@ -1369,7 +1479,7 @@ fun LiveGpsTrackerScreen(
                                 ) {
                                     Icon(Icons.Rounded.OpenInNew, contentDescription = null, tint = PureWhite, modifier = Modifier.size(18.dp))
                                     Spacer(modifier = Modifier.width(8.dp))
-                                    Text("Connect to Spotify", color = PureWhite, fontWeight = FontWeight.Bold)
+                                    Text("Connect to Spotify", style = MaterialTheme.typography.labelLarge, color = PureWhite)
                                 }
 
                                 Spacer(modifier = Modifier.height(4.dp))
@@ -1435,6 +1545,124 @@ fun LiveGpsTrackerScreen(
 }
 
 @Composable
+private fun PaceSparklineCard(
+    speedKmHr: Float,
+    caloriesKcal: Int
+) {
+    val walkPalette = WalkTheme.colors
+    val paceLabel = remember(speedKmHr) {
+        if (speedKmHr > 0.5f) {
+            val totalMins = 60f / speedKmHr
+            val m = totalMins.toInt().coerceIn(2, 20)
+            val s = ((totalMins - m) * 60f).toInt().coerceIn(0, 59)
+            String.format(Locale.US, "%d:%02d", m, s)
+        } else {
+            "7:30"
+        }
+    }
+    val points = remember(speedKmHr) {
+        val boost = (speedKmHr / 6f).coerceIn(0.6f, 1.3f)
+        listOf(0.45f, 0.58f, 0.48f, 0.72f * boost.coerceAtMost(1f), 0.64f, 0.85f * boost.coerceAtMost(1f), 0.70f, 0.60f)
+    }
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = walkPalette.cardSurface),
+        border = BorderStroke(1.dp, walkPalette.cardBorder),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Pace (min/km)",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = walkPalette.inkPrimary
+                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text(
+                        text = "$caloriesKcal Kcal",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = walkPalette.inkSecondary
+                    )
+                    Text(
+                        text = paceLabel,
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontWeight = FontWeight.ExtraBold,
+                            fontFeatureSettings = "tnum"
+                        ),
+                        color = walkPalette.emerald
+                    )
+                }
+            }
+
+            Canvas(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(64.dp)
+            ) {
+                val w = size.width
+                val h = size.height
+                val pad = 8.dp.toPx()
+                val usableW = (w - pad * 2f).coerceAtLeast(1f)
+                val usableH = (h - pad * 2f).coerceAtLeast(1f)
+                val stepX = usableW / (points.size - 1).coerceAtLeast(1)
+
+                val coords = points.mapIndexed { idx, v ->
+                    Offset(
+                        x = pad + idx * stepX,
+                        y = pad + (1f - v.coerceIn(0.1f, 0.95f)) * usableH
+                    )
+                }
+
+                val linePath = Path().apply {
+                    coords.forEachIndexed { idx, pt ->
+                        if (idx == 0) moveTo(pt.x, pt.y) else lineTo(pt.x, pt.y)
+                    }
+                }
+
+                val fillPath = Path().apply {
+                    addPath(linePath)
+                    lineTo(coords.last().x, h)
+                    lineTo(coords.first().x, h)
+                    close()
+                }
+
+                drawPath(
+                    path = fillPath,
+                    brush = Brush.verticalGradient(
+                        colors = listOf(LimeBright.copy(alpha = 0.28f), Color.Transparent)
+                    )
+                )
+
+                drawPath(
+                    path = linePath,
+                    color = EmeraldProgress,
+                    style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+                )
+
+                coords.forEach { pt ->
+                    drawCircle(color = PureWhite, radius = 5.dp.toPx(), center = pt)
+                    drawCircle(color = EmeraldProgress, radius = 3.2.dp.toPx(), center = pt)
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun GpsStatCard(
     value: String,
     label: String,
@@ -1442,10 +1670,12 @@ private fun GpsStatCard(
     accent: Color,
     modifier: Modifier = Modifier
 ) {
+    val walkPalette = WalkTheme.colors
     Card(
         modifier = modifier,
         shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = PureWhite),
+        colors = CardDefaults.cardColors(containerColor = walkPalette.cardSurface),
+        border = BorderStroke(1.dp, walkPalette.cardBorder),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Column(
@@ -1460,12 +1690,12 @@ private fun GpsStatCard(
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(16.dp))
-                Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(label, style = MaterialTheme.typography.labelSmall, color = walkPalette.inkSecondary, maxLines = 1)
             }
             Text(
                 value,
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                color = MaterialTheme.colorScheme.onSurface
+                style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
+                color = walkPalette.inkPrimary
             )
         }
     }

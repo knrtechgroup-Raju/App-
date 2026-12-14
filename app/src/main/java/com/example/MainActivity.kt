@@ -12,9 +12,14 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.rememberDrawerState
@@ -26,14 +31,19 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.credentials.CredentialManager
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.foundation.isSystemInDarkTheme
 import com.example.data.AppDestination
 import com.example.data.AppStringsProvider
+import com.example.data.AppThemeMode
 import com.example.data.FirebaseManager
 import com.example.data.GpsWalkMode
 import com.example.data.SafetyLocationHelper
@@ -59,6 +69,8 @@ import com.example.ui.screens.InsurancePlansScreen
 import com.example.ui.screens.LeaderboardScreen
 import com.example.ui.screens.LiveGpsTrackerScreen
 import com.example.ui.screens.MissingCheckDialog
+import com.example.ui.screens.MobileOtpLoginScreen
+import com.example.ui.screens.ParentalControlScreen
 import com.example.ui.screens.PlayStoreBuildScreen
 import com.example.ui.screens.VoiceControlScreen
 import com.example.ui.screens.MedicationReminderScreen
@@ -71,6 +83,7 @@ import com.example.ui.screens.SosAlertDialog
 import com.example.ui.screens.UpgradeScreen
 import com.example.ui.screens.WaterTrackerScreen
 import com.example.ui.screens.WhatsAppVoiceAgentSosScreen
+import com.example.ui.theme.SurakshaGreenDark
 import com.example.ui.theme.WalkSurakshaTheme
 import com.razorpay.PaymentData
 import com.razorpay.PaymentResultWithDataListener
@@ -87,7 +100,16 @@ class MainActivity : ComponentActivity(), PaymentResultWithDataListener {
         configureAppCheck(this, intent)
         enableEdgeToEdge()
         setContent {
-            WalkSurakshaTheme(darkTheme = false) {
+            val rootUiState by viewModel.uiState.collectAsStateWithLifecycle()
+            val isDarkTheme = when (rootUiState.themeMode) {
+                AppThemeMode.SYSTEM -> isSystemInDarkTheme()
+                AppThemeMode.LIGHT -> false
+                AppThemeMode.DARK -> true
+            }
+            WalkSurakshaTheme(
+                darkTheme = isDarkTheme,
+                teluguPrimary = rootUiState.language == com.example.data.AppLanguage.TELUGU
+            ) {
                 WalkSurakshaApp(viewModel = viewModel)
             }
         }
@@ -209,76 +231,108 @@ fun WalkSurakshaApp(
         viewModel.triggerThreeSecondSosAlert("Footer SOS Button (3s Hold)")
     }
 
-    // Global Safety & Celebration Overlays
-    SosAlertDialog(
-        sosAlertState = uiState.sosAlertState,
-        contacts = uiState.emergencyContacts,
-        onStopSiren = { viewModel.stopSosSirenOnly() },
-        onManageContacts = {
-            viewModel.dismissSosAlert()
-            viewModel.navigateTo(AppDestination.EmergencyContacts)
+    if (uiState.isMobileOtpLoggedIn) {
+        // Global Safety & Celebration Overlays
+        SosAlertDialog(
+            sosAlertState = uiState.sosAlertState,
+            contacts = uiState.emergencyContacts,
+            onStopSiren = { viewModel.stopSosSirenOnly() },
+            onManageContacts = {
+                viewModel.dismissSosAlert()
+                viewModel.navigateTo(AppDestination.EmergencyContacts)
+            },
+            onDismiss = { viewModel.dismissSosAlert() }
+        )
+
+        FallDetectionCountdownDialog(
+            state = uiState.fallAlertState,
+            onConfirmSafe = { viewModel.confirmSafeFromFall() },
+            onTriggerNow = {
+                viewModel.confirmSafeFromFall()
+                viewModel.triggerFullScreenEmergencyAlert("EMERGENCY! Nanna Padipoyaru!")
+            }
+        )
+
+        MissingCheckDialog(
+            state = uiState.missingCheckState,
+            onConfirmSafe = { viewModel.confirmSafeFromMissingCheck() },
+            onTriggerFamilyAlert = {
+                viewModel.confirmSafeFromMissingCheck()
+                viewModel.triggerFullScreenEmergencyAlert("EMERGENCY! 2 Hours No Movement Alert!")
+            }
+        )
+
+        FullScreenRedEmergencyAlert(
+            state = uiState.fullScreenEmergencyAlert,
+            onAcknowledgeAndStopSiren = { viewModel.dismissFullScreenEmergencyAlert() }
+        )
+
+        WhatsAppVoiceAgentSosScreen(
+            state = uiState.whatsAppVoiceAgent,
+            onFamilyComingToHelp = { viewModel.onVoiceAgentFamilyComing() },
+            onCall112 = { viewModel.onVoiceAgentCall112() },
+            onResendWhatsAppLocation = { viewModel.resendVoiceAgentWhatsAppLocation() },
+            onReplayAiVoice = { viewModel.replayVoiceAgentTranscript() },
+            onEndCallSafe = { viewModel.dismissWhatsAppVoiceAgent() }
+        )
+
+        BirthdayCelebrationFullScreen(
+            state = uiState.birthdayCelebration,
+            onClaimCoins = { viewModel.claimBirthdayGift() },
+            onDismiss = { viewModel.dismissBirthdayCelebration() }
+        )
+
+        RewardAdWatchDialog(
+            isVisible = uiState.showRewardAdDialog,
+            onDismiss = { viewModel.closeRewardAdDialog() },
+            onCompleted = { viewModel.completeRewardAdAndEarnCoins() }
+        )
+    }
+
+    if (uiState.isAuthLoading) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        listOf(Color(0xFF0E744B), SurakshaGreenDark, Color(0xFF09141C))
+                    )
+                )
+        )
+        return
+    }
+
+    AnimatedContent(
+        targetState = uiState.isMobileOtpLoggedIn,
+        transitionSpec = {
+            (fadeIn(tween(420)) + scaleIn(initialScale = 0.96f))
+                .togetherWith(fadeOut(tween(260)))
         },
-        onDismiss = { viewModel.dismissSosAlert() }
-    )
-
-    FallDetectionCountdownDialog(
-        state = uiState.fallAlertState,
-        onConfirmSafe = { viewModel.confirmSafeFromFall() },
-        onTriggerNow = {
-            viewModel.confirmSafeFromFall()
-            viewModel.triggerFullScreenEmergencyAlert("EMERGENCY! Nanna Padipoyaru!")
-        }
-    )
-
-    MissingCheckDialog(
-        state = uiState.missingCheckState,
-        onConfirmSafe = { viewModel.confirmSafeFromMissingCheck() },
-        onTriggerFamilyAlert = {
-            viewModel.confirmSafeFromMissingCheck()
-            viewModel.triggerFullScreenEmergencyAlert("EMERGENCY! 2 Hours No Movement Alert!")
-        }
-    )
-
-    FullScreenRedEmergencyAlert(
-        state = uiState.fullScreenEmergencyAlert,
-        onAcknowledgeAndStopSiren = { viewModel.dismissFullScreenEmergencyAlert() }
-    )
-
-    WhatsAppVoiceAgentSosScreen(
-        state = uiState.whatsAppVoiceAgent,
-        onFamilyComingToHelp = { viewModel.onVoiceAgentFamilyComing() },
-        onCall112 = { viewModel.onVoiceAgentCall112() },
-        onResendWhatsAppLocation = { viewModel.resendVoiceAgentWhatsAppLocation() },
-        onReplayAiVoice = { viewModel.replayVoiceAgentTranscript() },
-        onEndCallSafe = { viewModel.dismissWhatsAppVoiceAgent() }
-    )
-
-    BirthdayCelebrationFullScreen(
-        state = uiState.birthdayCelebration,
-        onClaimCoins = { viewModel.claimBirthdayGift() },
-        onDismiss = { viewModel.dismissBirthdayCelebration() }
-    )
-
-    RewardAdWatchDialog(
-        isVisible = uiState.showRewardAdDialog,
-        onDismiss = { viewModel.closeRewardAdDialog() },
-        onCompleted = { viewModel.completeRewardAdAndEarnCoins() }
-    )
-
-    ModalNavigationDrawer(
-        drawerState = drawerState,
-        drawerContent = {
-            WalkSurakshaDrawerSheet(
-                currentDestination = uiState.activeDestination,
-                coins = uiState.coins,
-                strings = strings,
-                onSelectDestination = { destination ->
-                    scope.launch { drawerState.close() }
-                    viewModel.navigateTo(destination)
+        label = "authGateTransition"
+    ) { isLoggedIn ->
+        if (!isLoggedIn) {
+            MobileOtpLoginScreen(
+                initialName = uiState.userName,
+                initialMobile = uiState.userMobile,
+                onLoginSuccess = { name, mobile ->
+                    viewModel.completeMobileOtpLogin(name, mobile)
                 }
             )
-        }
-    ) {
+        } else {
+            ModalNavigationDrawer(
+                drawerState = drawerState,
+                drawerContent = {
+                    WalkSurakshaDrawerSheet(
+                        currentDestination = uiState.activeDestination,
+                        coins = uiState.coins,
+                        strings = strings,
+                        onSelectDestination = { destination ->
+                            scope.launch { drawerState.close() }
+                            viewModel.navigateTo(destination)
+                        }
+                    )
+                }
+            ) {
         AnimatedContent(
             targetState = uiState.activeDestination,
             transitionSpec = { fadeIn() togetherWith fadeOut() },
@@ -534,6 +588,7 @@ fun WalkSurakshaApp(
                         onSaveUserProfile = { name, phone, bday ->
                             viewModel.saveUserProfile(name, phone, bday)
                         },
+                        onLogoutMobileOtp = { viewModel.logoutMobileOtpSession() },
                         onDismissBanner = { viewModel.clearStatusMessage() },
                         onNavigate = { dest -> viewModel.navigateTo(dest) },
                         onBack = { viewModel.navigateHome() }
@@ -577,11 +632,13 @@ fun WalkSurakshaApp(
                         uiState = uiState,
                         strings = strings,
                         onSelectLanguage = { lang -> viewModel.setLanguage(lang) },
+                        onSelectThemeMode = { mode -> viewModel.setThemeMode(mode) },
                         onSaveUserProfile = { name, phone, bday ->
                             viewModel.saveUserProfile(name, phone, bday)
                         },
                         onToggleNotifications = { enabled -> viewModel.setNotificationsEnabled(enabled) },
                         onAuthUpdated = { viewModel.refreshAuthState() },
+                        onLogoutMobileOtp = { viewModel.logoutMobileOtpSession() },
                         onOpenRewardAd = { viewModel.openRewardAdDialog() },
                         onToggleZeroAdsPro = { enabled -> viewModel.activatePremiumZeroAds(enabled) },
                         onPreviewBirthday = { viewModel.openBirthdayCelebrationPreview() },
@@ -668,6 +725,24 @@ fun WalkSurakshaApp(
                         onBack = { viewModel.navigateHome() }
                     )
                 }
+
+                AppDestination.ParentalControl -> {
+                    ParentalControlScreen(
+                        uiState = uiState,
+                        onUpdatePolicy = { policy, silent ->
+                            viewModel.updateParentalPolicy(policy, silent)
+                        },
+                        onRefreshUsage = { viewModel.refreshDeviceUsageInspection() },
+                        onAuthUpdated = { viewModel.refreshAuthState() },
+                        onDismissBanner = { viewModel.clearStatusMessage() },
+                        onOpenDrawer = openDrawer,
+                        onBack = { viewModel.navigateHome() },
+                        onNavigate = { dest -> viewModel.navigateTo(dest) },
+                        onSosClick = triggerFooterSos
+                    )
+                }
+            }
+        }
             }
         }
     }
