@@ -170,14 +170,17 @@ fun FallDetectionCountdownDialog(
         confirmButton = {
             Button(
                 onClick = onConfirmSafe,
-                colors = ButtonDefaults.buttonColors(containerColor = SurakshaGreen, contentColor = PureWhite),
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2E7D32), contentColor = PureWhite),
+                shape = RoundedCornerShape(14.dp),
+                elevation = ButtonDefaults.buttonElevation(defaultElevation = 6.dp),
                 modifier = Modifier
-                    .height(48.dp)
+                    .fillMaxWidth()
+                    .height(52.dp)
                     .testTag("fall_nenu_safe_button")
             ) {
-                Icon(Icons.Rounded.CheckCircle, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(modifier = Modifier.width(6.dp))
-                Text("Nenu Safe")
+                Icon(Icons.Rounded.CheckCircle, contentDescription = null, modifier = Modifier.size(22.dp), tint = PureWhite)
+                Spacer(modifier = Modifier.width(8.dp))
+                Text("I am Safe / Nenu Safe", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
             }
         },
         dismissButton = {
