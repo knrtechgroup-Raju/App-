@@ -88,6 +88,8 @@ fun LeafletOsmMapView(
     centerLng: Double = SafetyLocationHelper.KOTHAGUDEM_LNG,
     defaultZoom: Int = SafetyLocationHelper.KOTHAGUDEM_ZOOM,
     routePoints: List<GpsPoint> = emptyList(),
+    plannedRoutePoints: List<GpsPoint> = emptyList(),
+    placeMarkers: List<com.example.data.PlacePinMarker> = emptyList(),
     familyMarkers: List<FamilyMapMarker> = emptyList(),
     isTracking: Boolean = false,
     isPaused: Boolean = false,
@@ -161,6 +163,37 @@ fun LeafletOsmMapView(
             arr.put(obj)
         }
         val js = "if (window.setFamilyMarkers) { window.setFamilyMarkers($arr); }"
+        wv.evaluateJavascript(js, null)
+    }
+
+    // Push planned Google Routes / Walking directions polyline into Leaflet
+    LaunchedEffect(pageLoaded, plannedRoutePoints) {
+        val wv = webViewRef ?: return@LaunchedEffect
+        if (!pageLoaded) return@LaunchedEffect
+        val arr = JSONArray()
+        plannedRoutePoints.forEach { pt ->
+            arr.put(JSONArray().put(pt.latitude).put(pt.longitude))
+        }
+        val js = "if (window.setPlannedRoute) { window.setPlannedRoute($arr); }"
+        wv.evaluateJavascript(js, null)
+    }
+
+    // Push Google Places markers into Leaflet
+    LaunchedEffect(pageLoaded, placeMarkers) {
+        val wv = webViewRef ?: return@LaunchedEffect
+        if (!pageLoaded) return@LaunchedEffect
+        val arr = JSONArray()
+        placeMarkers.forEach { p ->
+            val obj = JSONObject()
+                .put("id", p.id)
+                .put("name", p.name)
+                .put("subtitle", p.subtitle)
+                .put("lat", p.latitude)
+                .put("lng", p.longitude)
+                .put("selected", p.isSelectedDestination)
+            arr.put(obj)
+        }
+        val js = "if (window.setPlaceMarkers) { window.setPlaceMarkers($arr); }"
         wv.evaluateJavascript(js, null)
     }
 
@@ -398,7 +431,17 @@ private fun buildLeafletHtml(
       }).addTo(map);
 
       var startMarker = null;
+      var plannedRoutePolyline = L.polyline([], {
+        color: '#2563EB',
+        weight: 5,
+        opacity: 0.9,
+        dashArray: '10, 8',
+        lineJoin: 'round',
+        lineCap: 'round'
+      }).addTo(map);
+      var plannedDestMarker = null;
       var familyLayerGroup = L.layerGroup().addTo(map);
+      var placesLayerGroup = L.layerGroup().addTo(map);
 
       function updateBlueDotAndRoute(lat, lng, shouldAppendRoute) {
         lastLatLng = [lat, lng];
@@ -501,6 +544,61 @@ private fun buildLeafletHtml(
             offset: [0, -10],
             className: m.isEmergency ? 'family-label family-label-emergency' : 'family-label'
           });
+        });
+      };
+
+      window.setPlannedRoute = function(points) {
+        if (plannedDestMarker) {
+          map.removeLayer(plannedDestMarker);
+          plannedDestMarker = null;
+        }
+        if (Array.isArray(points) && points.length >= 2) {
+          plannedRoutePolyline.setLatLngs(points);
+          var dest = points[points.length - 1];
+          plannedDestMarker = L.circleMarker(dest, {
+            radius: 9,
+            color: '#FFFFFF',
+            weight: 3,
+            fillColor: '#EA580C',
+            fillOpacity: 1.0
+          }).addTo(map).bindPopup('Destination');
+          followUser = false;
+          map.fitBounds(plannedRoutePolyline.getBounds(), { padding: [36, 36] });
+        } else {
+          plannedRoutePolyline.setLatLngs([]);
+        }
+      };
+
+      window.setPlaceMarkers = function(places) {
+        placesLayerGroup.clearLayers();
+        if (!Array.isArray(places)) return;
+        places.forEach(function(p) {
+          var marker = L.circleMarker([p.lat, p.lng], {
+            radius: p.selected ? 10 : 7,
+            color: '#FFFFFF',
+            weight: 2.5,
+            fillColor: p.selected ? '#EA580C' : '#7C3AED',
+            fillOpacity: 0.95
+          }).addTo(placesLayerGroup);
+          var popupNode = document.createElement('div');
+          var titleEl = document.createElement('b');
+          titleEl.textContent = p.name;
+          popupNode.appendChild(titleEl);
+          if (p.subtitle) {
+            popupNode.appendChild(document.createElement('br'));
+            var subEl = document.createElement('span');
+            subEl.textContent = p.subtitle;
+            popupNode.appendChild(subEl);
+          }
+          marker.bindPopup(popupNode);
+          if (p.selected) {
+            marker.bindTooltip(String(p.name || 'Destination'), {
+              permanent: true,
+              direction: 'top',
+              offset: [0, -10],
+              className: 'family-label'
+            });
+          }
         });
       };
 

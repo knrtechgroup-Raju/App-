@@ -26,9 +26,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -36,32 +40,44 @@ import androidx.compose.material.icons.automirrored.rounded.DirectionsRun
 import androidx.compose.material.icons.automirrored.rounded.DirectionsWalk
 import androidx.compose.material.icons.rounded.AddLocationAlt
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Directions
+import androidx.compose.material.icons.rounded.DirectionsCar
 import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.rounded.LocalFireDepartment
+import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Map
 import androidx.compose.material.icons.rounded.Menu
-import androidx.compose.material.icons.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Route
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Speed
+import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -69,7 +85,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -81,16 +100,24 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.data.ComputedRouteResult
+import com.example.data.GooglePlaceItem
+import com.example.data.GooglePlacesAndRoutesService
 import com.example.data.GpsPoint
 import com.example.data.GpsWalkMode
 import com.example.data.LiveGpsSessionState
 import com.example.data.LocalizedStrings
+import com.example.data.PlacePinMarker
+import com.example.data.PlaceQuickCategory
+import com.example.data.RouteTravelMode
 import com.example.data.SafetyLocationHelper
 import com.example.ui.components.LeafletOsmMapView
 import com.example.ui.theme.InkPrimary
 import com.example.ui.theme.InkSecondary
 import com.example.ui.theme.PureWhite
 import com.example.ui.theme.RefBlue
+import com.example.ui.theme.RefBlueBorder
+import com.example.ui.theme.RefBlueDark
 import com.example.ui.theme.RefBlueSoft
 import com.example.ui.theme.RefCanvasBg
 import com.example.ui.theme.RefGreen
@@ -110,6 +137,7 @@ import com.google.android.gms.location.LocationRequest
 import com.google.android.gms.location.LocationResult
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
+import kotlinx.coroutines.launch
 import java.util.Locale
 
 private val MapBlueDot = Color(0xFF0284C7)
@@ -136,11 +164,23 @@ fun LiveGpsTrackerScreen(
 ) {
     BackHandler(onBack = onBack)
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var isSatelliteMode by remember { mutableStateOf(false) }
     var isControlsLocked by remember { mutableStateOf(false) }
     var showMusicDialog by remember { mutableStateOf(false) }
     var currentSongTitle by remember { mutableStateOf("Telugu Workout & Walking Beats") }
     var isMusicPlaying by remember { mutableStateOf(false) }
+
+    // Google Places API & Google Routes API State
+    var placeSearchQuery by remember { mutableStateOf("") }
+    var selectedPlaceCategory by remember { mutableStateOf<PlaceQuickCategory?>(null) }
+    var selectedTravelMode by remember { mutableStateOf(RouteTravelMode.WALK) }
+    var isPlacesLoading by remember { mutableStateOf(false) }
+    var isRouteLoading by remember { mutableStateOf(false) }
+    var discoveredPlaces by remember { mutableStateOf<List<GooglePlaceItem>>(emptyList()) }
+    var placesSourceLabel by remember { mutableStateOf<String?>(null) }
+    var activeComputedRoute by remember { mutableStateOf<ComputedRouteResult?>(null) }
+    var selectedDestinationPlace by remember { mutableStateOf<GooglePlaceItem?>(null) }
 
     var hasLocationPermission by remember {
         mutableStateOf(SafetyLocationHelper.hasLocationPermission(context))
@@ -338,17 +378,32 @@ fun LiveGpsTrackerScreen(
                     elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)
                 ) {
                     Box(modifier = Modifier.fillMaxSize()) {
+                        val mapPlacePins = remember(discoveredPlaces, selectedDestinationPlace) {
+                            discoveredPlaces.map { p ->
+                                PlacePinMarker(
+                                    id = p.id,
+                                    name = p.name,
+                                    subtitle = p.categoryLabel,
+                                    latitude = p.latitude,
+                                    longitude = p.longitude,
+                                    isSelectedDestination = selectedDestinationPlace?.id == p.id
+                                )
+                            }
+                        }
+
                         LeafletOsmMapView(
                             centerLat = SafetyLocationHelper.KOTHAGUDEM_LAT,
                             centerLng = SafetyLocationHelper.KOTHAGUDEM_LNG,
                             defaultZoom = SafetyLocationHelper.KOTHAGUDEM_ZOOM,
                             routePoints = session.routePoints,
+                            plannedRoutePoints = activeComputedRoute?.points.orEmpty(),
+                            placeMarkers = mapPlacePins,
                             isTracking = session.isTracking,
                             isPaused = session.isPaused,
                             isSatellite = isSatelliteMode,
                             hasLocationPermission = hasLocationPermission,
                             enableWatchPosition = true,
-                            autoFollowUser = true,
+                            autoFollowUser = activeComputedRoute == null,
                             onLiveLocationUpdate = { lat, lng, acc ->
                                 liveDeviceCoords = lat to lng
                                 onWebViewLocationUpdate(lat, lng, acc)
@@ -777,6 +832,388 @@ fun LiveGpsTrackerScreen(
                             Icon(Icons.Rounded.MusicNote, contentDescription = null, tint = SurakshaOrange, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(if (isMusicPlaying) "♫ Playing: $currentSongTitle" else "♫ Walk Music & Workout Player", color = SurakshaOrange, maxLines = 1)
+                        }
+                    }
+                }
+
+                // Google Places API + Google Routes API Card
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(22.dp),
+                    colors = CardDefaults.cardColors(containerColor = PureWhite),
+                    border = BorderStroke(1.dp, RefBlueBorder),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Icon(Icons.Rounded.Route, contentDescription = null, tint = RefBlue)
+                                Column {
+                                    Text(
+                                        text = "Google Places & Route Planner",
+                                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                        color = RefBlueDark
+                                    )
+                                    Text(
+                                        text = if (GooglePlacesAndRoutesService.isGoogleMapsKeyConfigured()) {
+                                            "Google Places & Routes API Active ✓"
+                                        } else {
+                                            "Places Search & Walk Route Ready (OSM/OSRM + Google Key)"
+                                        },
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = InkSecondary
+                                    )
+                                }
+                            }
+
+                            if (activeComputedRoute != null || discoveredPlaces.isNotEmpty()) {
+                                TextButton(
+                                    onClick = {
+                                        activeComputedRoute = null
+                                        selectedDestinationPlace = null
+                                        discoveredPlaces = emptyList()
+                                        placesSourceLabel = null
+                                        selectedPlaceCategory = null
+                                    }
+                                ) {
+                                    Text("Clear", color = SurakshaOrange)
+                                }
+                            }
+                        }
+
+                        // Travel Mode Toggle: Walk Route vs Drive Route
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            RouteTravelMode.entries.forEach { mode ->
+                                val isSelected = selectedTravelMode == mode
+                                FilterChip(
+                                    selected = isSelected,
+                                    onClick = {
+                                        selectedTravelMode = mode
+                                        val dest = selectedDestinationPlace
+                                        if (dest != null) {
+                                            isRouteLoading = true
+                                            scope.launch {
+                                                activeComputedRoute = GooglePlacesAndRoutesService.computeRoute(
+                                                    originLat = currentCoords.first,
+                                                    originLng = currentCoords.second,
+                                                    destLat = dest.latitude,
+                                                    destLng = dest.longitude,
+                                                    destinationName = dest.name,
+                                                    travelMode = mode
+                                                )
+                                                isRouteLoading = false
+                                            }
+                                        }
+                                    },
+                                    leadingIcon = {
+                                        Icon(
+                                            imageVector = if (mode == RouteTravelMode.WALK) Icons.AutoMirrored.Rounded.DirectionsWalk else Icons.Rounded.DirectionsCar,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                    },
+                                    label = { Text(mode.label) },
+                                    colors = FilterChipDefaults.filterChipColors(
+                                        selectedContainerColor = RefBlue,
+                                        selectedLabelColor = PureWhite,
+                                        selectedLeadingIconColor = PureWhite
+                                    )
+                                )
+                            }
+                        }
+
+                        // Search Bar for Google Places API
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            OutlinedTextField(
+                                value = placeSearchQuery,
+                                onValueChange = { placeSearchQuery = it },
+                                placeholder = { Text("Search park, temple, hospital...") },
+                                singleLine = true,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .testTag("google_places_search_input"),
+                                shape = RoundedCornerShape(14.dp),
+                                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                                keyboardActions = KeyboardActions(
+                                    onSearch = {
+                                        if (placeSearchQuery.isNotBlank()) {
+                                            selectedPlaceCategory = null
+                                            isPlacesLoading = true
+                                            scope.launch {
+                                                val res = GooglePlacesAndRoutesService.searchPlaces(
+                                                    query = placeSearchQuery,
+                                                    nearLat = currentCoords.first,
+                                                    nearLng = currentCoords.second
+                                                )
+                                                discoveredPlaces = res.places
+                                                placesSourceLabel = res.sourceLabel
+                                                isPlacesLoading = false
+                                            }
+                                        }
+                                    }
+                                ),
+                                trailingIcon = {
+                                    if (placeSearchQuery.isNotEmpty()) {
+                                        IconButton(onClick = { placeSearchQuery = "" }) {
+                                            Icon(Icons.Rounded.Close, contentDescription = "Clear search")
+                                        }
+                                    }
+                                }
+                            )
+
+                            Button(
+                                onClick = {
+                                    if (placeSearchQuery.isNotBlank()) {
+                                        selectedPlaceCategory = null
+                                        isPlacesLoading = true
+                                        scope.launch {
+                                            val res = GooglePlacesAndRoutesService.searchPlaces(
+                                                query = placeSearchQuery,
+                                                nearLat = currentCoords.first,
+                                                nearLng = currentCoords.second
+                                            )
+                                            discoveredPlaces = res.places
+                                            placesSourceLabel = res.sourceLabel
+                                            isPlacesLoading = false
+                                        }
+                                    }
+                                },
+                                shape = RoundedCornerShape(14.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = RefBlue, contentColor = PureWhite),
+                                modifier = Modifier
+                                    .height(54.dp)
+                                    .testTag("google_places_search_button")
+                            ) {
+                                Icon(Icons.Rounded.Search, contentDescription = "Search places")
+                            }
+                        }
+
+                        // Quick Nearby Places Category Chips
+                        LazyRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            items(PlaceQuickCategory.entries) { cat ->
+                                FilterChip(
+                                    selected = selectedPlaceCategory == cat,
+                                    onClick = {
+                                        selectedPlaceCategory = cat
+                                        isPlacesLoading = true
+                                        scope.launch {
+                                            val res = GooglePlacesAndRoutesService.searchNearbyPlaces(
+                                                category = cat,
+                                                lat = currentCoords.first,
+                                                lng = currentCoords.second
+                                            )
+                                            discoveredPlaces = res.places
+                                            placesSourceLabel = res.sourceLabel
+                                            isPlacesLoading = false
+                                        }
+                                    },
+                                    label = { Text(cat.label) },
+                                    colors = FilterChipDefaults.filterChipColors(
+                                        selectedContainerColor = SurakshaGreen,
+                                        selectedLabelColor = PureWhite
+                                    )
+                                )
+                            }
+                        }
+
+                        if (isPlacesLoading || isRouteLoading) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier.padding(vertical = 4.dp)
+                            ) {
+                                CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = RefBlue)
+                                Text(
+                                    text = if (isRouteLoading) "Calculating route..." else "Searching nearby places...",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = RefBlueDark
+                                )
+                            }
+                        }
+
+                        // Active Route Summary Banner
+                        val route = activeComputedRoute
+                        if (route != null) {
+                            Surface(
+                                color = RefBlueSoft,
+                                shape = RoundedCornerShape(14.dp),
+                                border = BorderStroke(1.dp, RefBlueBorder),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(12.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            text = "Route to ${route.destinationName}",
+                                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                            color = RefBlueDark,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        val km = route.distanceMeters / 1000f
+                                        val mins = (route.durationSeconds / 60).coerceAtLeast(1)
+                                        Text(
+                                            text = String.format(Locale.US, "%.2f km • %d min", km, mins),
+                                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.ExtraBold),
+                                            color = SurakshaGreenDark
+                                        )
+                                    }
+                                    Text(
+                                        text = route.sourceLabel,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = InkSecondary
+                                    )
+                                    route.steps.take(3).forEachIndexed { idx, step ->
+                                        Text(
+                                            text = "${idx + 1}. ${step.instruction} (${step.distanceMeters}m)",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = InkPrimary
+                                        )
+                                    }
+                                    selectedDestinationPlace?.let { dest ->
+                                        OutlinedButton(
+                                            onClick = {
+                                                SafetyLocationHelper.openGoogleMaps(
+                                                    context = context,
+                                                    latitude = dest.latitude,
+                                                    longitude = dest.longitude,
+                                                    label = dest.name
+                                                )
+                                            },
+                                            modifier = Modifier.fillMaxWidth().height(42.dp),
+                                            shape = RoundedCornerShape(10.dp),
+                                            border = BorderStroke(1.dp, RefBlue)
+                                        ) {
+                                            Icon(Icons.Rounded.Directions, contentDescription = null, tint = RefBlue, modifier = Modifier.size(16.dp))
+                                            Spacer(modifier = Modifier.width(6.dp))
+                                            Text("Open Turn-by-Turn in Google Maps", color = RefBlueDark, style = MaterialTheme.typography.labelMedium)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        // Discovered Places List
+                        placesSourceLabel?.let { src ->
+                            Text(
+                                text = "$src • ${discoveredPlaces.size} places found",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = InkSecondary
+                            )
+                        }
+
+                        discoveredPlaces.take(5).forEach { place ->
+                            val isSelectedDest = selectedDestinationPlace?.id == place.id
+                            Surface(
+                                color = if (isSelectedDest) SurakshaGreenSoft else SurfaceMuted,
+                                shape = RoundedCornerShape(14.dp),
+                                border = if (isSelectedDest) BorderStroke(1.dp, SurakshaGreen) else null,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.LocationOn,
+                                        contentDescription = null,
+                                        tint = if (isSelectedDest) SurakshaGreenDark else RefBlue,
+                                        modifier = Modifier.size(22.dp)
+                                    )
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = place.name,
+                                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                                            color = InkPrimary,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            text = place.address,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = InkSecondary,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Row(
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            val distText = if (place.distanceMeters >= 1000) {
+                                                String.format(Locale.US, "%.1f km", place.distanceMeters / 1000f)
+                                            } else {
+                                                "${place.distanceMeters} m"
+                                            }
+                                            Text(
+                                                text = "${place.categoryLabel} • $distText",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = SurakshaGreenDark
+                                            )
+                                            place.rating?.let { r ->
+                                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                                    Icon(Icons.Rounded.Star, contentDescription = null, tint = SurakshaOrange, modifier = Modifier.size(12.dp))
+                                                    Text(String.format(Locale.US, "%.1f", r), style = MaterialTheme.typography.labelSmall, color = SurakshaOrange)
+                                                }
+                                            }
+                                        }
+                                    }
+                                    Button(
+                                        onClick = {
+                                            selectedDestinationPlace = place
+                                            isRouteLoading = true
+                                            scope.launch {
+                                                activeComputedRoute = GooglePlacesAndRoutesService.computeRoute(
+                                                    originLat = currentCoords.first,
+                                                    originLng = currentCoords.second,
+                                                    destLat = place.latitude,
+                                                    destLng = place.longitude,
+                                                    destinationName = place.name,
+                                                    travelMode = selectedTravelMode
+                                                )
+                                                isRouteLoading = false
+                                            }
+                                        },
+                                        shape = RoundedCornerShape(10.dp),
+                                        colors = ButtonDefaults.buttonColors(containerColor = RefBlue, contentColor = PureWhite),
+                                        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                                    ) {
+                                        Icon(Icons.Rounded.Directions, contentDescription = null, modifier = Modifier.size(16.dp))
+                                        Spacer(modifier = Modifier.width(4.dp))
+                                        Text("Route", style = MaterialTheme.typography.labelMedium)
+                                    }
+                                }
+                            }
                         }
                     }
                 }

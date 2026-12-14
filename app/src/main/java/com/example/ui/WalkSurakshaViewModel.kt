@@ -406,11 +406,18 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
 
     fun onActivityRecognitionPermissionResult(granted: Boolean) {
         stepCounterManager.refreshAndStartIfPermitted()
+        if (granted) {
+            syncSmartWatch()
+        }
         val msg = if (granted) {
-            if (stepCounterManager.pedometerState.value.isHardwareAvailable) {
-                "Live Pedometer On! Nadavadam start cheyandi."
-            } else {
-                "Ee device lo step sensor ledu. +500 Walk tho try cheyandi!"
+            when {
+                stepCounterManager.pedometerState.value.isHardwareAvailable &&
+                    !stepCounterManager.isUsingAccelerometerFallback() ->
+                    "Live Pedometer Synced! Start Walk click chesi nadavadam start cheyandi."
+                stepCounterManager.pedometerState.value.isHardwareAvailable ->
+                    "Motion Step Sensor Synced! Start Walk click chesi nadavadam start cheyandi."
+                else ->
+                    "GPS Walk & Smartwatch Sync Ready! Start Walk click chesi nadavadam start cheyandi."
             }
         } else {
             "Permission denied. Live step sync kosam Settings lo allow cheyandi."
@@ -1308,9 +1315,13 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
     fun stopLiveGpsSession() {
         gpsTimerJob?.cancel()
         gpsTimerJob = null
+        val pedometerAlreadyCredited = gpsTrackerManager.getPedometerCreditedStepsInSession()
         val summary = gpsTrackerManager.stopAndBuildSummary()
+        val extraGpsSteps = (summary.steps - pedometerAlreadyCredited).coerceAtLeast(0)
         viewModelScope.launch {
-            repository.incrementSteps(summary.steps)
+            if (extraGpsSteps > 0) {
+                repository.incrementSteps(extraGpsSteps)
+            }
             val credited = repository.addBonusCoins(summary.earnedCoins)
             if (uiState.value.isSignedIn) {
                 firebaseManager.saveWalkRoute(summary, credited)

@@ -107,6 +107,8 @@ class LiveGpsTrackerManager(context: Context) {
     private var lastLocation: Location? = null
     private var locationCallback: LocationCallback? = null
     private var systemLocationListener: android.location.LocationListener? = null
+    private var simulatedDistanceKm: Float = 0f
+    private var pedometerStepsCreditedInSession: Int = 0
 
     private val safetyVoiceHelper = SafetyVoiceHelper(appContext)
 
@@ -120,6 +122,8 @@ class LiveGpsTrackerManager(context: Context) {
         safetyVoiceHelper.speak("Live walking started! GPS tracking active. Keep moving.")
 
         lastLocation = null
+        simulatedDistanceKm = 0f
+        pedometerStepsCreditedInSession = 0
         _session.value = LiveGpsSessionState(
             isTracking = true,
             isPaused = false,
@@ -235,6 +239,7 @@ class LiveGpsTrackerManager(context: Context) {
             if (!current.isTracking || current.isPaused) return@update current
             val prevDistKm = current.distanceKm
             val newDistKm = prevDistKm + (acceptedDelta / 1000f)
+            val realGpsDistKm = (newDistKm - simulatedDistanceKm).coerceAtLeast(0f)
             if ((prevDistKm < 0.25f && newDistKm >= 0.25f) ||
                 (prevDistKm < 0.5f && newDistKm >= 0.5f) ||
                 (prevDistKm < 0.75f && newDistKm >= 0.75f) ||
@@ -252,20 +257,21 @@ class LiveGpsTrackerManager(context: Context) {
             }
             val computedSpeed = if (loc.hasSpeed() && loc.speed > 0f) {
                 loc.speed * 3.6f
-            } else if (current.elapsedSeconds > 0 && newDistKm > 0f) {
-                newDistKm / (current.elapsedSeconds / 3600f)
+            } else if (current.elapsedSeconds > 0 && realGpsDistKm > 0f) {
+                realGpsDistKm / (current.elapsedSeconds / 3600f)
             } else {
                 0f
             }
             val caloriesPerKm = if (current.mode == GpsWalkMode.RUN) 85f else 62f
             val stepsPerKm = if (current.mode == GpsWalkMode.RUN) 1250f else 1380f
-            val gpsSteps = (newDistKm * stepsPerKm).roundToInt()
+            val isWalkingPace = computedSpeed <= 16f
+            val gpsSteps = if (isWalkingPace) (realGpsDistKm * stepsPerKm).roundToInt() else 0
             val resolvedSteps = maxOf(current.stepsCount, gpsSteps)
             current.copy(
                 routePoints = newPoints,
                 distanceKm = newDistKm,
                 speedKmHr = computedSpeed.coerceIn(0f, 35f),
-                caloriesKcal = maxOf((newDistKm * caloriesPerKm).roundToInt(), (resolvedSteps * 0.045f).roundToInt()),
+                caloriesKcal = maxOf((realGpsDistKm * caloriesPerKm).roundToInt(), (resolvedSteps * 0.045f).roundToInt()),
                 stepsCount = resolvedSteps,
                 hasGpsFix = true,
                 gpsStatusText = "GPS Locked (±${loc.accuracy.roundToInt()}m)"
@@ -279,6 +285,7 @@ class LiveGpsTrackerManager(context: Context) {
      */
     fun onPedometerStepsDuringSession(deltaSteps: Int) {
         if (deltaSteps <= 0) return
+        pedometerStepsCreditedInSession += deltaSteps
         _session.update { current ->
             if (!current.isTracking || current.isPaused) return@update current
             val newSteps = current.stepsCount + deltaSteps
@@ -294,6 +301,8 @@ class LiveGpsTrackerManager(context: Context) {
         }
     }
 
+    fun getPedometerCreditedStepsInSession(): Int = pedometerStepsCreditedInSession
+
     fun onTimerTickSecond() {
         _session.update { current ->
             if (!current.isTracking || current.isPaused) return@update current
@@ -305,8 +314,8 @@ class LiveGpsTrackerManager(context: Context) {
     }
 
     /**
-     * Records an outdoor step advance when testing indoors or on an emulator with static GPS
-     * so route polyline, distance, speed, calories, and steps respond visibly.
+     * Records a route-point GPS test advance on the map polyline without adding fake steps,
+     * so users can test GPS route tracking while real steps remain strictly walk-only.
      */
     fun recordSimulatedMovementStep() {
         _session.update { current ->
@@ -318,18 +327,15 @@ class LiveGpsTrackerManager(context: Context) {
             val distResults = FloatArray(1)
             Location.distanceBetween(last.latitude, last.longitude, nextLat, nextLng, distResults)
             val addedKm = distResults[0] / 1000f
+            simulatedDistanceKm += addedKm
             val totalKm = current.distanceKm + addedKm
-            val calsPerKm = if (current.mode == GpsWalkMode.RUN) 85f else 62f
-            val stepsPerKm = if (current.mode == GpsWalkMode.RUN) 1250f else 1380f
             val speed = if (current.mode == GpsWalkMode.RUN) 8.4f else 5.2f
 
             current.copy(
                 routePoints = current.routePoints + GpsPoint(nextLat, nextLng),
                 distanceKm = totalKm,
                 speedKmHr = speed,
-                caloriesKcal = (totalKm * calsPerKm).roundToInt(),
-                stepsCount = (totalKm * stepsPerKm).roundToInt(),
-                gpsStatusText = "GPS Live Route Active"
+                gpsStatusText = "GPS Test Point Added (Steps: Walk only)"
             )
         }
     }
@@ -350,6 +356,8 @@ class LiveGpsTrackerManager(context: Context) {
             date = WalkSurakshaCatalog.istDateDaysAgo(0),
             savedToFirebase = false
         )
+        simulatedDistanceKm = 0f
+        pedometerStepsCreditedInSession = 0
         _session.update {
             it.copy(
                 isTracking = false,

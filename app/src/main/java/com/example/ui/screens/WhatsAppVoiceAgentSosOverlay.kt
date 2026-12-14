@@ -758,23 +758,22 @@ fun WhatsAppVoiceAgentSosScreen(
                                 )
                             }
 
-                            OutlinedButton(
+                            Button(
                                 onClick = onEndCallSafe,
                                 modifier = Modifier
                                     .weight(1f)
                                     .height(48.dp)
                                     .testTag("voice_agent_end_call_button"),
                                 shape = RoundedCornerShape(14.dp),
-                                border = BorderStroke(1.2.dp, SosCardBorder),
-                                colors = ButtonDefaults.outlinedButtonColors(
-                                    containerColor = SosCardSurface,
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = Color(0xFFEF6C00),
                                     contentColor = PureWhite
                                 )
                             ) {
                                 Icon(
-                                    imageVector = Icons.Rounded.CallEnd,
+                                    imageVector = Icons.Rounded.CheckCircle,
                                     contentDescription = null,
-                                    tint = SosCrimsonBright,
+                                    tint = PureWhite,
                                     modifier = Modifier.size(18.dp)
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
