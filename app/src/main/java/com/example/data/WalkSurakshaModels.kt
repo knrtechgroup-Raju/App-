@@ -615,56 +615,559 @@ object WalkSurakshaCatalog {
     )
 
     val tataAiaPlans = listOf(
+        // 1. Term Insurance Plans
         TataAiaPlan(
             id = "parama_raksha_life",
             name = "Parama Raksha Life",
-            planCategory = "Term Plan",
+            planCategory = "Term Insurance",
             premiumLabel = "Min Rs 2000/month",
             coverOrIncomeLabel = "Cover Rs 1 Crore",
             rewardVoucherLabel = "Reward: 145 Coins = Rs 145 Voucher FREE",
-            featuresEnglish = "Life Cover + Critical Illness + Accidental",
-            featuresTelugu = "జీవిత బీమా + తీవ్రమైన వ్యాధుల రక్షణ + ప్రమాద కవరేజ్ (గిఫ్ట్ వోచర్ మాత్రమే)",
+            featuresEnglish = "• Comprehensive Rs 1 Crore Life Cover\n• Critical Illness & Accidental Death Benefit Riders\n• Tax Benefits u/s 80C & 10(10D)\n• Free Gift Voucher Reward Only",
+            featuresTelugu = "• సమగ్ర ₹1 కోటి జీవిత బీమా కవర్\n• క్రిటికల్ ఇల్నెస్ & యాక్సిడెంటల్ డెత్ బెనిఫిట్ రైడర్స్\n• పన్ను మినహాయింపు u/s 80C & 10(10D)\n• ఉచిత గిఫ్ట్ వోచర్ రివార్డ్",
             isFlagship = true
         ),
         TataAiaPlan(
             id = "sampoorna_raksha_promise",
             name = "Sampoorna Raksha Promise",
-            planCategory = "Term Plan",
+            planCategory = "Term Insurance",
             premiumLabel = "Rs 650/month",
             coverOrIncomeLabel = "Cover Rs 50 Lakhs",
             rewardVoucherLabel = "Reward: Voucher FREE",
-            featuresEnglish = "NO Return Pure Protection • Affordable family safety shield",
-            featuresTelugu = "రిటర్న్ లేని ప్యూర్ ప్రొటెక్షన్ • తక్కువ ప్రీమియంతో ₹50 లక్షల కుటుంబ రక్షణ"
+            featuresEnglish = "• Pure Protection Term Plan\n• Affordable & Fixed Premium rates\n• High Sum Assured for complete family security\n• Tax Savings u/s 80C",
+            featuresTelugu = "• ప్యూర్ ప్రొటెక్షన్ టర్మ్ ప్లాన్\n• అత్యంత తక్కువ స్థిరమైన ప్రీమియం\n• కుటుంబ భద్రతకు ₹50 లక్షల పెద్ద కవరేజ్\n• పన్ను ఆదా u/s 80C"
         ),
         TataAiaPlan(
-            id = "shubh_flexi_income_plus",
-            name = "Shubh Flexi Income Plus",
-            planCategory = "Income Plan",
+            id = "maha_raksha_supreme_select",
+            name = "Maha Raksha Supreme Select",
+            planCategory = "Term Insurance",
+            premiumLabel = "Rs 900/month",
+            coverOrIncomeLabel = "Cover Rs 75 Lakhs",
+            rewardVoucherLabel = "Reward: Voucher FREE",
+            featuresEnglish = "• Premium Term Insurance with flexible payout options\n• Terminal illness benefit included\n• High coverage at nominal rates",
+            featuresTelugu = "• ఫ్లెక్సిబుల్ పేఅవుట్ ఆప్షన్లతో ప్రీమియం టర్మ్ ఇన్సూరెన్స్\n• టెర్మినల్ ఇల్నెస్ బెనిఫిట్ చేర్చబడింది\n• నామమాత్రపు రేట్లలో అత్యధిక కవరేజ్"
+        ),
+        TataAiaPlan(
+            id = "saral_jeevan_bima",
+            name = "Saral Jeevan Bima",
+            planCategory = "Term Insurance",
+            premiumLabel = "Rs 500/month",
+            coverOrIncomeLabel = "Cover Rs 25-50 Lakhs",
+            rewardVoucherLabel = "Reward: Voucher FREE",
+            featuresEnglish = "• Standardized Individual Term Life Insurance Plan\n• Simple terms & hassle-free claim settlement\n• Pure risk cover for family protection",
+            featuresTelugu = "• స్టాండర్డైజ్డ్ ఇండివిడ్యువల్ టర్మ్ లైఫ్ ఇన్సూరెన్స్\n• సరళమైన నిబంధనలు & సులభమైన క్లెయిమ్ సెటిల్మెంట్\n• కుటుంబ రక్షణకు స్వచ్ఛమైన రిస్క్ కవర్"
+        ),
+        TataAiaPlan(
+            id = "sampoorna_raksha_supreme",
+            name = "Sampoorna Raksha Supreme",
+            planCategory = "Term Insurance",
+            premiumLabel = "Rs 1200/month",
+            coverOrIncomeLabel = "Cover Rs 1 Crore+",
+            rewardVoucherLabel = "Reward: Voucher FREE",
+            featuresEnglish = "• Advanced Term Insurance with Life Stage Benefits\n• Option to increase cover on major milestones\n• Comprehensive accident and disability riders",
+            featuresTelugu = "• లైఫ్ స్టేజ్ బెనిఫిట్లతో కూడిన అడ్వాన్స్‌డ్ టర్మ్ ఇన్సూరెన్స్\n• ముఖ్యమైన మైలురాళ్ల వద్ద కవర్ పెంచుకునే అవకాశం\n• సమగ్ర యాక్సిడెంట్ మరియు డిసేబిలిటీ రైడర్స్"
+        ),
+        TataAiaPlan(
+            id = "bharat_suraksha_cover",
+            name = "Bharat Suraksha Cover",
+            planCategory = "Term Insurance",
+            premiumLabel = "Rs 400/month",
+            coverOrIncomeLabel = "Cover Rs 20 Lakhs",
+            rewardVoucherLabel = "Reward: Voucher FREE",
+            featuresEnglish = "• Pocket-friendly term protection for every Indian household\n• Guaranteed death benefit for nominees\n• Easy online onboarding",
+            featuresTelugu = "• ప్రతి భారతీయ కుటుంబానికి పాకెట్ ఫ్రెండ్లీ టర్మ్ ప్రొటెక్షన్\n• నామినీలకు గ్యారెంటీడ్ డెత్ బెనిఫిట్\n• సులభమైన ఆన్‌లైన్ ఆన్‌బోర్డింగ్"
+        ),
+
+        // 2. Savings & Guaranteed Income Plans
+        TataAiaPlan(
+            id = "fortune_guarantee_plus",
+            name = "Fortune Guarantee Plus",
+            planCategory = "Savings & Income",
+            premiumLabel = "Rs 2500/month",
+            coverOrIncomeLabel = "Guaranteed Income Payouts",
+            rewardVoucherLabel = "Reward: Voucher FREE",
+            featuresEnglish = "• 100% Guaranteed Income Payouts\n• Choice of Income Period up to 30 years\n• Life Insurance protection + Tax benefits u/s 10(10D)",
+            featuresTelugu = "• 100% గ్యారెంటీడ్ ఆదాయ పేఅవుట్స్\n• 30 సంవత్సరాల వరకు ఆదాయ కాలపరిమితి ఎంపిక\n• లైఫ్ ఇన్సూరెన్స్ రక్షణ + పన్ను ప్రయోజనాలు"
+        ),
+        TataAiaPlan(
+            id = "fortune_guarantee_secure",
+            name = "Fortune Guarantee Secure",
+            planCategory = "Savings & Income",
+            premiumLabel = "Rs 2000/month",
+            coverOrIncomeLabel = "Guaranteed Maturity Booster",
+            rewardVoucherLabel = "Reward: Voucher FREE",
+            featuresEnglish = "• Secure savings with guaranteed additions\n• Lump-sum maturity payout + life cover\n• Complete financial safety for family goals",
+            featuresTelugu = "• గ్యారెంటీడ్ అడిషన్స్‌తో కూడిన సురక్షిత సేవింగ్స్\n• లంప్-సమ్ మెచ్యూరిటీ పేఅవుట్ + లైఫ్ కవర్\n• కుటుంబ లక్ష్యాలకు పూర్తి ఆర్థిక భద్రత"
+        ),
+        TataAiaPlan(
+            id = "fortune_guarantee_supreme",
+            name = "Fortune Guarantee Supreme",
+            planCategory = "Savings & Income",
+            premiumLabel = "Rs 3500/month",
+            coverOrIncomeLabel = "Supreme Regular Income",
+            rewardVoucherLabel = "Reward: Voucher FREE",
+            featuresEnglish = "• High return guaranteed income plan\n• Enhanced life cover multiplier options\n• Regular cash flows for lifestyle needs",
+            featuresTelugu = "• అత్యధిక లాభాలు ఇచ్చే గ్యారెంటీడ్ ఆదాయ ప్రణాళిక\n• మెరుగైన లైఫ్ కవర్ మల్టిప్లైయర్ ఆప్షన్లు\n• జీవనశైలి అవసరాలకు రెగ్యులర్ క్యాష్ ఫ్లోస్"
+        ),
+        TataAiaPlan(
+            id = "guaranteed_return_insurance_plan",
+            name = "Guaranteed Return Insurance Plan",
+            planCategory = "Savings & Income",
+            premiumLabel = "Rs 1800/month",
+            coverOrIncomeLabel = "Assured Lump-Sum Return",
+            rewardVoucherLabel = "Reward: Voucher FREE",
+            featuresEnglish = "• Assured lump-sum returns at maturity\n• Zero market volatility risk\n• Built-in life protection for family",
+            featuresTelugu = "• మెచ్యూరిటీ సమయంలో నిర్ధారిత ఏకమొత్తం రిటర్న్స్\n• సున్నా మార్కెట్ అస్థిరత రిస్క్\n• కుటుంబం కోసం ఇన్‌బిల్ట్ లైఫ్ ప్రొటెక్షన్"
+        ),
+        TataAiaPlan(
+            id = "shubh_flexi_income",
+            name = "Shubh Flexi Income",
+            planCategory = "Savings & Income",
             premiumLabel = "Rs 2000/month",
             coverOrIncomeLabel = "Income Rs 2000/month from 11th Year",
             rewardVoucherLabel = "Reward: Voucher FREE",
-            featuresEnglish = "Flexible long-term income starting 11th year + Life Cover",
-            featuresTelugu = "11వ సంవత్సరం నుండి నెలకు ₹2000 ఆదాయం + జీవిత బీమా రక్షణ"
+            featuresEnglish = "• Flexible Long-Term Income starting 11th Year\n• Guaranteed Regular Payouts + Life Cover\n• Choice of payout periods & Milestones",
+            featuresTelugu = "• 11వ సంవత్సరం నుండి ప్రారంభమయ్యే ఫ్లెక్సిబుల్ లాంగ్ టర్మ్ ఆదాయం\n• గ్యారెంటీడ్ రెగ్యులర్ పేఅవుట్స్ + లైఫ్ కవర్\n• ఆదాయ కాలపరిమితి ఎంపిక"
         ),
         TataAiaPlan(
-            id = "supreme_guarantee_income",
-            name = "Supreme Guarantee Income Plan",
-            planCategory = "Guarantee Plan",
-            premiumLabel = "Rs 3000/month",
-            coverOrIncomeLabel = "Income Rs 3500/month Life Long",
+            id = "shubh_maha_life",
+            name = "Shubh Maha Life",
+            planCategory = "Savings & Income",
+            premiumLabel = "Rs 2200/month",
+            coverOrIncomeLabel = "Maha Life Endowment Cover",
             rewardVoucherLabel = "Reward: Voucher FREE",
-            featuresEnglish = "Guaranteed Rs 3500/month life-long income + Family Suraksha",
-            featuresTelugu = "జీవితాంతం నెలకు ₹3500 గ్యారెంటీ ఆదాయం + కుటుంబ సురక్ష"
+            featuresEnglish = "• Endowment savings plan with annual bonuses\n• Enhanced family protection cover\n• Guaranteed survival benefits",
+            featuresTelugu = "• వార్షిక బోనస్‌లతో కూడిన ఎండోమెంట్‌ సేవింగ్స్‌ ప్లాన్‌\n• మెరుగైన కుటుంబ రక్షణ కవర్‌\n• గ్యారెంటీడ్ సర్వైవల్ బెనిఫిట్స్"
         ),
         TataAiaPlan(
             id = "smart_income_plan",
             name = "Smart Income Plan",
-            planCategory = "Savings Plan",
+            planCategory = "Savings & Income",
             premiumLabel = "Rs 1500/month",
             coverOrIncomeLabel = "Yearly Income + Maturity",
             rewardVoucherLabel = "Reward: Voucher FREE",
-            featuresEnglish = "Guaranteed yearly income payouts + lumpsum maturity benefit",
-            featuresTelugu = "ప్రతి సంవత్సరం ఆదాయం + మెచ్యూరిటీ సమయంలో పూర్తి మొత్తం"
+            featuresEnglish = "• Guaranteed Yearly Income Payouts\n• Lumpsum Maturity Benefit at end of term\n• Dual benefit of Savings & Life Insurance",
+            featuresTelugu = "• ప్రతి సంవత్సరం గ్యారెంటీ ఆదాయం\n• టర్మ్ ముగిశాక మెచ్యూరిటీ సమయంలో భారీ మొత్తం\n• సేవింగ్స్ + జీవిత బీమా రెండూ కలిసి"
+        ),
+        TataAiaPlan(
+            id = "smart_value_income",
+            name = "Smart Value Income",
+            planCategory = "Savings & Income",
+            premiumLabel = "Rs 1200/month",
+            coverOrIncomeLabel = "Value Payouts + Protection",
+            rewardVoucherLabel = "Reward: Voucher FREE",
+            featuresEnglish = "• Value-packed guaranteed savings and income\n• Affordable premiums with robust life cover\n• Regular cash milestones",
+            featuresTelugu = "• విలువైన గ్యారెంటీడ్ సేవింగ్స్ మరియు ఆదాయం\n• బలమైన లైఫ్ కవర్‌తో సరసమైన ప్రీమియాలు\n• రెగ్యులర్ క్యాష్ మైలురాళ్లు"
+        ),
+        TataAiaPlan(
+            id = "value_income_plan",
+            name = "Value Income Plan",
+            planCategory = "Savings & Income",
+            premiumLabel = "Rs 1000/month",
+            coverOrIncomeLabel = "Assured Value Income",
+            rewardVoucherLabel = "Reward: Voucher FREE",
+            featuresEnglish = "• High value guaranteed income generation\n• Low investment threshold\n• Comprehensive death and maturity benefits",
+            featuresTelugu = "• అధిక విలువ గ్యారెంటీడ్ ఆదాయ ఉత్పత్తి\n• తక్కువ పెట్టుబడి పరిమితి\n• సమగ్ర మరణ మరియు మెచ్యూరిటీ ప్రయోజనాలు"
+        ),
+        TataAiaPlan(
+            id = "diamond_savings_plan",
+            name = "Diamond Savings Plan",
+            planCategory = "Savings & Income",
+            premiumLabel = "Rs 4000/month",
+            coverOrIncomeLabel = "Elite Diamond Maturity",
+            rewardVoucherLabel = "Reward: Voucher FREE",
+            featuresEnglish = "• Premium elite savings plan with high wealth multiplier\n• Special loyalty additions & bonuses\n• Ultimate financial security for HNW individuals",
+            featuresTelugu = "• అధిక వెల్త్ మల్టిప్లైయర్‌తో కూడిన ప్రీమియం ఎలైట్ సేవింగ్స్ ప్లాన్\n• ప్రత్యేక లాయల్టీ అడిషన్స్ & బోనస్‌లు\n• అత్యున్నత ఆర్థిక భద్రత"
+        ),
+
+        // 3. Wealth Creation & ULIP Plans
+        TataAiaPlan(
+            id = "smart_sip",
+            name = "Smart SIP",
+            planCategory = "Wealth & ULIP",
+            premiumLabel = "Rs 3000/month",
+            coverOrIncomeLabel = "Market Linked Growth + Life Cover",
+            rewardVoucherLabel = "Reward: Voucher FREE",
+            featuresEnglish = "• Market-linked wealth creation via Systematic Investment\n• Built-in life insurance cover during investment tenure\n• Multiple fund switching options",
+            featuresTelugu = "• సిస్టమాటిక్ ఇన్వెస్ట్‌మెంట్ ద్వారా మార్కెట్-లింక్డ్ సంపద సృష్టి\n• పెట్టుబడి కాలంలో ఇన్‌బిల్ట్ లైఫ్ ఇన్సూరెన్స్ కవర్\n• బహుళ ఫండ్ స్విచ్చింగ్ ఆప్షన్లు"
+        ),
+        TataAiaPlan(
+            id = "shubh_sip",
+            name = "Shubh SIP",
+            planCategory = "Wealth & ULIP",
+            premiumLabel = "Rs 2500/month",
+            coverOrIncomeLabel = "Shubh Wealth Builder",
+            rewardVoucherLabel = "Reward: Voucher FREE",
+            featuresEnglish = "• Disciplined SIP investing in equity & debt funds\n• Life cover protection for family's future\n• Wealth boosters at regular intervals",
+            featuresTelugu = "• ఈక్విటీ & డెత్ ఫండ్లలో క్రమశిక్షణతో కూడిన SIP పెట్టుబడి\n• కుటుంబ భవిష్యత్తు కోసం లైఫ్ కవర్ రక్షణ\n• క్రమమైన అంతరాలలో వెల్త్ బూస్టర్స్"
+        ),
+        TataAiaPlan(
+            id = "shubh_invest_protect",
+            name = "Shubh Invest Protect",
+            planCategory = "Wealth & ULIP",
+            premiumLabel = "Rs 3000/month",
+            coverOrIncomeLabel = "Investment + Protection ULIP",
+            rewardVoucherLabel = "Reward: Voucher FREE",
+            featuresEnglish = "• Dual power of market investment and risk protection\n• Portfolio rebalancing strategies\n• Tax-free capital gains u/s 10(10D)",
+            featuresTelugu = "• మార్కెట్ పెట్టుబడి మరియు రిస్క్ రక్షణ యొక్క ద్వంద్వ శక్తి\n• పోర్ట్‌ఫోలియో రీబాలెన్సింగ్ వ్యూహాలు\n• పన్ను రహిత క్యాపిటల్ గెయిన్స్ u/s 10(10D)"
+        ),
+        TataAiaPlan(
+            id = "smart_fortune_plus",
+            name = "Smart Fortune Plus",
+            planCategory = "Wealth & ULIP",
+            premiumLabel = "Rs 4000/month",
+            coverOrIncomeLabel = "Smart Fortune Growth",
+            rewardVoucherLabel = "Reward: Voucher FREE",
+            featuresEnglish = "• High growth ULIP plan with elite fund choices\n• Guaranteed wealth boosters added to fund value\n• Comprehensive life cover",
+            featuresTelugu = "• ఎలైట్ ఫండ్ ఎంపికలతో కూడిన హై గ్రోత్ ULIP ప్లాన్\n• ఫండ్ విలువకు జోడించబడిన గ్యారెంటీడ్ వెల్త్ బూస్టర్స్\n• సమగ్ర జీవిత బీమా కవర్"
+        ),
+        TataAiaPlan(
+            id = "wealth_pro",
+            name = "Wealth Pro",
+            planCategory = "Wealth & ULIP",
+            premiumLabel = "Rs 5000/month",
+            coverOrIncomeLabel = "Professional Wealth Accumulation",
+            rewardVoucherLabel = "Reward: Voucher FREE",
+            featuresEnglish = "• Professional wealth creation with zero allocation charges\n• Premium redirection & automatic portfolio management\n• Maximize returns on equity funds",
+            featuresTelugu = "• సున్నా అలొకేషన్ చార్జీలతో ప్రొఫెషనల్ వెల్త్ క్రియేషన్\n• ప్రీమియం రీడైరెక్షన్ & ఆటోమేటిక్ పోర్ట్‌ఫోలియో మేనేజ్‌మెంట్\n• ఈక్విటీ ఫండ్లపై గరిష్ట రిటర్న్స్"
+        ),
+        TataAiaPlan(
+            id = "fortune_pro",
+            name = "Fortune Pro",
+            planCategory = "Wealth & ULIP",
+            premiumLabel = "Rs 4500/month",
+            coverOrIncomeLabel = "Fortune Accumulator",
+            rewardVoucherLabel = "Reward: Voucher FREE",
+            featuresEnglish = "• Robust ULIP designed for massive wealth accumulation\n• Loyalty additions added every 5 years\n• Life cover protection",
+            featuresTelugu = "• భారీ సంపద కూడబెట్టుకోవడానికి రూపొందించబడిన బలమైన ULIP\n• ప్రతి 5 సంవత్సరాలకు లాయల్టీ అడిషన్స్\n• లైఫ్ కవర్ రక్షణ"
+        ),
+        TataAiaPlan(
+            id = "fortune_maxima",
+            name = "Fortune Maxima",
+            planCategory = "Wealth & ULIP",
+            premiumLabel = "Rs 6000/month",
+            coverOrIncomeLabel = "Maximum Growth Portfolio",
+            rewardVoucherLabel = "Reward: Voucher FREE",
+            featuresEnglish = "• Maximum fund allocation to growth-oriented equities\n• Special wealth additions and return accelerators\n• Life assurance protection",
+            featuresTelugu = "• గ్రోత్-ఓరియెంటెడ్ ఈక్విటీలకు గరిష్ట ఫండ్ కేటాయింపు\n• ప్రత్యేక వెల్త్ అడిషన్స్ & రిటర్న్ యాక్సిలరేటర్స్\n• లైఫ్ అస్యూరెన్స్ ప్రొటెక్షన్"
+        ),
+        TataAiaPlan(
+            id = "wealth_maxima",
+            name = "Wealth Maxima",
+            planCategory = "Wealth & ULIP",
+            premiumLabel = "Rs 7500/month",
+            coverOrIncomeLabel = "Ultimate Wealth Maxima",
+            rewardVoucherLabel = "Reward: Voucher FREE",
+            featuresEnglish = "• Elite ULIP for high-net-worth individuals\n• Top-tier fund management and wealth compounding\n• Comprehensive family security cover",
+            featuresTelugu = "• హెచ్‌ఎన్‌డబ్ల్యూ వ్యక్తుల కోసం ఎలైట్ ULIP\n• టాప్-టైర్ ఫండ్ మేనేజ్‌మెంట్ మరియు వెల్త్ కంపౌండింగ్\n• సమగ్ర కుటుంబ భద్రతా కవర్"
+        ),
+        TataAiaPlan(
+            id = "shubh_wealth",
+            name = "Shubh Wealth",
+            planCategory = "Wealth & ULIP",
+            premiumLabel = "Rs 3500/month",
+            coverOrIncomeLabel = "Shubh Prosperity Portfolio",
+            rewardVoucherLabel = "Reward: Voucher FREE",
+            featuresEnglish = "• Balanced market investment and life insurance\n• Prosperity boosters at maturity\n• Tax-efficient growth strategy",
+            featuresTelugu = "• బ్యాలెన్సెడ్ మార్కెట్ ఇన్వెస్ట్‌మెంట్ మరియు లైఫ్ ఇన్సూరెన్స్\n• మెచ్యూరిటీ వద్ద ప్రాస్పిరిటీ బూస్టర్స్\n• పన్ను-సమర్థవంతమైన వృద్ధి వ్యూహం"
+        ),
+        TataAiaPlan(
+            id = "isystematic_insurance_plan",
+            name = "iSystematic Insurance Plan",
+            planCategory = "Wealth & ULIP",
+            premiumLabel = "Rs 3000/month",
+            coverOrIncomeLabel = "Systematic Wealth ULIP",
+            rewardVoucherLabel = "Reward: Voucher FREE",
+            featuresEnglish = "• Automated systematic unit allocation\n• Safeguards against market timing risks\n• Life cover + long-term capital appreciation",
+            featuresTelugu = "• ఆటోమేటెడ్ సిస్టమాటిక్ యూనిట్ అలొకేషన్\n• మార్కెట్ టైమింగ్ రిస్క్‌ల నుండి రక్షణ\n• లైఫ్ కవర్ + దీర్ఘకాలిక మూలధన వృద్ధి"
+        ),
+        TataAiaPlan(
+            id = "smart_sampoorna_raksha_supreme",
+            name = "Smart Sampoorna Raksha Supreme",
+            planCategory = "Wealth & ULIP",
+            premiumLabel = "Rs 5000/month",
+            coverOrIncomeLabel = "Supreme Linked Protection",
+            rewardVoucherLabel = "Reward: Voucher FREE",
+            featuresEnglish = "• Ultimate combination of high term cover and market wealth building\n• Dual benefits in a single comprehensive plan\n• Complete peace of mind",
+            featuresTelugu = "• అత్యధిక టర్మ్ కవర్ మరియు మార్కెట్ వెల్త్ బిల్డింగ్ యొక్క అద్భుతమైన కలయిక\n• ఒకే సమగ్ర ప్రణాళికలో ద్వంద్వ ప్రయోజనాలు\n• పూర్తి మనశ్శాంతి"
+        ),
+
+        // 4. Child Insurance Plans
+        TataAiaPlan(
+            id = "child_fortune_guarantee_plus",
+            name = "Fortune Guarantee Plus (Child Special)",
+            planCategory = "Child Insurance",
+            premiumLabel = "Rs 3000/month",
+            coverOrIncomeLabel = "Child Higher Education Fund",
+            rewardVoucherLabel = "Reward: Voucher FREE",
+            featuresEnglish = "• Guaranteed payouts for child's higher education & career\n• Built-in Premium Waiver Benefit (future premiums waived on parent's demise)\n• Complete financial security for kids",
+            featuresTelugu = "• పిల్లల ఉన్నత విద్య & కెరీర్ కోసం గ్యారెంటీడ్ పేఅవుట్స్\n• ఇన్‌బిల్ట్ ప్రీమియం వేవర్ బెనిఫిట్ (తల్లిదండ్రుల మరణిస్తే భవిష్యత్ ప్రీమియంలు మాఫీ)\n• పిల్లలకు పూర్తి ఆర్థిక భద్రత"
+        ),
+        TataAiaPlan(
+            id = "child_fortune_guarantee_secure",
+            name = "Fortune Guarantee Secure (Child Special)",
+            planCategory = "Child Insurance",
+            premiumLabel = "Rs 2500/month",
+            coverOrIncomeLabel = "Child Milestone Security",
+            rewardVoucherLabel = "Reward: Voucher FREE",
+            featuresEnglish = "• Secure fund accumulation for child's milestones\n• Guaranteed lump-sum at key ages (18, 21)\n• Parent death protection rider",
+            featuresTelugu = "• పిల్లల మైలురాళ్ల కోసం సురక్షిత నిధి సమకూర్పు\n• కీలక వయసులలో (18, 21) గ్యారెంటీడ్ లంప్-సమ్\n• పేరెంట్ డెత్ ప్రొటెక్షన్ రైడర్"
+        ),
+        TataAiaPlan(
+            id = "child_shubh_flexi_income",
+            name = "Shubh Flexi Income (Child Plan)",
+            planCategory = "Child Insurance",
+            premiumLabel = "Rs 2000/month",
+            coverOrIncomeLabel = "Child Income Support",
+            rewardVoucherLabel = "Reward: Voucher FREE",
+            featuresEnglish = "• Flexible annual income support during child's college years\n• Life cover protection ensuring child's dreams never stop\n• Tax-free benefits",
+            featuresTelugu = "• పిల్లల కాలేజీ సంవత్సరాలలో ఫ్లెక్సిబుల్ వార్షిక ఆదాయ మద్దతు\n• పిల్లల కలలు ఆగకుండా చూసే లైఫ్ కవర్ రక్షణ\n• పన్ను రహిత ప్రయోజనాలు"
+        ),
+        TataAiaPlan(
+            id = "child_guaranteed_return_plan",
+            name = "Guaranteed Return Insurance Plan (Child)",
+            planCategory = "Child Insurance",
+            premiumLabel = "Rs 2200/month",
+            coverOrIncomeLabel = "Assured Child Corpus",
+            rewardVoucherLabel = "Reward: Voucher FREE",
+            featuresEnglish = "• Assured returns for child's professional courses\n• Zero market risk corpus building\n• Waiver of premium on unfortunate events",
+            featuresTelugu = "• పిల్లల ప్రొఫెషనల్ కోర్సుల కోసం నిర్ధారిత రిటర్న్స్\n• సున్నా మార్కెట్ రిస్క్ కార్పస్ బిల్డింగ్\n• దురదృష్టకర సంఘటనలలో ప్రీమియం మాఫీ"
+        ),
+        TataAiaPlan(
+            id = "child_smart_income_plan",
+            name = "Smart Income Plan (Child Edition)",
+            planCategory = "Child Insurance",
+            premiumLabel = "Rs 1800/month",
+            coverOrIncomeLabel = "Smart Child Payouts",
+            rewardVoucherLabel = "Reward: Voucher FREE",
+            featuresEnglish = "• Guaranteed annual payouts matching academic fees\n• Maturity bonus for career launch\n• Absolute financial backing",
+            featuresTelugu = "• అకడమిక్ ఫీజులకు సరిపోయే గ్యారెంటీడ్ వార్షిక పేఅవుట్స్\n• కెరీర్ లాంచ్ కోసం మెచ్యూరిటీ బోనస్\n• సంపూర్ణ ఆర్థిక మద్దతు"
+        ),
+
+        // 5. Retirement & Pension Plans
+        TataAiaPlan(
+            id = "fortune_guarantee_pension",
+            name = "Fortune Guarantee Pension",
+            planCategory = "Retirement & Pension",
+            premiumLabel = "Rs 3000/month",
+            coverOrIncomeLabel = "Guaranteed Life Pension",
+            rewardVoucherLabel = "Reward: Voucher FREE",
+            featuresEnglish = "• Guaranteed pension payouts for life post-retirement\n• Choice of single or joint life annuity\n• Financial independence in golden years",
+            featuresTelugu = "• రిటైర్మెంట్ తర్వాత జీవితాంతం గ్యారెంటీడ్ పెన్షన్ పేఅవుట్స్\n• సింగిల్ లేదా జాయింట్ లైఫ్ యాన్యుటీ ఎంపిక\n• సువర్ణ సంవత్సరాలలో ఆర్థిక స్వాతంత్ర్యం"
+        ),
+        TataAiaPlan(
+            id = "saral_pension",
+            name = "Saral Pension",
+            planCategory = "Retirement & Pension",
+            premiumLabel = "Rs 2000/month",
+            coverOrIncomeLabel = "Standardized Pension",
+            rewardVoucherLabel = "Reward: Voucher FREE",
+            featuresEnglish = "• Simple, standardized immediate annuity plan\n• 100% purchase price return to nominees on death\n• Zero complexity retirement solution",
+            featuresTelugu = "• సరళమైన, స్టాండర్డైజ్డ్ ఇమ్మీడియట్ యాన్యుటీ ప్లాన్\n• మరణంపై నామినీలకు 100% పర్చేస్ ప్రైస్ రిటర్న్\n• సున్నా సంక్లిష్టత రిటైర్మెంట్ సొల్యూషన్"
+        ),
+        TataAiaPlan(
+            id = "smart_annuity_plan",
+            name = "Smart Annuity Plan",
+            planCategory = "Retirement & Pension",
+            premiumLabel = "Rs 2500/month",
+            coverOrIncomeLabel = "Smart Annuity Stream",
+            rewardVoucherLabel = "Reward: Voucher FREE",
+            featuresEnglish = "• Flexible annuity options with deferred or immediate payouts\n• Higher pension rates for higher purchase prices\n• Lifetime income security",
+            featuresTelugu = "• డిఫర్డ్ లేదా ఇమ్మీడియట్ పేఅవుట్లతో ఫ్లెక్సిబుల్ యాన్యుటీ ఆప్షన్లు\n• అధిక కొనుగోలు ధరలకు అధిక పెన్షన్ రేట్లు\n• జీవితకాల ఆదాయ భద్రత"
+        ),
+        TataAiaPlan(
+            id = "smart_pension_secure",
+            name = "Smart Pension Secure",
+            planCategory = "Retirement & Pension",
+            premiumLabel = "Rs 2200/month",
+            coverOrIncomeLabel = "Secure Pension Shield",
+            rewardVoucherLabel = "Reward: Voucher FREE",
+            featuresEnglish = "• Secure retirement income with return of purchase price\n• Protection against inflation and market crashes\n• Regular monthly/yearly pension",
+            featuresTelugu = "• పర్చేస్ ప్రైస్ రిటర్న్‌తో సురక్షిత రిటైర్మెంట్ ఆదాయం\n• ద్రవ్యోల్బణం మరియు మార్కెట్ క్రాష్‌ల నుండి రక్షణ\n• రెగ్యులర్ నెలవారీ/వార్షిక పెన్షన్"
+        ),
+        TataAiaPlan(
+            id = "shubh_flexi_pension",
+            name = "Shubh Flexi Pension",
+            planCategory = "Retirement & Pension",
+            premiumLabel = "Rs 2000/month",
+            coverOrIncomeLabel = "Flexi Retirement Builder",
+            rewardVoucherLabel = "Reward: Voucher FREE",
+            featuresEnglish = "• Flexible retirement corpus accumulation\n• Freedom to choose retirement age (50-75)\n• Guaranteed annuity conversion",
+            featuresTelugu = "• ఫ్లెక్సిబుల్ రిటైర్మెంట్ కార్పస్ అక్యుములేషన్\n• రిటైర్మెంట్ వయస్సును ఎంచుకునే స్వేచ్ఛ (50-75)\n• గ్యారెంటీడ్ యాన్యుటీ కన్వర్షన్"
+        ),
+        TataAiaPlan(
+            id = "shubh_smart_retire",
+            name = "Shubh Smart Retire",
+            planCategory = "Retirement & Pension",
+            premiumLabel = "Rs 2800/month",
+            coverOrIncomeLabel = "Smart Retirement Income",
+            rewardVoucherLabel = "Reward: Voucher FREE",
+            featuresEnglish = "• Smart retirement planning with bonus additions\n• Steady pension flow to maintain lifestyle\n• Comprehensive post-retirement support",
+            featuresTelugu = "• బోనస్ అడిషన్స్‌తో స్మార్ట్ రిటైర్మెంట్ ప్లానింగ్\n• జీవనశైలిని కాపాడుకోవడానికి స్థిరమైన పెన్షన్ ప్రవాహం\n• సమగ్ర రిటైర్మెంట్ అనంతర మద్దతు"
+        ),
+        TataAiaPlan(
+            id = "fortune_guarantee_retirement_ready",
+            name = "Fortune Guarantee Retirement Ready",
+            planCategory = "Retirement & Pension",
+            premiumLabel = "Rs 3500/month",
+            coverOrIncomeLabel = "Retirement Ready Corpus",
+            rewardVoucherLabel = "Reward: Voucher FREE",
+            featuresEnglish = "• Ultimate retirement readiness plan with guaranteed additions\n• Large lump-sum plus lifelong pension option\n• Complete peace of mind",
+            featuresTelugu = "• గ్యారెంటీడ్ అడిషన్స్‌తో కూడిన అల్టిమేట్ రిటైర్మెంట్ రెడీనెస్ ప్లాన్\n• పెద్ద లంప్-సమ్ ప్లస్ లైఫ్‌లాంగ్ పెన్షన్ ఆప్షన్\n• పూర్తి మనశ్శాంతి"
+        ),
+
+        // 6. Health Insurance Plans
+        TataAiaPlan(
+            id = "profit",
+            name = "Pro-Fit",
+            planCategory = "Health Insurance",
+            premiumLabel = "Rs 1000/month",
+            coverOrIncomeLabel = "Health & Wellness Cover",
+            rewardVoucherLabel = "Reward: Voucher FREE",
+            featuresEnglish = "• Comprehensive health protection + wellness rewards for walking\n• OPD and hospitalization benefits\n• Cashless claim network",
+            featuresTelugu = "• సమగ్ర ఆరోగ్య రక్షణ + వాకింగ్ కోసం వెల్‌నెస్ రివార్డ్స్\n• OPD మరియు హాస్పిటలైజేషన్ ప్రయోజనాలు\n• క్యాష్‌లెస్ క్లెయిమ్ నెట్‌వర్క్"
+        ),
+        TataAiaPlan(
+            id = "vitahealth",
+            name = "VitaHealth",
+            planCategory = "Health Insurance",
+            premiumLabel = "Rs 1200/month",
+            coverOrIncomeLabel = "Hospitalization & Medical Cover",
+            rewardVoucherLabel = "Reward: Voucher FREE",
+            featuresEnglish = "• Robust health insurance covering major surgeries & treatments\n• No claim bonus multipliers\n• Critical illness cover add-on",
+            featuresTelugu = "• ప్రధాన సర్జరీలు & చికిత్సలను కవర్ చేసే బలమైన హెల్త్ ఇన్సూరెన్స్\n• నో క్లెయిమ్ బోనస్ మల్టిప్లైయర్స్\n• క్రిటికల్ ఇల్నెస్ కవర్ యాడ్-ఆన్"
+        ),
+        TataAiaPlan(
+            id = "health_pro",
+            name = "Health Pro",
+            planCategory = "Health Insurance",
+            premiumLabel = "Rs 1500/month",
+            coverOrIncomeLabel = "Professional Health Shield",
+            rewardVoucherLabel = "Reward: Voucher FREE",
+            featuresEnglish = "• Professional health shield with annual health checkups\n• Room rent sub-limit waiver options\n• AYUSH treatment coverage",
+            featuresTelugu = "• వార్షిక ఆరోగ్య పరీక్షలతో కూడిన ప్రొఫెషనల్ హెల్త్ షీల్డ్\n• రూమ్ రెంట్ సబ్-లిమిట్ వేవర్ ఆప్షన్లు\n• ఆయుష్ చికిత్స కవరేజ్"
+        ),
+        TataAiaPlan(
+            id = "vitality_protect_advance",
+            name = "Vitality Protect Advance",
+            planCategory = "Health Insurance",
+            premiumLabel = "Rs 1800/month",
+            coverOrIncomeLabel = "Advanced Vitality Health",
+            rewardVoucherLabel = "Reward: Voucher FREE",
+            featuresEnglish = "• Advanced health protection linked with active lifestyle\n• Earn discounts on premiums by walking and staying fit\n• Comprehensive medical cover",
+            featuresTelugu = "• చురుకైన జీవనశైలితో ముడిపడిన అడ్వాన్స్‌డ్ ఆరోగ్య రక్షణ\n• వాకింగ్ మరియు ఫిట్‌గా ఉండటం ద్వారా ప్రీమియంలలో డిస్కౌంట్లు\n• సమగ్ర వైద్య కవర్"
+        ),
+        TataAiaPlan(
+            id = "smart_health",
+            name = "Smart Health",
+            planCategory = "Health Insurance",
+            premiumLabel = "Rs 1100/month",
+            coverOrIncomeLabel = "Smart Medical Protection",
+            rewardVoucherLabel = "Reward: Voucher FREE",
+            featuresEnglish = "• Smart health insurance with restoration of sum insured\n• Day care treatment coverage\n• Emergency ambulance charges included",
+            featuresTelugu = "• సమ్ ఇన్సూర్డ్ పునరుద్ధరణతో కూడిన స్మార్ట్ హెల్త్ ఇన్సూరెన్స్\n• డే కేర్ చికిత్స కవరేజ్\n• ఎమర్జెన్సీ ఆంబులెన్స్ ఛార్జీలు చేర్చబడ్డాయి"
+        ),
+        TataAiaPlan(
+            id = "health_buddy",
+            name = "Health Buddy",
+            planCategory = "Health Insurance",
+            premiumLabel = "Rs 800/month",
+            coverOrIncomeLabel = "Family Health Buddy Cover",
+            rewardVoucherLabel = "Reward: Voucher FREE",
+            featuresEnglish = "• Family floater health insurance plan\n• Affordable protection for spouse and children\n• Preventive health check-up benefits",
+            featuresTelugu = "• ఫ్యామిలీ ఫ్లోటర్ హెల్త్ ఇన్సూరెన్స్ ప్లాన్\n• జీవిత భాగస్వామి మరియు పిల్లల కోసం సరసమైన రక్షణ\n• నివారణ ఆరోగ్య తనిఖీ ప్రయోజనాలు"
+        ),
+        TataAiaPlan(
+            id = "health_sip",
+            name = "Health SIP",
+            planCategory = "Health Insurance",
+            premiumLabel = "Rs 900/month",
+            coverOrIncomeLabel = "Systematic Health Savings",
+            rewardVoucherLabel = "Reward: Voucher FREE",
+            featuresEnglish = "• Systematic premium payments for long-term health cover\n• Accumulate wellness rewards\n• Guaranteed renewability benefits",
+            featuresTelugu = "• దీర్ఘకాలిక ఆరోగ్య కవర్ కోసం సిస్టమాటిక్ ప్రీమియం చెల్లింపులు\n• వెల్‌నెస్ రివార్డ్‌లను కూడబెట్టుకోండి\n• గ్యారెంటీడ్ రెన్యూవబిలిటీ ప్రయోజనాలు"
+        ),
+        TataAiaPlan(
+            id = "sampoorna_care_cancer",
+            name = "Sampoorna Care Cancer",
+            planCategory = "Health Insurance",
+            premiumLabel = "Rs 700/month",
+            coverOrIncomeLabel = "Dedicated Cancer Shield",
+            rewardVoucherLabel = "Reward: Voucher FREE",
+            featuresEnglish = "• Specialized cancer insurance cover at all stages (early & major)\n• Lump-sum payout on diagnosis for treatment expenses\n• Premium waiver benefits",
+            featuresTelugu = "• అన్ని దశలలో (ప్రారంభ & మేజర్) ప్రత్యేక క్యాన్సర్ ఇన్సూరెన్స్ కవర్\n• చికిత్స ఖర్చుల కోసం నిర్ధారణపై లంప్-సమ్ పేఅవుట్\n• ప్రీమియం మాఫీ ప్రయోజనాలు"
+        ),
+
+        // 7. Group Insurance Plans
+        TataAiaPlan(
+            id = "group_term_life",
+            name = "Group Term Life",
+            planCategory = "Group Insurance",
+            premiumLabel = "Employer / Group Sponsored",
+            coverOrIncomeLabel = "Group Sum Assured",
+            rewardVoucherLabel = "Reward: Voucher FREE",
+            featuresEnglish = "• Cost-effective group term life insurance for employees & members\n• High volume coverage with minimal underwriting\n• Quick claim settlement",
+            featuresTelugu = "• ఉద్యోగులు & సభ్యుల కోసం తక్కువ ఖర్చుతో కూడిన గ్రూప్ టర్మ్ లైఫ్ ఇన్సూరెన్స్\n• తక్కువ అండర్ రైటింగ్‌తో అధిక వాల్యూమ్ కవరేజ్\n• త్వరిత క్లెయిమ్ సెటిల్మెంట్"
+        ),
+        TataAiaPlan(
+            id = "group_loan_protect",
+            name = "Group Loan Protect",
+            planCategory = "Group Insurance",
+            premiumLabel = "Loan Linked Premium",
+            coverOrIncomeLabel = "Outstanding Loan Protection",
+            rewardVoucherLabel = "Reward: Voucher FREE",
+            featuresEnglish = "• Protects family from loan liabilities on borrower's unfortunate demise\n• Covers housing, personal, and business loans\n• Peace of mind for borrowers",
+            featuresTelugu = "• రుణగ్రహీత దురదృష్టకర మరణంపై రుణ బాధ్యతల నుండి కుటుంబాన్ని రక్షిస్తుంది\n• హౌసింగ్, పర్సనల్ మరియు బిజినెస్ లోన్లను కవర్ చేస్తుంది\n• రుణగ్రహీతలకు మనశ్శాంతి"
+        ),
+        TataAiaPlan(
+            id = "group_employee_benefit_plan",
+            name = "Group Employee Benefit Plan",
+            planCategory = "Group Insurance",
+            premiumLabel = "Corporate Sponsored",
+            coverOrIncomeLabel = "Employee Welfare Cover",
+            rewardVoucherLabel = "Reward: Voucher FREE",
+            featuresEnglish = "• Comprehensive employee welfare and insurance benefits\n• Tailored for corporate organizations\n• Enhances employee retention and satisfaction",
+            featuresTelugu = "• సమగ్ర ఉద్యోగ సంక్షేమ మరియు బీమా ప్రయోజనాలు\n• కార్పొరేట్ సంస్థల కోసం ప్రత్యేకంగా రూపొందించబడింది\n• ఉద్యోగుల నిలుపుదల మరియు సంతృప్తిని మెరుగుపరుస్తుంది"
+        ),
+        TataAiaPlan(
+            id = "group_sampoorna_raksha",
+            name = "Group Sampoorna Raksha",
+            planCategory = "Group Insurance",
+            premiumLabel = "Group Sponsored",
+            coverOrIncomeLabel = "Group Protection Shield",
+            rewardVoucherLabel = "Reward: Voucher FREE",
+            featuresEnglish = "• Group protection plan for associations, societies, and groups\n• Affordable group rates with robust death benefits\n• Seamless administration",
+            featuresTelugu = "• అసోసియేషన్లు, సొసైటీలు మరియు గ్రూప్‌ల కోసం గ్రూప్ ప్రొటెక్షన్ ప్లాన్\n• బలమైన మరణ ప్రయోజనాలతో సరసమైన గ్రూప్ రేట్లు\n• సులభమైన నిర్వహణ"
+        ),
+        TataAiaPlan(
+            id = "group_sampoorna_raksha_supreme",
+            name = "Group Sampoorna Raksha Supreme",
+            planCategory = "Group Insurance",
+            premiumLabel = "Group Sponsored",
+            coverOrIncomeLabel = "Supreme Group Cover",
+            rewardVoucherLabel = "Reward: Voucher FREE",
+            featuresEnglish = "• Premium group term insurance with accidental riders\n• High sum assured options for large corporate groups\n• Dedicated support",
+            featuresTelugu = "• యాక్సిడెంటల్ రైడర్లతో కూడిన ప్రీమియం గ్రూప్ టర్మ్ ఇన్సూరెన్స్\n• పెద్ద కార్పొరేట్ గ్రూప్‌ల కోసం అధిక సమ్ అష్యూర్డ్ ఆప్షన్లు\n• ప్రత్యేక మద్దతు"
+        ),
+        TataAiaPlan(
+            id = "group_micro_raksha_supreme",
+            name = "Group Micro Raksha Supreme",
+            planCategory = "Group Insurance",
+            premiumLabel = "Micro Group Rates",
+            coverOrIncomeLabel = "Micro Insurance Shield",
+            rewardVoucherLabel = "Reward: Voucher FREE",
+            featuresEnglish = "• Micro-insurance protection for grassroot communities & SHGs\n• Highly affordable contributions with guaranteed benefits\n• Financial inclusion",
+            featuresTelugu = "• అట్టడుగు వర్గాలు & SHGల కోసం మైక్రో-ఇన్సూరెన్స్ రక్షణ\n• గ్యారెంటీడ్ ప్రయోజనాలతో అత్యంత సరసమైన విరాళాలు\n• ఆర్థిక చేరిక"
+        ),
+        TataAiaPlan(
+            id = "traditional_group_corporate_benefit_plan",
+            name = "Traditional Group Corporate Benefit Plan",
+            planCategory = "Group Insurance",
+            premiumLabel = "Corporate Sponsored",
+            coverOrIncomeLabel = "Traditional Corporate Benefits",
+            rewardVoucherLabel = "Reward: Voucher FREE",
+            featuresEnglish = "• Traditional gratuity, leave encashment, and superannuation group solutions\n• Complies with statutory requirements\n• Trusted corporate backing",
+            featuresTelugu = "• ట్రెడిషనల్ గ్రాట్యుటీ, లీవ్ ఎన్‌క్యాష్‌మెంట్ మరియు సూపర్ యానియేషన్ గ్రూప్ సొల్యూషన్స్\n• చట్టబద్ధమైన అవసరాలకు అనుగుణంగా ఉంటుంది\n• విశ్వసనీయ కార్పొరేట్ మద్దతు"
         )
     )
 

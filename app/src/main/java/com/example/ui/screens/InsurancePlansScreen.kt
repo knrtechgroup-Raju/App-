@@ -16,7 +16,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -92,6 +95,9 @@ fun InsurancePlansScreen(
     BackHandler(onBack = onBack)
 
     val plans = WalkSurakshaCatalog.tataAiaPlans
+    val categories = listOf("All", "Term Insurance", "Savings & Income", "Wealth & ULIP", "Child Insurance", "Retirement & Pension", "Health Insurance", "Group Insurance")
+    var selectedCategory by remember { mutableStateOf("All") }
+    val filteredPlans = if (selectedCategory == "All") plans else plans.filter { it.planCategory == selectedCategory }
     var selectedPlanForQuote by remember { mutableStateOf<TataAiaPlan?>(null) }
 
     selectedPlanForQuote?.let { plan ->
@@ -196,7 +202,28 @@ fun InsurancePlansScreen(
                 }
             }
 
-            items(plans, key = { it.id }) { plan ->
+            item {
+                LazyRow(
+                    modifier = Modifier
+                        .widthIn(max = 600.dp)
+                        .fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    items(categories) { category ->
+                        FilterChip(
+                            selected = selectedCategory == category,
+                            onClick = { selectedCategory = category },
+                            label = { Text(category) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = AccentInsuranceDarkBlue,
+                                selectedLabelColor = PureWhite
+                            )
+                        )
+                    }
+                }
+            }
+
+            items(filteredPlans, key = { it.id }) { plan ->
                 TataAiaPlanCard(
                     plan = plan,
                     onGetQuoteClick = {

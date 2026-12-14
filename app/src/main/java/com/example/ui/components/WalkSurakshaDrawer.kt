@@ -38,6 +38,7 @@ import androidx.compose.material.icons.rounded.Quiz
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.WaterDrop
+import androidx.compose.material.icons.rounded.Watch
 import androidx.compose.material.icons.rounded.WorkspacePremium
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -118,7 +119,8 @@ fun WalkSurakshaDrawerSheet(
     val familySafetyItems = listOf(
         DrawerNavEntry(AppDestination.FamilyGroup, strings.navFamilyGroup, "FAM Code • Fall Guard", Icons.Rounded.FamilyRestroom, "drawer_family_group"),
         DrawerNavEntry(AppDestination.LiveGpsTracker, strings.navLiveGps, "Male Walker & Route", Icons.Rounded.MyLocation, "drawer_live_gps"),
-        DrawerNavEntry(AppDestination.EmergencyContacts, strings.navContacts, "3 SOS • TS & AP Nearby", Icons.Rounded.ContactEmergency, "drawer_contacts")
+        DrawerNavEntry(AppDestination.EmergencyContacts, strings.navContacts, "3 SOS • TS & AP Nearby", Icons.Rounded.ContactEmergency, "drawer_contacts"),
+        DrawerNavEntry(AppDestination.AutomationAndWatch, "Smart Watch & Bluetooth Connect", "boAt, Noise, Apple, Samsung & Sync", Icons.Rounded.Watch, "drawer_smart_watch_connect")
     )
 
     val userEmail = com.google.firebase.Firebase.auth.currentUser?.email.orEmpty()
