@@ -2,6 +2,8 @@ package com.example.ui.screens
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.content.Intent
+import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -910,6 +912,30 @@ fun LiveGpsTrackerScreen(
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Text("Walk చేస్తున్నప్పుడు మీ favorite పాటలు ఎంజాయ్ చేయండి!", style = MaterialTheme.typography.bodyMedium)
+                                
+                                Button(
+                                    onClick = {
+                                        val query = if (currentSongTitle.isNotEmpty()) currentSongTitle else "Walking Workout Telugu"
+                                        val spotifyIntent = context.packageManager.getLaunchIntentForPackage("com.spotify.music")
+                                            ?: Intent(Intent.ACTION_VIEW, Uri.parse("https://open.spotify.com/search/" + Uri.encode(query)))
+                                        try {
+                                            context.startActivity(spotifyIntent)
+                                        } catch (e: Exception) {
+                                            val webIntent = Intent(Intent.ACTION_VIEW, Uri.parse("https://open.spotify.com/search/" + Uri.encode(query)))
+                                            context.startActivity(webIntent)
+                                        }
+                                        Toast.makeText(context, "Connecting to Spotify...", Toast.LENGTH_SHORT).show()
+                                    },
+                                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1DB954)),
+                                    shape = RoundedCornerShape(12.dp),
+                                    modifier = Modifier.fillMaxWidth().height(48.dp)
+                                ) {
+                                    Icon(Icons.Rounded.OpenInNew, contentDescription = null, tint = PureWhite, modifier = Modifier.size(18.dp))
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text("Connect to Spotify", color = PureWhite, fontWeight = FontWeight.Bold)
+                                }
+
+                                Spacer(modifier = Modifier.height(4.dp))
                                 val playlist = listOf(
                                     "Telugu Workout Energy Beats",
                                     "Morning Walk Flute & Nature",

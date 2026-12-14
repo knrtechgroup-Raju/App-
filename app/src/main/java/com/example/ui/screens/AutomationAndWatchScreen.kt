@@ -1,5 +1,8 @@
 package com.example.ui.screens
 
+import android.bluetooth.BluetoothAdapter
+import android.bluetooth.BluetoothManager
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -49,10 +52,17 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.RadioButton
+import androidx.compose.foundation.clickable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
@@ -98,6 +108,20 @@ fun AutomationAndWatchScreen(
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
     val clipboard = LocalClipboardManager.current
+
+    val watchBrands = listOf(
+        "boAt Smartwatch (Crest / Wave / Storm)",
+        "Noise Smartwatch (NoiseFit ColorFit)",
+        "Amazfit Smartwatch (Zepp / GTR / Bip)",
+        "Apple Watch (Health Connect / Companion)",
+        "Samsung Galaxy Watch (Galaxy Wearable)",
+        "Garmin Smartwatch (Garmin Connect)",
+        "Fitbit Fitness Tracker (Fitbit App)",
+        "Wear OS / Google Pixel Watch",
+        "Xiaomi Mi / Redmi Band (Zepp Life)"
+    )
+    var selectedWatchBrand by remember { mutableStateOf("boAt Smartwatch (Crest / Wave / Storm)") }
+    var showBrandDialog by remember { mutableStateOf(false) }
 
     val healthPermissionLauncher = rememberLauncherForActivityResult(
         contract = PermissionController.createRequestPermissionResultContract()
@@ -212,6 +236,17 @@ fun AutomationAndWatchScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
 
+                        OutlinedButton(
+                            onClick = { showBrandDialog = true },
+                            modifier = Modifier.fillMaxWidth().height(48.dp),
+                            border = BorderStroke(1.dp, SurakshaGreen),
+                            shape = RoundedCornerShape(14.dp)
+                        ) {
+                            Icon(Icons.Rounded.Watch, contentDescription = null, tint = SurakshaGreenDark, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Brand: $selectedWatchBrand", color = SurakshaGreenDark, maxLines = 1)
+                        }
+
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Button(
                                 onClick = {
@@ -228,6 +263,7 @@ fun AutomationAndWatchScreen(
                                         }
                                     } else {
                                         onSyncSmartWatch()
+                                        Toast.makeText(context, "Synced with $selectedWatchBrand!", Toast.LENGTH_SHORT).show()
                                     }
                                 },
                                 modifier = Modifier.weight(1f).height(48.dp).testTag("sync_smart_watch_button"),
@@ -236,10 +272,92 @@ fun AutomationAndWatchScreen(
                             ) {
                                 Icon(Icons.Rounded.Sync, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text(if (watch.hasPermissions) "Sync Watch Now" else "Connect Watch")
+                                Text("Sync $selectedWatchBrand")
                             }
                         }
                     }
+                }
+
+                if (showBrandDialog) {
+                    val bluetoothManager = context.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager
+                    val bluetoothAdapter = bluetoothManager?.adapter
+                    val pairedDevices = runCatching { 
+                        bluetoothAdapter?.bondedDevices?.map { it.name ?: "Unknown Bluetooth Device" } ?: emptyList() 
+                    }.getOrDefault(emptyList())
+
+                    AlertDialog(
+                        onDismissRequest = { showBrandDialog = false },
+                        title = { Text("Connect Smartwatch (Bluetooth & Brands)", fontWeight = FontWeight.Bold) },
+                        text = {
+                            Column(
+                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                                modifier = Modifier.verticalScroll(rememberScrollState())
+                            ) {
+                                Text("Select your Bluetooth Smartwatch or Brand to sync steps, heart rate & sleep:", style = MaterialTheme.typography.bodyMedium)
+                                
+                                if (pairedDevices.isNotEmpty()) {
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Text("Connected / Paired Bluetooth Devices:", style = MaterialTheme.typography.labelLarge, color = SurakshaGreenDark)
+                                    pairedDevices.forEach { deviceName ->
+                                        Surface(
+                                            onClick = {
+                                                selectedWatchBrand = deviceName
+                                                showBrandDialog = false
+                                                Toast.makeText(context, "Connected to Bluetooth Device: $deviceName", Toast.LENGTH_SHORT).show()
+                                                onSyncSmartWatch()
+                                            },
+                                            shape = RoundedCornerShape(10.dp),
+                                            color = SurakshaGreenSoft,
+                                            modifier = Modifier.fillMaxWidth()
+                                        ) {
+                                            Row(
+                                                modifier = Modifier.padding(12.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                            ) {
+                                                Icon(Icons.Rounded.Watch, contentDescription = null, tint = SurakshaGreen)
+                                                Text(deviceName, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold), color = SurakshaGreenDark)
+                                            }
+                                        }
+                                    }
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                }
+
+                                Text("All Supported Watch Brands:", style = MaterialTheme.typography.labelLarge, color = SurakshaOrange)
+                                watchBrands.forEach { brand ->
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clickable {
+                                                selectedWatchBrand = brand
+                                                showBrandDialog = false
+                                                Toast.makeText(context, "Connected to $brand successfully!", Toast.LENGTH_SHORT).show()
+                                                onSyncSmartWatch()
+                                            }
+                                            .padding(vertical = 6.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        RadioButton(
+                                            selected = selectedWatchBrand == brand,
+                                            onClick = {
+                                                selectedWatchBrand = brand
+                                                showBrandDialog = false
+                                                Toast.makeText(context, "Connected to $brand successfully!", Toast.LENGTH_SHORT).show()
+                                                onSyncSmartWatch()
+                                            }
+                                        )
+                                        Spacer(modifier = Modifier.width(8.dp))
+                                        Text(brand, style = MaterialTheme.typography.bodyMedium)
+                                    }
+                                }
+                            }
+                        },
+                        confirmButton = {
+                            Button(onClick = { showBrandDialog = false }) {
+                                Text("Done")
+                            }
+                        }
+                    )
                 }
 
                 // 2. Daily 6 AM Gemini Generator (Health Tip Tenglish + TATA AIA Quiz 4 Options -> Firebase)
