@@ -96,6 +96,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
+import com.example.ui.components.WalkSurakshaBrandTopHeader
 import com.example.ui.theme.ForestGreenDeep
 import com.example.ui.theme.ForestGreenMid
 import com.example.ui.theme.ForestGreenPrimary
@@ -224,10 +225,10 @@ fun MobileOtpLoginScreen(
             .background(
                 Brush.verticalGradient(
                     colors = listOf(
+                        ForestGreenDeep,
                         ForestGreenMid,
                         ForestGreenPrimary,
-                        ForestGreenDeep,
-                        Color(0xFF041D11)
+                        ForestGreenDeep
                     )
                 )
             )
@@ -304,55 +305,7 @@ fun MobileOtpLoginScreen(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Box(
-                        modifier = Modifier.size(104.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(98.dp)
-                                .scale(haloScale)
-                                .alpha(haloAlpha)
-                                .clip(CircleShape)
-                                .background(LimeAccent)
-                        )
-                        Surface(
-                            shape = CircleShape,
-                            color = PureWhite,
-                            shadowElevation = 12.dp,
-                            border = BorderStroke(3.dp, LimeAccent),
-                            modifier = Modifier.size(80.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Image(
-                                    painter = painterResource(R.drawable.app_logo),
-                                    contentDescription = "Walk & Suraksha Logo",
-                                    modifier = Modifier
-                                        .size(64.dp)
-                                        .clip(CircleShape)
-                                )
-                            }
-                        }
-                    }
-
-                    Text(
-                        text = "Walk & Suraksha",
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = PureWhite,
-                        textAlign = TextAlign.Center
-                    )
-                    Surface(
-                        color = PureWhite.copy(alpha = 0.14f),
-                        shape = RoundedCornerShape(50),
-                        border = BorderStroke(1.dp, LimeAccent.copy(alpha = 0.45f))
-                    ) {
-                        Text(
-                            text = "RevInsure • Every Step. More Rewards.",
-                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                            color = LimeAccent,
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 5.dp)
-                        )
-                    }
+                    WalkSurakshaBrandTopHeader(compact = false)
                     Text(
                         text = bilingualText("నడకతో ఆరోగ్యం • ఫ్యామిలీ సురక్షా గార్డ్"),
                         style = MaterialTheme.typography.bodyMedium,
@@ -548,10 +501,12 @@ fun MobileOtpLoginScreen(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .height(54.dp)
+                                        .clip(RoundedCornerShape(50))
+                                        .background(Brush.horizontalGradient(listOf(LimeAccent, LimeBright)))
                                         .testTag("send_otp_button"),
                                     shape = RoundedCornerShape(50),
                                     colors = ButtonDefaults.buttonColors(
-                                        containerColor = LimeAccent,
+                                        containerColor = Color.Transparent,
                                         contentColor = LimeDeepInk
                                     )
                                 ) {
@@ -805,18 +760,20 @@ fun MobileOtpLoginScreen(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .height(54.dp)
+                                        .clip(RoundedCornerShape(50))
+                                        .background(Brush.horizontalGradient(listOf(LimeAccent, LimeBright)))
                                         .testTag("verify_otp_button"),
                                     shape = RoundedCornerShape(50),
                                     colors = ButtonDefaults.buttonColors(
-                                        containerColor = ForestGreenPrimary,
-                                        contentColor = PureWhite
+                                        containerColor = Color.Transparent,
+                                        contentColor = LimeDeepInk
                                     )
                                 ) {
-                                    Icon(Icons.Rounded.Verified, contentDescription = null, tint = LimeAccent)
+                                    Icon(Icons.Rounded.Verified, contentDescription = null, tint = LimeDeepInk)
                                     Spacer(modifier = Modifier.width(8.dp))
                                     Text(
                                         text = "Verify & Login",
-                                        style = MaterialTheme.typography.labelLarge
+                                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.ExtraBold)
                                     )
                                 }
 

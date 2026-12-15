@@ -115,10 +115,12 @@ import com.example.data.AppDestination
 import com.example.data.LocalizedStrings
 import com.example.data.WalkSurakshaUiState
 import com.example.ui.components.HomeBottomNavigationBar
+import com.example.ui.components.WalkForestTopBar
 import com.example.ui.theme.AccentSosRed
 import com.example.ui.theme.AccentSosRedSoft
 import com.example.ui.theme.InkPrimary
 import com.example.ui.theme.InkSecondary
+import com.example.ui.theme.LimeAccent
 import com.example.ui.theme.NotoSansTeluguFamily
 import com.example.ui.theme.PureWhite
 import com.example.ui.theme.RefBlue
@@ -131,6 +133,7 @@ import com.example.ui.theme.SurakshaGreenBorder
 import com.example.ui.theme.SurakshaGreenDark
 import com.example.ui.theme.SurakshaGreenSoft
 import com.example.ui.theme.SurakshaOrange
+import com.example.ui.theme.WalkTheme
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -272,56 +275,19 @@ fun VoiceControlScreen(
         }
     }
 
+    val walkPalette = WalkTheme.colors
+
     Scaffold(
-        containerColor = RefCanvasBg,
+        containerColor = walkPalette.canvasBg,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
-            TopAppBar(
-                title = {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.AutoAwesome,
-                            contentDescription = null,
-                            tint = PureWhite,
-                            modifier = Modifier.size(22.dp)
-                        )
-                        Column {
-                            Text(
-                                text = "Gemini AI Agent",
-                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                                color = PureWhite,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                text = "తెలుగు & English Separate • Copy Ready",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = PureWhite.copy(alpha = 0.9f),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
-                },
-                navigationIcon = {
-                    Row {
-                        IconButton(onClick = onOpenDrawer, modifier = Modifier.testTag("voice_menu_button")) {
-                            Icon(Icons.Rounded.Menu, contentDescription = "Menu", tint = PureWhite)
-                        }
-                        IconButton(onClick = onBack, modifier = Modifier.testTag("voice_back_button")) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                                contentDescription = stringResource(R.string.cd_back),
-                                tint = PureWhite
-                            )
-                        }
-                    }
-                },
-                actions = {
+            WalkForestTopBar(
+                title = "Gemini AI Agent",
+                subtitle = "తెలుగు & English Separate • Copy Ready",
+                onBack = onBack,
+                onOpenDrawer = onOpenDrawer,
+                trailingActions = {
                     IconButton(
                         onClick = onToggleVoiceOutput,
                         modifier = Modifier.testTag("gemini_voice_toggle")
@@ -346,34 +312,31 @@ fun VoiceControlScreen(
                             tint = PureWhite
                         )
                     }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = RefBlue)
+                }
             )
         },
         bottomBar = {
             HomeBottomNavigationBar(
                 activeDestination = AppDestination.VoiceControl,
                 onHomeClick = { onNavigate(AppDestination.WalkAndRun) },
-                onReportsClick = { onNavigate(AppDestination.Challenges) },
-                onFriendsClick = { onNavigate(AppDestination.FamilyGroup) },
-                onStoreClick = { onNavigate(AppDestination.Reward) },
-                onProClick = { onNavigate(AppDestination.Upgrade) },
-                onWalkClick = { onNavigate(AppDestination.LiveGpsTracker) },
-                onSosClick = onSosClick
+                onActivityClick = { onNavigate(AppDestination.LiveGpsTracker) },
+                onRewardsClick = { onNavigate(AppDestination.Reward) },
+                onInsuranceClick = { onNavigate(AppDestination.InsurancePlans) },
+                onProfileClick = { onNavigate(AppDestination.Account) }
             )
         }
     ) { innerPadding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(RefCanvasBg)
+                .background(walkPalette.canvasBg)
                 .padding(innerPadding)
                 .imePadding(),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             // Live User Snapshot Strip
             Surface(
-                color = PureWhite,
+                color = walkPalette.cardSurface,
                 shadowElevation = 1.dp,
                 modifier = Modifier.fillMaxWidth()
             ) {

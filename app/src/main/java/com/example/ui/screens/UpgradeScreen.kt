@@ -111,6 +111,7 @@ import com.example.data.RazorpayKeyMode
 import com.example.data.RazorpayPaymentHelper
 import com.example.data.UpgradePlanOption
 import com.example.ui.components.HomeBottomNavigationBar
+import com.example.ui.components.WalkForestTopBar
 import com.example.ui.theme.PureWhite
 import com.example.ui.theme.SurakshaGreen
 import com.example.ui.theme.SurakshaGreenBorder
@@ -119,6 +120,7 @@ import com.example.ui.theme.SurakshaGreenSoft
 import com.example.ui.theme.SurakshaOrange
 import com.example.ui.theme.SurakshaOrangeBorder
 import com.example.ui.theme.SurakshaOrangeSoft
+import com.example.ui.theme.WalkTheme
 import kotlinx.coroutines.launch
 import kotlin.random.Random
 
@@ -264,55 +266,30 @@ fun UpgradeScreen(
         )
     }
 
+    val walkPalette = WalkTheme.colors
+
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = walkPalette.canvasBg,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = {
             SnackbarHost(hostState = snackbarHostState, modifier = Modifier.navigationBarsPadding())
         },
         topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text(
-                            text = "WalkSuraksha Pro Plans",
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                            color = PureWhite
-                        )
-                        Text(
-                            text = strings.upgradeZeroAdsTitle,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = PureWhite.copy(alpha = 0.9f)
-                        )
-                    }
-                },
-                navigationIcon = {
-                    Row {
-                        IconButton(onClick = onOpenDrawer) {
-                            Icon(Icons.Rounded.Menu, contentDescription = "Open menu", tint = PureWhite)
-                        }
-                        IconButton(onClick = onBack) {
-                            Icon(
-                                Icons.AutoMirrored.Rounded.ArrowBack,
-                                contentDescription = stringResource(R.string.cd_back),
-                                tint = PureWhite
-                            )
-                        }
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = SurakshaGreen)
+            WalkForestTopBar(
+                title = "WalkSuraksha Pro Plans",
+                subtitle = strings.upgradeZeroAdsTitle,
+                onBack = onBack,
+                onOpenDrawer = onOpenDrawer
             )
         },
         bottomBar = {
             HomeBottomNavigationBar(
                 activeDestination = AppDestination.Upgrade,
                 onHomeClick = { onNavigate(AppDestination.WalkAndRun) },
-                onReportsClick = { onNavigate(AppDestination.Challenges) },
-                onFriendsClick = { onNavigate(AppDestination.FamilyGroup) },
-                onStoreClick = { onNavigate(AppDestination.Reward) },
-                onProClick = { onNavigate(AppDestination.Upgrade) },
-                onWalkClick = { onNavigate(AppDestination.LiveGpsTracker) },
-                onSosClick = onSosClick
+                onActivityClick = { onNavigate(AppDestination.LiveGpsTracker) },
+                onRewardsClick = { onNavigate(AppDestination.Reward) },
+                onInsuranceClick = { onNavigate(AppDestination.InsurancePlans) },
+                onProfileClick = { onNavigate(AppDestination.Account) }
             )
         }
     ) { innerPadding ->
@@ -334,7 +311,7 @@ fun UpgradeScreen(
                 Card(
                     shape = RoundedCornerShape(22.dp),
                     colors = CardDefaults.cardColors(
-                        containerColor = if (isPremiumZeroAds) SurakshaGreenSoft else PureWhite
+                        containerColor = if (isPremiumZeroAds) walkPalette.emeraldSoft else walkPalette.cardSurface
                     ),
                     border = BorderStroke(
                         1.5.dp,
@@ -455,8 +432,8 @@ fun UpgradeScreen(
                 // Pro Benefits Highlights Card
                 Card(
                     shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = PureWhite),
-                    border = BorderStroke(1.dp, SurakshaGreenBorder),
+                    colors = CardDefaults.cardColors(containerColor = walkPalette.cardSurface),
+                    border = BorderStroke(1.dp, walkPalette.cardBorder),
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Column(

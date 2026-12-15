@@ -860,12 +860,10 @@ fun ChallengesScreen(
             HomeBottomNavigationBar(
                 activeDestination = AppDestination.Challenges,
                 onHomeClick = { onNavigate(AppDestination.WalkAndRun) },
-                onReportsClick = { onNavigate(AppDestination.Challenges) },
-                onFriendsClick = { onNavigate(AppDestination.FamilyGroup) },
-                onStoreClick = { onNavigate(AppDestination.Reward) },
-                onProClick = { onNavigate(AppDestination.Upgrade) },
-                onWalkClick = { onNavigate(AppDestination.LiveGpsTracker) },
-                onSosClick = onSosClick
+                onActivityClick = { onNavigate(AppDestination.LiveGpsTracker) },
+                onRewardsClick = { onNavigate(AppDestination.Reward) },
+                onInsuranceClick = { onNavigate(AppDestination.InsurancePlans) },
+                onProfileClick = { onNavigate(AppDestination.Account) }
             )
         }
     ) {
@@ -1500,133 +1498,230 @@ fun RewardScreen(
         if (selectedFilter == "All") transactionItems else transactionItems.filter { it.category == selectedFilter }
     }
 
-    SubPageScaffold(
-        title = "My Coins",
-        subtitle = "Rewards & History",
-        onOpenDrawer = onOpenDrawer,
-        onBack = onBack,
-        coins = uiState.coins,
-        snackbarHostState = snackbarHostState,
+    BackHandler(onBack = onBack)
+    val rewardScrollState = rememberScrollState()
+
+    Scaffold(
+        containerColor = walkPalette.canvasBg,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        snackbarHost = {
+            SnackbarHost(
+                hostState = snackbarHostState,
+                modifier = Modifier.navigationBarsPadding()
+            )
+        },
         bottomBar = {
             HomeBottomNavigationBar(
                 activeDestination = AppDestination.Reward,
                 onHomeClick = { onNavigate(AppDestination.WalkAndRun) },
-                onReportsClick = { onNavigate(AppDestination.Challenges) },
-                onFriendsClick = { onNavigate(AppDestination.FamilyGroup) },
-                onStoreClick = { onNavigate(AppDestination.Reward) },
-                onProClick = { onNavigate(AppDestination.Upgrade) },
-                onWalkClick = { onNavigate(AppDestination.LiveGpsTracker) },
-                onSosClick = onSosClick
+                onActivityClick = { onNavigate(AppDestination.LiveGpsTracker) },
+                onRewardsClick = { onNavigate(AppDestination.Reward) },
+                onInsuranceClick = { onNavigate(AppDestination.InsurancePlans) },
+                onProfileClick = { onNavigate(AppDestination.Account) }
             )
         }
-    ) {
-        // Hero My Coins Forest Green Card (Reference Top-Right #4)
-        Surface(
-            shape = RoundedCornerShape(26.dp),
-            shadowElevation = 6.dp,
-            modifier = Modifier.fillMaxWidth()
+    ) { innerPadding ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(walkPalette.canvasBg)
+                .padding(innerPadding)
         ) {
-            Box(
+            Column(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .background(
-                        Brush.verticalGradient(
-                            colors = listOf(walkPalette.heroTop, walkPalette.heroMid, walkPalette.heroBottom)
-                        )
-                    )
-                    .padding(horizontal = 20.dp, vertical = 22.dp)
+                    .fillMaxSize()
+                    .verticalScroll(rewardScrollState),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Canvas(modifier = Modifier.matchParentSize()) {
-                    drawCircle(
-                        brush = Brush.radialGradient(
-                            colors = listOf(LimeAccent.copy(alpha = 0.22f), Color.Transparent),
-                            center = Offset(size.width * 0.5f, size.height * 0.25f),
-                            radius = size.maxDimension * 0.6f
-                        ),
-                        center = Offset(size.width * 0.5f, size.height * 0.25f),
-                        radius = size.maxDimension * 0.6f
-                    )
-                }
-
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                // Full-bleed curved Deep Forest Green My Coins Hero Header (#0A3D2A -> #0F5C3F)
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(bottomStart = 32.dp, bottomEnd = 32.dp))
+                        .background(
+                            Brush.verticalGradient(
+                                colors = listOf(walkPalette.heroTop, walkPalette.heroMid, walkPalette.heroBottom)
+                            )
+                        )
                 ) {
-                    StackedGoldCoinsEmblem(modifier = Modifier.size(92.dp))
+                    Canvas(modifier = Modifier.matchParentSize()) {
+                        drawCircle(
+                            brush = Brush.radialGradient(
+                                colors = listOf(LimeAccent.copy(alpha = 0.24f), Color.Transparent),
+                                center = Offset(size.width * 0.5f, size.height * 0.42f),
+                                radius = size.maxDimension * 0.58f
+                            ),
+                            center = Offset(size.width * 0.5f, size.height * 0.42f),
+                            radius = size.maxDimension * 0.58f
+                        )
+                    }
 
-                    Text(
-                        text = "${uiState.coins}",
-                        style = MaterialTheme.typography.displayLarge.copy(fontFeatureSettings = "tnum"),
-                        color = PureWhite,
-                        modifier = Modifier.testTag("redeem_title_coins")
-                    )
-
-                    Text(
-                        text = "Walking Coins",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = PureWhite.copy(alpha = 0.88f)
-                    )
-
-                    Spacer(modifier = Modifier.height(4.dp))
-
-                    // Gold Banner Pill: "Walk More Earn More"
-                    Surface(
-                        shape = RoundedCornerShape(18.dp),
-                        border = BorderStroke(1.dp, Color(0xFFFDE68A)),
-                        shadowElevation = 3.dp,
-                        modifier = Modifier.fillMaxWidth()
+                    Column(
+                        modifier = Modifier
+                            .widthIn(max = 600.dp)
+                            .align(Alignment.Center)
+                            .fillMaxWidth()
+                            .statusBarsPadding()
+                            .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
+                        // Top Bar: Back + My Coins + Drawer Menu
                         Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .background(
-                                    Brush.horizontalGradient(
-                                        colors = listOf(Color(0xFFFCD34D), Color(0xFFF59E0B), Color(0xFFFBBF24))
-                                    )
-                                )
-                                .padding(horizontal = 16.dp, vertical = 12.dp),
+                            modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.Center
+                            horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(30.dp)
-                                    .clip(CircleShape)
-                                    .background(ForestGreenDeep),
-                                contentAlignment = Alignment.Center
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                modifier = Modifier.weight(1f)
                             ) {
-                                Text(
-                                    text = "₹",
-                                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.ExtraBold),
-                                    color = RefGold
-                                )
+                                Surface(
+                                    onClick = onBack,
+                                    shape = CircleShape,
+                                    color = PureWhite.copy(alpha = 0.16f),
+                                    border = BorderStroke(1.dp, PureWhite.copy(alpha = 0.22f)),
+                                    modifier = Modifier.size(44.dp)
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(
+                                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                                            contentDescription = stringResource(R.string.cd_back),
+                                            tint = PureWhite,
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                    }
+                                }
+                                Column {
+                                    Text(
+                                        text = "My Coins",
+                                        style = MaterialTheme.typography.headlineMedium,
+                                        color = PureWhite
+                                    )
+                                    Text(
+                                        text = "Rewards & History",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = LimeAccent.copy(alpha = 0.9f)
+                                    )
+                                }
                             }
-                            Spacer(modifier = Modifier.width(10.dp))
-                            Column {
-                                Text(
-                                    text = "Walk More Earn More",
-                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
-                                    color = ForestGreenDeep
-                                )
-                                Text(
-                                    text = "1,000 Steps = +10 Coins • Instant Vouchers",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = ForestGreenDeep.copy(alpha = 0.85f)
-                                )
+
+                            Surface(
+                                onClick = onOpenDrawer,
+                                shape = CircleShape,
+                                color = PureWhite.copy(alpha = 0.16f),
+                                border = BorderStroke(1.dp, PureWhite.copy(alpha = 0.22f)),
+                                modifier = Modifier.size(44.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Menu,
+                                        contentDescription = "Open menu",
+                                        tint = PureWhite,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
+                            }
+                        }
+
+                        StackedGoldCoinsEmblem(modifier = Modifier.size(96.dp))
+
+                        Text(
+                            text = "${uiState.coins}",
+                            style = MaterialTheme.typography.displayLarge.copy(fontFeatureSettings = "tnum"),
+                            color = PureWhite,
+                            modifier = Modifier.testTag("redeem_title_coins")
+                        )
+
+                        Text(
+                            text = "Walking Coins",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = PureWhite.copy(alpha = 0.88f)
+                        )
+
+                        Spacer(modifier = Modifier.height(2.dp))
+
+                        // Gold Banner Pill: "Walk More Earn More"
+                        Surface(
+                            shape = RoundedCornerShape(18.dp),
+                            border = BorderStroke(1.dp, Color(0xFFFDE68A)),
+                            shadowElevation = 4.dp,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .background(
+                                        Brush.horizontalGradient(
+                                            colors = listOf(Color(0xFFFCD34D), Color(0xFFF59E0B), Color(0xFFFBBF24))
+                                        )
+                                    )
+                                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Center
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(30.dp)
+                                        .clip(CircleShape)
+                                        .background(ForestGreenDeep),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = "₹",
+                                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.ExtraBold),
+                                        color = RefGold
+                                    )
+                                }
+                                Spacer(modifier = Modifier.width(10.dp))
+                                Column {
+                                    Text(
+                                        text = "Walk More Earn More",
+                                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
+                                        color = ForestGreenDeep
+                                    )
+                                    Text(
+                                        text = "1,000 Steps = +10 Coins • Instant Vouchers",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = ForestGreenDeep.copy(alpha = 0.85f)
+                                    )
+                                }
                             }
                         }
                     }
                 }
-            }
-        }
 
-        // How to Earn? 2x3 Grid (Reference My Coins)
-        Text(
-            text = "How to Earn?",
-            style = MaterialTheme.typography.titleLarge,
-            color = walkPalette.inkPrimary
-        )
+                Column(
+                    modifier = Modifier
+                        .widthIn(max = 600.dp)
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    // How to Earn? 2x3 Grid (Reference My Coins)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "How to Earn?",
+                            style = MaterialTheme.typography.titleLarge,
+                            color = walkPalette.inkPrimary
+                        )
+                        Text(
+                            text = "View History →",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = accentForest,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable {
+                                    scope.launch { rewardScrollState.animateScrollTo(820) }
+                                }
+                                .padding(horizontal = 6.dp, vertical = 2.dp)
+                        )
+                    }
 
         val earnWays = listOf(
             Triple("Walking\nCoins", Icons.AutoMirrored.Rounded.DirectionsWalk, ForestGreenPrimary to { onNavigate(AppDestination.LiveGpsTracker) }),
@@ -1700,12 +1795,14 @@ fun RewardScreen(
             },
             shape = RoundedCornerShape(50),
             colors = ButtonDefaults.buttonColors(
-                containerColor = LimeAccent,
+                containerColor = Color.Transparent,
                 contentColor = LimeDeepInk
             ),
             modifier = Modifier
                 .fillMaxWidth()
                 .height(52.dp)
+                .clip(RoundedCornerShape(50))
+                .background(Brush.horizontalGradient(listOf(LimeAccent, LimeBright)))
                 .testTag("wallet_redeem_now_button")
         ) {
             Text(
@@ -2128,6 +2225,10 @@ fun RewardScreen(
             Spacer(modifier = Modifier.width(8.dp))
             Text("Refer & Earn +10 Coins", style = MaterialTheme.typography.labelLarge, color = accentForest)
         }
+                    Spacer(modifier = Modifier.height(8.dp))
+                }
+            }
+        }
     }
 }
 
@@ -2510,12 +2611,10 @@ fun ReferEarnScreen(
             HomeBottomNavigationBar(
                 activeDestination = AppDestination.ReferEarn,
                 onHomeClick = { onNavigate(AppDestination.WalkAndRun) },
-                onReportsClick = { onNavigate(AppDestination.Challenges) },
-                onFriendsClick = { onNavigate(AppDestination.FamilyGroup) },
-                onStoreClick = { onNavigate(AppDestination.Reward) },
-                onProClick = { onNavigate(AppDestination.Upgrade) },
-                onWalkClick = { onNavigate(AppDestination.LiveGpsTracker) },
-                onSosClick = onSosClick
+                onActivityClick = { onNavigate(AppDestination.LiveGpsTracker) },
+                onRewardsClick = { onNavigate(AppDestination.Reward) },
+                onInsuranceClick = { onNavigate(AppDestination.InsurancePlans) },
+                onProfileClick = { onNavigate(AppDestination.Account) }
             )
         }
     ) {

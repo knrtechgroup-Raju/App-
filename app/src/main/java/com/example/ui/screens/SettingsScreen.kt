@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -80,6 +81,7 @@ import com.example.data.FirebaseManager
 import com.example.data.LocalizedStrings
 import com.example.data.WalkSurakshaUiState
 import com.example.notifications.ReminderScheduler
+import com.example.ui.components.WalkForestTopBar
 import com.example.ui.theme.ForestGreenPrimary
 import com.example.ui.theme.LimeAccent
 import com.example.ui.theme.LimeDeepInk
@@ -146,28 +148,19 @@ fun SettingsScreen(
         }
     }
 
+    val walkPalette = WalkTheme.colors
+
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = walkPalette.canvasBg,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = { SnackbarHost(snackbarHostState, modifier = Modifier.navigationBarsPadding()) },
         topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text(bilingualText(strings.settingsTitle), style = MaterialTheme.typography.headlineMedium, color = PureWhite)
-                        Text(bilingualText(strings.settingsSubtitle), style = MaterialTheme.typography.labelSmall, color = PureWhite.copy(alpha = 0.9f))
-                    }
-                },
-                navigationIcon = {
-                    Row {
-                        IconButton(onClick = onOpenDrawer) {
-                            Icon(Icons.Rounded.Menu, contentDescription = "Open menu", tint = PureWhite)
-                        }
-                        IconButton(onClick = onBack) {
-                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.cd_back), tint = PureWhite)
-                        }
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = SurakshaGreen)
+            WalkForestTopBar(
+                title = strings.settingsTitle,
+                subtitle = strings.settingsSubtitle,
+                onBack = onBack,
+                onOpenDrawer = onOpenDrawer,
+                coins = uiState.coins
             )
         }
     ) { innerPadding ->
@@ -187,7 +180,6 @@ fun SettingsScreen(
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 // 0. Theme Mode (Light / Dark / System)
-                val walkPalette = WalkTheme.colors
                 Card(
                     shape = RoundedCornerShape(20.dp),
                     colors = CardDefaults.cardColors(containerColor = walkPalette.cardSurface),

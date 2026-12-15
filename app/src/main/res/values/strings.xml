@@ -56,4 +56,12 @@
     <string name="refer_subtitle">Friends ni invite cheste iddariki ₹50 FREE Voucher</string>
     <string name="voucher_title">FREE Coin Vouchers</string>
     <string name="voucher_subtitle">Mee %1$d Coins tho instant vouchers claim cheyandi</string>
+
+    <!-- Splash Screen -->
+    <string name="splash_title_walk">Walk</string>
+    <string name="splash_title_suraksha">Suraksha</string>
+    <string name="splash_tagline">Every Step. More Rewards.</string>
+    <string name="splash_get_started">Get Started</string>
+    <string name="splash_footer">Healthy India • Secure India</string>
+    <string name="cd_splash_joggers_photo">Man and woman jogging together on a tree-lined park road</string>
 </resources>

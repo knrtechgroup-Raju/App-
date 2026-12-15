@@ -2,20 +2,20 @@ package com.example.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Primary Brand Palette: Forest Green + Lime Green + Crisp White
-val ForestGreenPrimary = Color(0xFF0E5A35)     // Core Forest Green
-val ForestGreenDeep = Color(0xFF06371F)        // Deep Hero Forest Top/Bottom
-val ForestGreenMid = Color(0xFF157A48)         // Mid Forest Gradient
-val ForestGreenHeroTop = Color(0xFF0A4D2C)     // Hero Card Top
-val ForestGreenHeroBottom = Color(0xFF052E1A)  // Hero Card Bottom
+// Primary Brand Palette: Dark Forest Gradient (#0A3D2A -> #0F5C3F) + Lime (#C6F16D / #A8E063) + Crisp White
+val ForestGreenPrimary = Color(0xFF0F5C3F)     // Core Forest Green (#0F5C3F)
+val ForestGreenDeep = Color(0xFF0A3D2A)        // Deep Hero Forest (#0A3D2A)
+val ForestGreenMid = Color(0xFF0C4D35)         // Mid Forest Gradient
+val ForestGreenHeroTop = Color(0xFF0A3D2A)     // Hero Gradient Top (#0A3D2A)
+val ForestGreenHeroBottom = Color(0xFF0F5C3F)  // Hero Gradient Bottom (#0F5C3F)
 val ForestGreenSoft = Color(0xFFE7F5EC)        // Soft Mint/Forest Pill
 val ForestGreenBorder = Color(0xFFC4E2CE)      // Subtle Forest Card Border
 
-val LimeAccent = Color(0xFFA3E635)             // Bright Lime CTA & Ring
-val LimeBright = Color(0xFF84CC16)             // Crisp Lime Green Accent
-val LimeDeepInk = Color(0xFF0F3D1E)            // High-Contrast Ink on Lime Pill
+val LimeAccent = Color(0xFFC6F16D)             // Bright Lime Highlight (#C6F16D)
+val LimeBright = Color(0xFFA8E063)             // Vibrant Lime Green CTA & Ring (#A8E063)
+val LimeDeepInk = Color(0xFF0A3D2A)            // High-Contrast Forest Ink on Lime Pill
 val LimeSoft = Color(0xFFECFCCB)               // Soft Lime Pill Container
-val LimeBorder = Color(0xFFBEF264)             // Lime Ring / Highlight Border
+val LimeBorder = Color(0xFFC6F16D)             // Lime Ring / Highlight Border
 
 val EmeraldProgress = Color(0xFF22C55E)        // Active Progress & Checkmark
 

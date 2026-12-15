@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -91,6 +92,7 @@ import com.example.data.FirebaseManager
 import com.example.data.SafetyLocationHelper
 import com.example.data.WalkSurakshaUiState
 import com.example.data.WalkUserRecord
+import com.example.ui.components.WalkForestTopBar
 import com.example.ui.theme.PureWhite
 import com.example.ui.theme.SurakshaGreen
 import com.example.ui.theme.SurakshaGreenBorder
@@ -99,6 +101,7 @@ import com.example.ui.theme.SurakshaGreenSoft
 import com.example.ui.theme.SurakshaOrange
 import com.example.ui.theme.SurakshaOrangeBorder
 import com.example.ui.theme.SurakshaOrangeSoft
+import com.example.ui.theme.WalkTheme
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -177,33 +180,23 @@ fun AdminCrmScreen(
     val newLeadsToday = crm.leads.size
     val sosToday = crm.sosAlerts.size
 
+    val walkPalette = WalkTheme.colors
+
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = walkPalette.canvasBg,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = { SnackbarHost(snackbarHostState, modifier = Modifier.navigationBarsPadding()) },
         topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text("Walk & Suraksha CRM", style = MaterialTheme.typography.titleLarge, color = PureWhite)
-                        Text("www.revinsure.co.in/walk-crm", style = MaterialTheme.typography.labelSmall, color = PureWhite.copy(alpha = 0.9f))
-                    }
-                },
-                navigationIcon = {
-                    Row {
-                        IconButton(onClick = onOpenDrawer) {
-                            Icon(Icons.Rounded.Menu, contentDescription = "Open menu", tint = PureWhite)
-                        }
-                        IconButton(onClick = onBack) {
-                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.cd_back), tint = PureWhite)
-                        }
-                    }
-                },
-                actions = {
+            WalkForestTopBar(
+                title = "Walk & Suraksha CRM",
+                subtitle = "www.revinsure.co.in/walk-crm",
+                onBack = onBack,
+                onOpenDrawer = onOpenDrawer,
+                trailingActions = {
                     IconButton(onClick = onRefreshCrm, modifier = Modifier.testTag("crm_refresh_button")) {
                         Icon(Icons.Rounded.Refresh, contentDescription = "Refresh CRM", tint = PureWhite)
                     }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = SurakshaGreen)
+                }
             )
         }
     ) { innerPadding ->

@@ -80,6 +80,7 @@ import com.example.R
 import com.example.data.AppDestination
 import com.example.data.SafetyLocationHelper
 import com.example.data.WalkSurakshaUiState
+import com.example.ui.components.HomeBottomNavigationBar
 import com.example.ui.theme.ForestGreenDeep
 import com.example.ui.theme.ForestGreenPrimary
 import com.example.ui.theme.LimeAccent
@@ -187,8 +188,17 @@ fun AccountScreen(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = {
             SnackbarHost(
-                hostState = snackbarHostState,
-                modifier = Modifier.navigationBarsPadding()
+                hostState = snackbarHostState
+            )
+        },
+        bottomBar = {
+            HomeBottomNavigationBar(
+                activeDestination = AppDestination.Account,
+                onHomeClick = { onNavigate(AppDestination.WalkAndRun) },
+                onActivityClick = { onNavigate(AppDestination.LiveGpsTracker) },
+                onRewardsClick = { onNavigate(AppDestination.Reward) },
+                onInsuranceClick = { onNavigate(AppDestination.InsurancePlans) },
+                onProfileClick = { onNavigate(AppDestination.Account) }
             )
         }
     ) { innerPadding ->
@@ -201,8 +211,7 @@ fun AccountScreen(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .navigationBarsPadding(),
+                    .verticalScroll(rememberScrollState()),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 // Curved Deep Forest Green Header (Reference My Profile #9)

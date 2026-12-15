@@ -108,6 +108,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
+import com.example.data.AppDestination
 import com.example.data.ComputedRouteResult
 import com.example.data.GooglePlaceItem
 import com.example.data.GooglePlacesAndRoutesService
@@ -119,6 +120,7 @@ import com.example.data.PlacePinMarker
 import com.example.data.PlaceQuickCategory
 import com.example.data.RouteTravelMode
 import com.example.data.SafetyLocationHelper
+import com.example.ui.components.HomeBottomNavigationBar
 import com.example.ui.components.LeafletOsmMapView
 import com.example.ui.theme.EmeraldProgress
 import com.example.ui.theme.ForestGreenDeep
@@ -176,7 +178,8 @@ fun LiveGpsTrackerScreen(
     onShareSummarySocial: () -> Unit,
     onDismissSummary: () -> Unit,
     onOpenDrawer: () -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onNavigate: (AppDestination) -> Unit = {}
 ) {
     BackHandler(onBack = onBack)
     val context = LocalContext.current
@@ -369,6 +372,16 @@ fun LiveGpsTrackerScreen(
                     }
                 }
             }
+        },
+        bottomBar = {
+            HomeBottomNavigationBar(
+                activeDestination = AppDestination.LiveGpsTracker,
+                onHomeClick = { onNavigate(AppDestination.WalkAndRun) },
+                onActivityClick = { onNavigate(AppDestination.LiveGpsTracker) },
+                onRewardsClick = { onNavigate(AppDestination.Reward) },
+                onInsuranceClick = { onNavigate(AppDestination.InsurancePlans) },
+                onProfileClick = { onNavigate(AppDestination.Account) }
+            )
         }
     ) { innerPadding ->
         Column(
@@ -377,7 +390,6 @@ fun LiveGpsTrackerScreen(
                 .background(walkPalette.canvasBg)
                 .padding(innerPadding)
                 .verticalScroll(rememberScrollState())
-                .navigationBarsPadding()
                 .padding(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
@@ -788,9 +800,11 @@ fun LiveGpsTrackerScreen(
                             modifier = Modifier
                                 .weight(1f)
                                 .height(54.dp)
+                                .clip(RoundedCornerShape(50))
+                                .background(Brush.horizontalGradient(listOf(LimeAccent, LimeBright)))
                                 .testTag("start_gps_run_button"),
                             shape = RoundedCornerShape(50),
-                            colors = ButtonDefaults.buttonColors(containerColor = LimeAccent, contentColor = LimeDeepInk)
+                            colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent, contentColor = LimeDeepInk)
                         ) {
                             Icon(Icons.AutoMirrored.Rounded.DirectionsRun, contentDescription = null)
                             Spacer(modifier = Modifier.width(6.dp))
@@ -808,8 +822,8 @@ fun LiveGpsTrackerScreen(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(14.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
+                                .padding(12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             IconButton(
@@ -822,7 +836,7 @@ fun LiveGpsTrackerScreen(
                                     ).show()
                                 },
                                 modifier = Modifier
-                                    .size(50.dp)
+                                    .size(48.dp)
                                     .background(if (isControlsLocked) walkPalette.goldSoft else walkPalette.emeraldSoft, CircleShape)
                             ) {
                                 Icon(Icons.Rounded.Lock, contentDescription = "Lock controls", tint = if (walkPalette.isDark) LimeAccent else ForestGreenDeep)
@@ -837,10 +851,9 @@ fun LiveGpsTrackerScreen(
                                 enabled = !isControlsLocked,
                                 modifier = Modifier
                                     .weight(1f)
-                                    .height(54.dp)
-                                    .padding(horizontal = 10.dp)
+                                    .height(52.dp)
                                     .testTag("pause_resume_gps_button"),
-                                shape = RoundedCornerShape(28.dp),
+                                shape = RoundedCornerShape(50),
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = if (session.isPaused) LimeAccent else ForestGreenPrimary,
                                     contentColor = if (session.isPaused) LimeDeepInk else PureWhite
@@ -848,24 +861,41 @@ fun LiveGpsTrackerScreen(
                             ) {
                                 Icon(
                                     imageVector = if (session.isPaused) Icons.Rounded.PlayArrow else Icons.Rounded.Pause,
-                                    contentDescription = null
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
                                 )
-                                Spacer(modifier = Modifier.width(6.dp))
+                                Spacer(modifier = Modifier.width(5.dp))
                                 Text(
                                     text = if (session.isPaused) "Resume" else "Pause",
                                     style = MaterialTheme.typography.labelLarge
                                 )
                             }
 
-                            IconButton(
+                            Button(
                                 onClick = { if (!isControlsLocked) onStop() },
                                 enabled = !isControlsLocked,
                                 modifier = Modifier
-                                    .size(50.dp)
-                                    .background(Color(0xFFFFEBEE), CircleShape)
-                                    .testTag("stop_gps_button")
+                                    .weight(1f)
+                                    .height(52.dp)
+                                    .clip(RoundedCornerShape(50))
+                                    .background(Brush.horizontalGradient(listOf(LimeAccent, LimeBright)))
+                                    .testTag("stop_gps_button"),
+                                shape = RoundedCornerShape(50),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = Color.Transparent,
+                                    contentColor = LimeDeepInk
+                                )
                             ) {
-                                Icon(Icons.Rounded.Stop, contentDescription = "Stop & Save", tint = Color(0xFFD32F2F))
+                                Icon(
+                                    imageVector = Icons.Rounded.Stop,
+                                    contentDescription = "Stop & Save",
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(5.dp))
+                                Text(
+                                    text = "Stop",
+                                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.ExtraBold)
+                                )
                             }
                         }
                     }

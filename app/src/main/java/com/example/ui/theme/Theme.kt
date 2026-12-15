@@ -42,7 +42,7 @@ data class WalkSurakshaPalette(
 private val LightWalkPalette = WalkSurakshaPalette(
     isDark = false,
     heroTop = ForestGreenHeroTop,
-    heroMid = ForestGreenPrimary,
+    heroMid = ForestGreenMid,
     heroBottom = ForestGreenHeroBottom,
     limeAccent = LimeAccent,
     limeBright = LimeBright,
@@ -66,12 +66,12 @@ private val LightWalkPalette = WalkSurakshaPalette(
 
 private val DarkWalkPalette = WalkSurakshaPalette(
     isDark = true,
-    heroTop = Color(0xFF0A4226),
-    heroMid = Color(0xFF07311C),
-    heroBottom = Color(0xFF041F12),
+    heroTop = Color(0xFF0A3D2A),
+    heroMid = Color(0xFF0C4D35),
+    heroBottom = Color(0xFF0F5C3F),
     limeAccent = LimeAccent,
     limeBright = LimeBright,
-    limeInk = Color(0xFF072411),
+    limeInk = Color(0xFF0A3D2A),
     limeSoft = Color(0xFF1F3C15),
     cardSurface = DarkSurface,
     cardElevated = DarkSurfaceElevated,

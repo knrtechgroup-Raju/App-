@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -102,6 +103,7 @@ import com.example.data.SafetyLocationHelper
 import com.example.data.TsApDistrictLocation
 import com.example.data.TsApEmergencyCatalog
 import com.example.ui.components.AccentLeftBorderCard
+import com.example.ui.components.WalkForestTopBar
 import com.example.ui.theme.AccentSosRed
 import com.example.ui.theme.AccentTipsTealDark
 import com.example.ui.theme.InkPrimary
@@ -120,6 +122,7 @@ import com.example.ui.theme.SurakshaGreenDark
 import com.example.ui.theme.SurakshaGreenSoft
 import com.example.ui.theme.SurakshaOrangeSoft
 import com.example.ui.theme.SurakshaOrangeDark
+import com.example.ui.theme.WalkTheme
 import com.google.android.gms.location.LocationCallback
 import com.google.android.gms.location.LocationRequest
 import com.google.android.gms.location.LocationResult
@@ -137,39 +140,17 @@ fun TsApEmergencyScreen(
 ) {
     BackHandler(onBack = onBack)
 
+    val walkPalette = WalkTheme.colors
+
     Scaffold(
-        containerColor = RefCanvasBg,
+        containerColor = walkPalette.canvasBg,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text(
-                            text = "TS & AP Emergency",
-                            style = MaterialTheme.typography.titleLarge,
-                            color = PureWhite
-                        )
-                        Text(
-                            text = "Hospitals • Police • Fire • ACB • Helplines",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = PureWhite.copy(alpha = 0.92f)
-                        )
-                    }
-                },
-                navigationIcon = {
-                    Row {
-                        IconButton(onClick = onOpenDrawer) {
-                            Icon(Icons.Rounded.Menu, contentDescription = "Open menu", tint = PureWhite)
-                        }
-                        IconButton(onClick = onBack) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                                contentDescription = stringResource(R.string.cd_back),
-                                tint = PureWhite
-                            )
-                        }
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = AccentSosRed)
+            WalkForestTopBar(
+                title = "TS & AP Emergency",
+                subtitle = "Hospitals • Police • Fire • ACB • Helplines",
+                onBack = onBack,
+                onOpenDrawer = onOpenDrawer
             )
         }
     ) { innerPadding ->
@@ -395,8 +376,10 @@ fun TsApEmergencyDirectoryContent(
         )
     }
 
+    val walkPalette = WalkTheme.colors
+
     Box(
-        modifier = modifier.background(RefCanvasBg),
+        modifier = modifier.background(walkPalette.canvasBg),
         contentAlignment = Alignment.TopCenter
     ) {
         LazyColumn(

@@ -28,9 +28,14 @@ import androidx.compose.ui.unit.sp
 import com.example.data.MedicationItem
 import com.example.data.WalkSurakshaUiState
 import com.example.ui.WalkSurakshaViewModel
+import com.example.ui.components.WalkForestTopBar
+import com.example.ui.theme.ForestGreenPrimary
+import com.example.ui.theme.LimeAccent
+import com.example.ui.theme.LimeDeepInk
 import com.example.ui.theme.SurakshaGreen
 import com.example.ui.theme.SurakshaGreenDark
 import com.example.ui.theme.SurakshaOrange
+import com.example.ui.theme.WalkTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -46,38 +51,25 @@ fun MedicationReminderScreen(
     var medFrequency by remember { mutableStateOf("Daily") }
     var medNotes by remember { mutableStateOf("") }
 
+    val walkPalette = WalkTheme.colors
+
     Scaffold(
+        containerColor = walkPalette.canvasBg,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text(
-                            text = "Tablet & Medicine Reminder",
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
-                        )
-                        Text(
-                            text = "Daily schedule • +2 Coins per dose taken",
-                            style = MaterialTheme.typography.bodySmall.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        )
-                    }
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface
-                )
+            WalkForestTopBar(
+                title = "Medicine Reminder",
+                subtitle = "Daily schedule • +2 Coins per dose taken",
+                onBack = onBack
             )
         },
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = { showAddDialog = true },
-                containerColor = SurakshaGreen,
-                contentColor = Color.White,
+                containerColor = LimeAccent,
+                contentColor = LimeDeepInk,
                 icon = { Icon(Icons.Default.Add, contentDescription = "Add") },
-                text = { Text("Add Tablet") }
+                text = { Text("Add Tablet", style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.ExtraBold)) }
             )
         }
     ) { innerPadding ->
@@ -85,7 +77,7 @@ fun MedicationReminderScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .background(MaterialTheme.colorScheme.background),
+                .background(walkPalette.canvasBg),
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {

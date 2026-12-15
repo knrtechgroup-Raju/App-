@@ -79,14 +79,11 @@ import com.example.data.SosAlertState
 import com.example.data.WalkSurakshaUiState
 import com.example.ui.components.AccentLeftBorderCard
 import com.example.ui.components.DailyChallengePromoCard
-import com.example.ui.components.DailyCoinsAndHealthScoreRow
 import com.example.ui.components.FamilySafetyStatusBannerCard
 import com.example.ui.components.HomeBottomNavigationBar
-import com.example.ui.components.HomeDailyQuizBannerCard
 import com.example.ui.components.HomeForestHeroDashboard
 import com.example.ui.components.PrizeAndParticipantsRow
 import com.example.ui.components.TodaysHealthCardsRow
-import com.example.ui.components.YourProgressGoalCard
 import com.example.ui.theme.AccentSosRed
 import com.example.ui.theme.AccentSosRedSoft
 import com.example.ui.theme.AccentWalkGreen
@@ -147,12 +144,10 @@ fun HomeScreen(
             HomeBottomNavigationBar(
                 activeDestination = AppDestination.WalkAndRun,
                 onHomeClick = { onNavigate(AppDestination.WalkAndRun) },
-                onReportsClick = { onNavigate(AppDestination.Reward) },
-                onFriendsClick = { onNavigate(AppDestination.FamilyGroup) },
-                onStoreClick = { onNavigate(AppDestination.Reward) },
-                onProClick = { onNavigate(AppDestination.Upgrade) },
-                onWalkClick = { onNavigate(AppDestination.LiveGpsTracker) },
-                onSosClick = onSosClick
+                onActivityClick = { onNavigate(AppDestination.LiveGpsTracker) },
+                onRewardsClick = { onNavigate(AppDestination.Reward) },
+                onInsuranceClick = { onNavigate(AppDestination.InsurancePlans) },
+                onProfileClick = { onNavigate(AppDestination.Account) }
             )
         }
     ) { innerPadding ->
@@ -182,7 +177,10 @@ fun HomeScreen(
                         onOpenGeminiAgent = { onNavigate(AppDestination.VoiceControl) },
                         onStartWalking = { onNavigate(AppDestination.LiveGpsTracker) },
                         onAddSteps = onAddSteps,
-                        onRequestPedometerSync = onRequestPedometerSync
+                        onRequestPedometerSync = onRequestPedometerSync,
+                        onHealthScoreClick = { onNavigate(AppDestination.BpSugarTracker) },
+                        onYourProgressClick = { onNavigate(AppDestination.Challenges) },
+                        onDailyQuizClick = { onNavigate(AppDestination.DailyQuiz) }
                     )
                 }
 
@@ -217,31 +215,7 @@ fun HomeScreen(
                         }
                     }
 
-                    // 1. Daily Coins & Health Score side-by-side cards (matching reference)
-                    DailyCoinsAndHealthScoreRow(
-                        coins = uiState.coins,
-                        healthScore = uiState.healthScore,
-                        healthStatusLabel = uiState.healthStatusLabel,
-                        onCoinsClick = { onNavigate(AppDestination.Reward) },
-                        onHealthScoreClick = { onNavigate(AppDestination.BpSugarTracker) }
-                    )
-
-                    // 2. Your Progress bar card
-                    YourProgressGoalCard(
-                        uiState = uiState,
-                        onClick = { onNavigate(AppDestination.Challenges) }
-                    )
-
-                    // 3. Daily Quiz Banner Card
-                    HomeDailyQuizBannerCard(
-                        quizCompletedToday = uiState.quizCompletedToday,
-                        completedCount = uiState.completedDailyQuizCount,
-                        totalQuestions = uiState.dailyQuizQuestions.size,
-                        totalCoins = uiState.dailyQuizQuestions.sumOf { it.rewardCoins },
-                        onQuizClick = { onNavigate(AppDestination.DailyQuiz) }
-                    )
-
-                    // 4. Forest Green Family Safety Status Banner
+                    // 1. Forest Green Family Safety Status Banner
                     FamilySafetyStatusBannerCard(
                         memberCount = uiState.familyMembers.size,
                         onClick = { onNavigate(AppDestination.FamilyGroup) }

@@ -5,6 +5,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -39,10 +40,12 @@ import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Group
 import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Quiz
 import androidx.compose.material.icons.rounded.Sensors
 import androidx.compose.material.icons.rounded.Settings
@@ -53,6 +56,8 @@ import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -80,13 +85,19 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.data.AppDestination
 import com.example.data.WalkSurakshaUiState
 import com.example.ui.theme.AccentSosRed
@@ -104,10 +115,13 @@ import com.example.ui.theme.RefCoralRed
 import com.example.ui.theme.RefCoralSoft
 import com.example.ui.theme.RefGold
 import com.example.ui.theme.RefOrange
+import com.example.ui.theme.RefOrangeDark
 import com.example.ui.theme.WalkTheme
 import kotlinx.coroutines.delay
 import java.text.NumberFormat
 import java.util.Locale
+import kotlin.math.cos
+import kotlin.math.sin
 
 /**
  * Curved Deep Forest Green Top Hero matching the international fitness-rewards UI:
@@ -126,11 +140,16 @@ fun HomeForestHeroDashboard(
     onOpenGeminiAgent: () -> Unit,
     onStartWalking: () -> Unit,
     onAddSteps: (Int) -> Unit,
-    onRequestPedometerSync: () -> Unit
+    onRequestPedometerSync: () -> Unit,
+    onHealthScoreClick: () -> Unit = {},
+    onYourProgressClick: () -> Unit = {},
+    onDailyQuizClick: () -> Unit = {}
 ) {
     val walkPalette = WalkTheme.colors
-    val displayName = uiState.userName.ifBlank { "Sai" }
     val formatter = remember { NumberFormat.getIntegerInstance(Locale("en", "IN")) }
+    val cities = remember { listOf("Hyderabad", "Bhadradri • TS", "Warangal", "Vijayawada", "Visakhapatnam") }
+    var selectedCity by remember { mutableStateOf("Hyderabad") }
+    var cityMenuExpanded by remember { mutableStateOf(false) }
 
     val animatedProgress by animateFloatAsState(
         targetValue = uiState.stepProgress,
@@ -139,20 +158,20 @@ fun HomeForestHeroDashboard(
     )
 
     val distanceKm = remember(uiState.todaySteps) {
-        String.format(Locale.US, "%.2f", uiState.todaySteps * 0.0007533f)
+        String.format(Locale.US, "%.1f", uiState.todaySteps * 0.000711f)
     }
     val caloriesLabel = remember(uiState.todaySteps) {
-        "${(uiState.todaySteps * 0.04478f).toInt()}"
+        "${(uiState.todaySteps * 0.04112f).toInt()}"
     }
     val minutesLabel = remember(uiState.todaySteps) {
-        val mins = ((uiState.todaySteps * 0.78f) / 60f).toInt().coerceAtLeast(1)
+        val mins = ((uiState.todaySteps * 0.467f) / 60f).toInt().coerceAtLeast(if (uiState.todaySteps > 0) 1 else 0)
         "$mins"
     }
 
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(bottomStart = 30.dp, bottomEnd = 30.dp))
+            .clip(RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp))
             .background(
                 Brush.verticalGradient(
                     colors = listOf(
@@ -167,12 +186,12 @@ fun HomeForestHeroDashboard(
         Canvas(modifier = Modifier.matchParentSize()) {
             drawCircle(
                 brush = Brush.radialGradient(
-                    colors = listOf(LimeAccent.copy(alpha = 0.14f), Color.Transparent),
-                    center = Offset(size.width * 0.5f, size.height * 0.48f),
+                    colors = listOf(LimeAccent.copy(alpha = 0.16f), Color.Transparent),
+                    center = Offset(size.width * 0.5f, size.height * 0.34f),
                     radius = size.width * 0.56f
                 ),
                 radius = size.width * 0.56f,
-                center = Offset(size.width * 0.5f, size.height * 0.48f)
+                center = Offset(size.width * 0.5f, size.height * 0.34f)
             )
         }
 
@@ -181,9 +200,9 @@ fun HomeForestHeroDashboard(
                 .fillMaxWidth()
                 .statusBarsPadding()
                 .padding(horizontal = 16.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(11.dp)
         ) {
-            // Row 1: Menu | Location Pill | Gemini + Bell + Settings
+            // Top Bar: Menu + Location "Hyderabad v" + AI / Bell / Settings
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -208,28 +227,59 @@ fun HomeForestHeroDashboard(
                                 imageVector = Icons.Rounded.Menu,
                                 contentDescription = "Open menu",
                                 tint = PureWhite,
-                                modifier = Modifier.size(21.dp)
+                                modifier = Modifier.size(20.dp)
                             )
                         }
                     }
 
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.LocationOn,
-                            contentDescription = "City",
-                            tint = LimeAccent,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Text(
-                            text = "Bhadradri • TS",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = PureWhite,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                    Box {
+                        Surface(
+                            onClick = { cityMenuExpanded = true },
+                            shape = RoundedCornerShape(50),
+                            color = PureWhite.copy(alpha = 0.10f),
+                            modifier = Modifier.testTag("home_location_selector")
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.LocationOn,
+                                    contentDescription = "Location",
+                                    tint = PureWhite,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Text(
+                                    text = selectedCity,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = PureWhite,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Icon(
+                                    imageVector = Icons.Rounded.KeyboardArrowDown,
+                                    contentDescription = "Select city",
+                                    tint = PureWhite.copy(alpha = 0.85f),
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
+                        }
+
+                        DropdownMenu(
+                            expanded = cityMenuExpanded,
+                            onDismissRequest = { cityMenuExpanded = false }
+                        ) {
+                            cities.forEach { city ->
+                                DropdownMenuItem(
+                                    text = { Text(city) },
+                                    onClick = {
+                                        selectedCity = city
+                                        cityMenuExpanded = false
+                                    }
+                                )
+                            }
+                        }
                     }
                 }
 
@@ -241,7 +291,7 @@ fun HomeForestHeroDashboard(
                         onClick = onOpenGeminiAgent,
                         shape = CircleShape,
                         color = PureWhite.copy(alpha = 0.14f),
-                        border = BorderStroke(1.dp, LimeAccent.copy(alpha = 0.55f)),
+                        border = BorderStroke(1.dp, LimeAccent.copy(alpha = 0.45f)),
                         modifier = Modifier
                             .size(38.dp)
                             .testTag("home_gemini_agent_button")
@@ -268,9 +318,9 @@ fun HomeForestHeroDashboard(
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
                                 imageVector = Icons.Rounded.Notifications,
-                                contentDescription = "Account & Alerts",
+                                contentDescription = "Notifications & Account",
                                 tint = PureWhite,
-                                modifier = Modifier.size(18.dp)
+                                modifier = Modifier.size(19.dp)
                             )
                             Box(
                                 modifier = Modifier
@@ -304,7 +354,7 @@ fun HomeForestHeroDashboard(
                 }
             }
 
-            // Row 2: Greeting + Gold Coin Pill
+            // Greeting + Compact Walk & Suraksha Brand Crest
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -317,7 +367,7 @@ fun HomeForestHeroDashboard(
                         .clickable(onClick = onOpenAccount)
                 ) {
                     Text(
-                        text = "Good Morning, $displayName!",
+                        text = "Good Morning!",
                         style = MaterialTheme.typography.headlineMedium,
                         color = PureWhite,
                         maxLines = 1,
@@ -326,7 +376,7 @@ fun HomeForestHeroDashboard(
                     Text(
                         text = "Walk for a Better Tomorrow",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = LimeAccent.copy(alpha = 0.92f),
+                        color = PureWhite.copy(alpha = 0.88f),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -335,44 +385,28 @@ fun HomeForestHeroDashboard(
                 Spacer(modifier = Modifier.width(8.dp))
 
                 Surface(
-                    onClick = onRewardsClick,
                     shape = RoundedCornerShape(50),
-                    color = PureWhite.copy(alpha = 0.15f),
-                    border = BorderStroke(1.dp, RefGold.copy(alpha = 0.75f)),
-                    modifier = Modifier
-                        .height(38.dp)
-                        .testTag("coins_voucher_card")
+                    color = PureWhite.copy(alpha = 0.12f),
+                    border = BorderStroke(1.dp, LimeAccent.copy(alpha = 0.45f)),
+                    modifier = Modifier.height(34.dp)
                 ) {
                     Row(
-                        modifier = Modifier.padding(start = 6.dp, end = 12.dp),
+                        modifier = Modifier.padding(horizontal = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(22.dp)
-                                .clip(CircleShape)
-                                .background(RefGold),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = "₹",
-                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.ExtraBold),
-                                color = LimeDeepInk
-                            )
-                        }
+                        WalkingManWithLeavesLogo(modifier = Modifier.size(20.dp))
                         Text(
-                            text = "${uiState.coins} Coins",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = PureWhite,
-                            maxLines = 1,
-                            softWrap = false
+                            text = "RevInsure",
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                            color = LimeAccent,
+                            maxLines = 1
                         )
                     }
                 }
             }
 
-            // Centered Circular Progress Ring with 42sp ExtraBold Steps inside
+            // Middle: Big Green Glowing Progress Ring - "4,500 / 10,000 Steps"
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -381,18 +415,35 @@ fun HomeForestHeroDashboard(
             ) {
                 Box(
                     modifier = Modifier
-                        .size(198.dp)
+                        .size(200.dp)
                         .clip(CircleShape)
                         .clickable(onClick = onStartWalking),
                     contentAlignment = Alignment.Center
                 ) {
                     Canvas(modifier = Modifier.fillMaxSize()) {
-                        val strokePx = 14.dp.toPx()
-                        val inset = strokePx / 2f
-                        val arcSize = Size(size.width - strokePx, size.height - strokePx)
+                        val strokePx = 15.dp.toPx()
+                        val inset = strokePx / 2f + 4.dp.toPx()
+                        val arcSize = Size(size.width - inset * 2f, size.height - inset * 2f)
+                        val sweep = (360f * animatedProgress).coerceAtLeast(10f)
 
+                        // Ambient green radial glow inside/around ring
+                        drawCircle(
+                            brush = Brush.radialGradient(
+                                colors = listOf(
+                                    LimeAccent.copy(alpha = 0.16f),
+                                    LimeBright.copy(alpha = 0.08f),
+                                    Color.Transparent
+                                ),
+                                center = Offset(size.width / 2f, size.height / 2f),
+                                radius = size.width * 0.54f
+                            ),
+                            radius = size.width * 0.54f,
+                            center = Offset(size.width / 2f, size.height / 2f)
+                        )
+
+                        // Track arc
                         drawArc(
-                            color = PureWhite.copy(alpha = 0.14f),
+                            color = PureWhite.copy(alpha = 0.16f),
                             startAngle = 0f,
                             sweepAngle = 360f,
                             useCenter = false,
@@ -401,21 +452,58 @@ fun HomeForestHeroDashboard(
                             style = Stroke(width = strokePx, cap = StrokeCap.Round)
                         )
 
+                        // Outer soft lime glow halos
+                        drawArc(
+                            color = LimeAccent.copy(alpha = 0.20f),
+                            startAngle = -90f,
+                            sweepAngle = sweep,
+                            useCenter = false,
+                            topLeft = Offset(inset, inset),
+                            size = arcSize,
+                            style = Stroke(width = strokePx + 12.dp.toPx(), cap = StrokeCap.Round)
+                        )
+                        drawArc(
+                            color = LimeBright.copy(alpha = 0.34f),
+                            startAngle = -90f,
+                            sweepAngle = sweep,
+                            useCenter = false,
+                            topLeft = Offset(inset, inset),
+                            size = arcSize,
+                            style = Stroke(width = strokePx + 5.dp.toPx(), cap = StrokeCap.Round)
+                        )
+
+                        // Crisp glowing Lime-to-Emerald progress arc
                         drawArc(
                             brush = Brush.sweepGradient(
                                 colors = listOf(
                                     LimeAccent,
-                                    EmeraldProgress,
                                     LimeBright,
+                                    EmeraldProgress,
                                     LimeAccent
                                 )
                             ),
                             startAngle = -90f,
-                            sweepAngle = (360f * animatedProgress).coerceAtLeast(8f),
+                            sweepAngle = sweep,
                             useCenter = false,
                             topLeft = Offset(inset, inset),
                             size = arcSize,
                             style = Stroke(width = strokePx, cap = StrokeCap.Round)
+                        )
+
+                        // Bright luminous tip dot
+                        val endAngleRad = Math.toRadians((-90f + sweep).toDouble())
+                        val radius = arcSize.width / 2f
+                        val tipX = size.width / 2f + (cos(endAngleRad) * radius).toFloat()
+                        val tipY = size.height / 2f + (sin(endAngleRad) * radius).toFloat()
+                        drawCircle(
+                            color = LimeAccent.copy(alpha = 0.45f),
+                            radius = 10.dp.toPx(),
+                            center = Offset(tipX, tipY)
+                        )
+                        drawCircle(
+                            color = PureWhite,
+                            radius = 4.5.dp.toPx(),
+                            center = Offset(tipX, tipY)
                         )
                     }
 
@@ -425,9 +513,9 @@ fun HomeForestHeroDashboard(
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.DirectionsWalk,
-                            contentDescription = "Steps",
-                            tint = LimeAccent,
-                            modifier = Modifier.size(26.dp)
+                            contentDescription = "Walking Man",
+                            tint = PureWhite,
+                            modifier = Modifier.size(28.dp)
                         )
                         Text(
                             text = formatter.format(uiState.todaySteps),
@@ -437,51 +525,40 @@ fun HomeForestHeroDashboard(
                             softWrap = false
                         )
                         Text(
-                            text = "/ ${formatter.format(uiState.stepGoal)} Steps",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = PureWhite.copy(alpha = 0.80f)
+                            text = "/ ${formatter.format(uiState.stepGoal)}",
+                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                            color = PureWhite.copy(alpha = 0.85f)
+                        )
+                        Text(
+                            text = "Steps",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = PureWhite.copy(alpha = 0.78f)
                         )
                     }
                 }
             }
 
-            // 3-Column Metrics Strip inside Hero (KM | Kcal | Min)
+            // Below Ring: 3 Metric Cards (KM | Kcal | Min)
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(PureWhite.copy(alpha = 0.10f))
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                horizontalArrangement = Arrangement.SpaceEvenly,
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                HeroStatMiniItem(
+                HeroStatMiniCard(
                     icon = Icons.Rounded.LocationOn,
                     tint = LimeAccent,
                     value = distanceKm,
                     label = "KM",
                     modifier = Modifier.weight(1f)
                 )
-                Box(
-                    modifier = Modifier
-                        .width(1.dp)
-                        .height(30.dp)
-                        .background(PureWhite.copy(alpha = 0.18f))
-                )
-                HeroStatMiniItem(
+                HeroStatMiniCard(
                     icon = Icons.Rounded.LocalFireDepartment,
                     tint = RefGold,
                     value = caloriesLabel,
                     label = "Kcal",
                     modifier = Modifier.weight(1f)
                 )
-                Box(
-                    modifier = Modifier
-                        .width(1.dp)
-                        .height(30.dp)
-                        .background(PureWhite.copy(alpha = 0.18f))
-                )
-                HeroStatMiniItem(
+                HeroStatMiniCard(
                     icon = Icons.Rounded.Timer,
                     tint = LimeAccent,
                     value = minutesLabel,
@@ -490,21 +567,22 @@ fun HomeForestHeroDashboard(
                 )
             }
 
-            // Action Buttons Row (Start Walk Lime Pill | +500 Steps | Sync Sensor)
+            // Quick Walk Controls (Start Walk | +500 Steps | Sync)
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 8.dp),
+                modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Surface(
                     onClick = onStartWalking,
                     shape = RoundedCornerShape(50),
-                    color = LimeAccent,
+                    color = Color.Transparent,
+                    shadowElevation = 4.dp,
                     modifier = Modifier
                         .weight(1.25f)
                         .height(44.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(Brush.horizontalGradient(listOf(LimeAccent, LimeBright)))
                         .testTag("start_walking_cta_button")
                 ) {
                     Row(
@@ -518,12 +596,12 @@ fun HomeForestHeroDashboard(
                             imageVector = Icons.AutoMirrored.Rounded.DirectionsWalk,
                             contentDescription = null,
                             tint = LimeDeepInk,
-                            modifier = Modifier.size(18.dp)
+                            modifier = Modifier.size(17.dp)
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
                             text = "Start Walk",
-                            style = MaterialTheme.typography.labelLarge,
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.ExtraBold),
                             color = LimeDeepInk,
                             maxLines = 1,
                             softWrap = false
@@ -538,7 +616,7 @@ fun HomeForestHeroDashboard(
                     border = BorderStroke(1.dp, LimeAccent.copy(alpha = 0.45f)),
                     modifier = Modifier
                         .weight(1.05f)
-                        .height(44.dp)
+                        .height(42.dp)
                         .testTag("add_steps_button")
                 ) {
                     Box(
@@ -562,7 +640,7 @@ fun HomeForestHeroDashboard(
                     border = BorderStroke(1.dp, PureWhite.copy(alpha = 0.30f)),
                     modifier = Modifier
                         .weight(0.85f)
-                        .height(44.dp)
+                        .height(42.dp)
                         .testTag("sync_sensor_button")
                 ) {
                     Row(
@@ -589,43 +667,132 @@ fun HomeForestHeroDashboard(
                     }
                 }
             }
+
+            // Below: 2 Small White Cards (Daily Coins & Health Score)
+            DailyCoinsAndHealthScoreRow(
+                coins = uiState.coins,
+                healthScore = uiState.healthScore,
+                healthStatusLabel = uiState.healthStatusLabel,
+                onCoinsClick = onRewardsClick,
+                onHealthScoreClick = onHealthScoreClick
+            )
+
+            // Below: Your Progress Bar (45% with remaining steps left)
+            YourProgressGoalCard(
+                uiState = uiState,
+                onClick = onYourProgressClick,
+                onDarkHero = true
+            )
+
+            // Below: Daily Quiz White Card with Gift Box Image
+            HomeDailyQuizBannerCard(
+                quizCompletedToday = uiState.quizCompletedToday,
+                completedCount = uiState.completedDailyQuizCount,
+                totalQuestions = uiState.dailyQuizQuestions.size,
+                totalCoins = uiState.dailyQuizQuestions.sumOf { it.rewardCoins },
+                onQuizClick = onDailyQuizClick
+            )
+
+            Spacer(modifier = Modifier.height(4.dp))
         }
     }
 }
 
 @Composable
-private fun HeroStatMiniItem(
+private fun HeroStatMiniCard(
     icon: ImageVector,
     tint: Color,
     value: String,
     label: String,
     modifier: Modifier = Modifier
 ) {
-    Column(
-        modifier = modifier,
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(2.dp)
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = PureWhite.copy(alpha = 0.11f),
+        border = BorderStroke(1.dp, PureWhite.copy(alpha = 0.16f)),
+        modifier = modifier
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp, vertical = 10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
-            Icon(imageVector = icon, contentDescription = label, tint = tint, modifier = Modifier.size(16.dp))
+            Icon(
+                imageVector = icon,
+                contentDescription = label,
+                tint = tint,
+                modifier = Modifier.size(18.dp)
+            )
             Text(
                 text = value,
                 style = MaterialTheme.typography.titleMedium.copy(
                     fontWeight = FontWeight.ExtraBold,
+                    fontSize = 18.sp,
                     fontFeatureSettings = "tnum"
                 ),
                 color = PureWhite,
                 maxLines = 1
             )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = PureWhite.copy(alpha = 0.82f),
+                maxLines = 1
+            )
         }
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = PureWhite.copy(alpha = 0.78f),
-            maxLines = 1
+    }
+}
+
+@Composable
+fun GoldCoinsStackIcon(
+    modifier: Modifier = Modifier
+) {
+    Canvas(modifier = modifier) {
+        val w = size.width
+        val h = size.height
+
+        // Left stack of 3 gold coins
+        for (i in 0 until 3) {
+            val cy = h * (0.76f - i * 0.13f)
+            drawOval(
+                color = RefOrangeDark,
+                topLeft = Offset(w * 0.08f, cy - h * 0.07f),
+                size = Size(w * 0.44f, h * 0.22f)
+            )
+            drawOval(
+                brush = Brush.linearGradient(listOf(Color(0xFFFDE047), RefGold)),
+                topLeft = Offset(w * 0.08f, cy - h * 0.11f),
+                size = Size(w * 0.44f, h * 0.20f)
+            )
+        }
+
+        // Tall right stack of 5 gold coins
+        for (i in 0 until 5) {
+            val cy = h * (0.76f - i * 0.12f)
+            drawOval(
+                color = RefOrangeDark,
+                topLeft = Offset(w * 0.44f, cy - h * 0.07f),
+                size = Size(w * 0.46f, h * 0.22f)
+            )
+            drawOval(
+                brush = Brush.linearGradient(listOf(Color(0xFFFEF08A), RefGold)),
+                topLeft = Offset(w * 0.44f, cy - h * 0.11f),
+                size = Size(w * 0.46f, h * 0.20f)
+            )
+        }
+
+        // Front tilted shiny coin badge
+        drawCircle(
+            color = RefOrangeDark,
+            radius = w * 0.20f,
+            center = Offset(w * 0.34f, h * 0.68f)
+        )
+        drawCircle(
+            brush = Brush.radialGradient(listOf(Color(0xFFFEF08A), RefGold, RefOrange)),
+            radius = w * 0.18f,
+            center = Offset(w * 0.34f, h * 0.66f)
         )
     }
 }
@@ -641,14 +808,14 @@ fun DailyCoinsAndHealthScoreRow(
     val walkPalette = WalkTheme.colors
     Row(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Surface(
             onClick = onCoinsClick,
-            shape = RoundedCornerShape(20.dp),
+            shape = RoundedCornerShape(18.dp),
             color = walkPalette.cardSurface,
             border = BorderStroke(1.dp, walkPalette.goldBorder),
-            shadowElevation = 2.dp,
+            shadowElevation = 4.dp,
             modifier = Modifier
                 .weight(1f)
                 .testTag("home_daily_coins_card")
@@ -656,46 +823,60 @@ fun DailyCoinsAndHealthScoreRow(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(14.dp),
+                    .padding(horizontal = 12.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Box(
                     modifier = Modifier
-                        .size(42.dp)
-                        .clip(CircleShape)
+                        .size(44.dp)
+                        .clip(RoundedCornerShape(12.dp))
                         .background(walkPalette.goldSoft),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.CardGiftcard,
-                        contentDescription = "Daily Coins",
-                        tint = RefGold,
-                        modifier = Modifier.size(22.dp)
-                    )
+                    GoldCoinsStackIcon(modifier = Modifier.size(34.dp))
                 }
                 Column {
                     Text(
                         text = "Daily Coins",
-                        style = MaterialTheme.typography.labelSmall,
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
                         color = walkPalette.inkSecondary
                     )
-                    Text(
-                        text = "$coins",
-                        style = MaterialTheme.typography.headlineMedium.copy(fontFeatureSettings = "tnum"),
-                        color = walkPalette.inkPrimary,
-                        maxLines = 1
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        Text(
+                            text = "$coins",
+                            style = MaterialTheme.typography.headlineMedium.copy(fontFeatureSettings = "tnum"),
+                            color = walkPalette.inkPrimary,
+                            maxLines = 1
+                        )
+                        Box(
+                            modifier = Modifier
+                                .size(14.dp)
+                                .clip(CircleShape)
+                                .background(RefGold),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = "₹",
+                                fontSize = 9.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = LimeDeepInk
+                            )
+                        }
+                    }
                 }
             }
         }
 
         Surface(
             onClick = onHealthScoreClick,
-            shape = RoundedCornerShape(20.dp),
+            shape = RoundedCornerShape(18.dp),
             color = walkPalette.cardSurface,
             border = BorderStroke(1.dp, walkPalette.cardBorder),
-            shadowElevation = 2.dp,
+            shadowElevation = 4.dp,
             modifier = Modifier
                 .weight(1f)
                 .testTag("home_health_score_card")
@@ -703,47 +884,52 @@ fun DailyCoinsAndHealthScoreRow(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(14.dp),
+                    .padding(horizontal = 12.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Box(
                     modifier = Modifier
-                        .size(42.dp)
+                        .size(44.dp)
                         .clip(CircleShape)
                         .background(RefCoralSoft),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Favorite,
-                        contentDescription = "Health Score",
+                        contentDescription = "Health Score Heart",
                         tint = RefCoralRed,
-                        modifier = Modifier.size(22.dp)
+                        modifier = Modifier.size(24.dp)
                     )
                 }
                 Column {
                     Text(
                         text = "Health Score",
-                        style = MaterialTheme.typography.labelSmall,
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
                         color = walkPalette.inkSecondary
                     )
-                    Row(verticalAlignment = Alignment.Bottom) {
-                        Text(
-                            text = "$healthScore",
-                            style = MaterialTheme.typography.headlineMedium.copy(fontFeatureSettings = "tnum"),
-                            color = walkPalette.inkPrimary
-                        )
-                        Text(
-                            text = "/100",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = walkPalette.inkSecondary,
-                            modifier = Modifier.padding(bottom = 3.dp, start = 2.dp)
-                        )
-                    }
                     Text(
-                        text = healthStatusLabel,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = walkPalette.emerald
+                        text = buildAnnotatedString {
+                            withStyle(
+                                SpanStyle(
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontSize = 23.sp,
+                                    color = walkPalette.inkPrimary
+                                )
+                            ) {
+                                append("$healthScore")
+                            }
+                            withStyle(
+                                SpanStyle(
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 13.sp,
+                                    color = walkPalette.inkSecondary
+                                )
+                            ) {
+                                append(" /100")
+                            }
+                        },
+                        maxLines = 1
                     )
                 }
             }
@@ -754,24 +940,17 @@ fun DailyCoinsAndHealthScoreRow(
 @Composable
 fun YourProgressGoalCard(
     uiState: WalkSurakshaUiState,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    onDarkHero: Boolean = false
 ) {
     val walkPalette = WalkTheme.colors
     val formatter = remember { NumberFormat.getIntegerInstance(Locale("en", "IN")) }
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(20.dp),
-        color = walkPalette.cardSurface,
-        border = BorderStroke(1.dp, walkPalette.cardBorder),
-        shadowElevation = 2.dp,
-        modifier = Modifier
-            .fillMaxWidth()
-            .testTag("home_your_progress_card")
-    ) {
+
+    val content: @Composable () -> Unit = {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
+                .then(if (onDarkHero) Modifier.padding(horizontal = 4.dp, vertical = 2.dp) else Modifier.padding(16.dp)),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Row(
@@ -779,62 +958,92 @@ fun YourProgressGoalCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(30.dp)
-                            .clip(CircleShape)
-                            .background(walkPalette.emeraldSoft),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.TrendingUp,
-                            contentDescription = "Progress",
-                            tint = if (walkPalette.isDark) LimeAccent else ForestGreenPrimary,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                    Text(
-                        text = "Your Progress",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = walkPalette.inkPrimary
-                    )
-                }
+                Text(
+                    text = "Your Progress",
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    color = if (onDarkHero) PureWhite else walkPalette.inkPrimary
+                )
                 Text(
                     text = "${uiState.stepPercent}%",
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
-                    color = walkPalette.emerald
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontWeight = FontWeight.ExtraBold,
+                        fontFeatureSettings = "tnum"
+                    ),
+                    color = if (onDarkHero) PureWhite else walkPalette.emerald
                 )
             }
-
-            LinearProgressIndicator(
-                progress = { uiState.stepProgress },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(10.dp)
-                    .clip(RoundedCornerShape(50)),
-                color = LimeBright,
-                trackColor = walkPalette.cardMuted
-            )
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
+                Box(
+                    modifier = Modifier
+                        .size(28.dp)
+                        .clip(CircleShape)
+                        .background(Brush.linearGradient(listOf(LimeAccent, EmeraldProgress))),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "S",
+                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.ExtraBold),
+                        color = LimeDeepInk
+                    )
+                }
+
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(12.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(if (onDarkHero) PureWhite.copy(alpha = 0.22f) else walkPalette.cardMuted)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth(uiState.stepProgress.coerceAtLeast(0.06f))
+                            .height(12.dp)
+                            .clip(RoundedCornerShape(50))
+                            .background(Brush.horizontalGradient(listOf(LimeBright, LimeAccent)))
+                    )
+                }
+
                 Text(
-                    text = "Done: ${formatter.format(uiState.todaySteps)} steps",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = walkPalette.inkSecondary
-                )
-                Text(
-                    text = "Goal: ${formatter.format(uiState.stepGoal)} steps",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = walkPalette.inkSecondary
+                    text = "${formatter.format(uiState.remainingSteps)} left",
+                    style = MaterialTheme.typography.labelLarge.copy(
+                        fontWeight = FontWeight.Bold,
+                        fontFeatureSettings = "tnum"
+                    ),
+                    color = if (onDarkHero) PureWhite else walkPalette.inkPrimary,
+                    maxLines = 1,
+                    softWrap = false
                 )
             }
+        }
+    }
+
+    if (onDarkHero) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(16.dp))
+                .clickable(onClick = onClick)
+                .testTag("home_your_progress_card")
+        ) {
+            content()
+        }
+    } else {
+        Surface(
+            onClick = onClick,
+            shape = RoundedCornerShape(20.dp),
+            color = walkPalette.cardSurface,
+            border = BorderStroke(1.dp, walkPalette.cardBorder),
+            shadowElevation = 2.dp,
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("home_your_progress_card")
+        ) {
+            content()
         }
     }
 }
@@ -853,8 +1062,8 @@ fun HomeDailyQuizBannerCard(
         onClick = onQuizClick,
         shape = RoundedCornerShape(20.dp),
         color = walkPalette.cardSurface,
-        border = BorderStroke(1.dp, walkPalette.goldBorder),
-        shadowElevation = 2.dp,
+        border = BorderStroke(1.dp, walkPalette.cardBorder),
+        shadowElevation = 6.dp,
         modifier = Modifier
             .fillMaxWidth()
             .testTag("home_daily_quiz_card")
@@ -862,56 +1071,56 @@ fun HomeDailyQuizBannerCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 14.dp),
+                .padding(start = 16.dp, end = 12.dp, top = 10.dp, bottom = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(3.dp)
+            ) {
+                Text(
+                    text = "Daily Quiz",
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
+                    color = walkPalette.inkPrimary
+                )
+                Text(
+                    text = when {
+                        allDone -> "All $totalQuestions Completed Today ✓"
+                        completedCount > 0 -> "$completedCount/$totalQuestions Done • Win $totalCoins Coins"
+                        else -> "Win $totalCoins Coins"
+                    },
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                    color = if (allDone) walkPalette.emerald else walkPalette.inkSecondary
+                )
+            }
+
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier.weight(1f)
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Box(
                     modifier = Modifier
-                        .size(44.dp)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(walkPalette.goldSoft),
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(walkPalette.emeraldSoft),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = Icons.Rounded.Quiz,
-                        contentDescription = "Daily Quiz",
-                        tint = RefGold,
-                        modifier = Modifier.size(24.dp)
+                        imageVector = Icons.AutoMirrored.Rounded.DirectionsWalk,
+                        contentDescription = null,
+                        tint = ForestGreenPrimary,
+                        modifier = Modifier.size(22.dp)
                     )
                 }
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
-                        text = "Daily Quiz ($totalQuestions Questions)",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = walkPalette.inkPrimary
-                    )
-                    Text(
-                        text = when {
-                            allDone -> "All $totalQuestions Completed Today ✓"
-                            completedCount > 0 -> "$completedCount/$totalQuestions Done • Win $totalCoins Coins"
-                            else -> "Win $totalCoins Coins • $totalQuestions Daily Questions"
-                        },
-                        style = MaterialTheme.typography.labelSmall,
-                        color = if (allDone) walkPalette.emerald else walkPalette.goldInk
-                    )
-                }
-            }
 
-            Surface(
-                shape = RoundedCornerShape(50),
-                color = LimeAccent
-            ) {
-                Text(
-                    text = if (allDone) "View" else if (completedCount > 0) "Resume" else "Play",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = LimeDeepInk,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                Image(
+                    painter = painterResource(id = R.drawable.img_quiz_gift_box_1797357053585),
+                    contentDescription = "Daily Quiz Gift Box",
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .size(58.dp)
+                        .clip(RoundedCornerShape(14.dp))
                 )
             }
         }
@@ -1612,238 +1821,86 @@ fun SosHoldEmergencyCard(
 fun HomeBottomNavigationBar(
     activeDestination: AppDestination = AppDestination.WalkAndRun,
     onHomeClick: () -> Unit,
-    onReportsClick: () -> Unit,
-    onFriendsClick: () -> Unit,
+    onReportsClick: () -> Unit = {},
+    onFriendsClick: () -> Unit = {},
     onStoreClick: () -> Unit = {},
     onProClick: () -> Unit = {},
     onWalkClick: () -> Unit = onProClick,
-    onSosClick: () -> Unit = {}
+    onSosClick: () -> Unit = {},
+    onActivityClick: () -> Unit = onWalkClick,
+    onRewardsClick: () -> Unit = onStoreClick,
+    onInsuranceClick: () -> Unit = onFriendsClick,
+    onProfileClick: () -> Unit = onProClick
 ) {
     val walkPalette = WalkTheme.colors
-    val context = LocalContext.current
-    val haptic = LocalHapticFeedback.current
-    val latestOnSosClick by rememberUpdatedState(onSosClick)
 
-    var isHoldingFooterSos by remember { mutableStateOf(false) }
-    var footerHoldProgress by remember { mutableFloatStateOf(0f) }
-    var footerSecondsLeft by remember { mutableIntStateOf(3) }
-    var showFooterHoldHint by remember { mutableStateOf(false) }
-
-    LaunchedEffect(isHoldingFooterSos) {
-        if (!isHoldingFooterSos) {
-            footerHoldProgress = 0f
-            footerSecondsLeft = 3
-            return@LaunchedEffect
-        }
-        showFooterHoldHint = false
-        val startMs = System.currentTimeMillis()
-        val totalMs = 3000L
-        while (isHoldingFooterSos) {
-            val elapsed = System.currentTimeMillis() - startMs
-            footerHoldProgress = (elapsed.toFloat() / totalMs.toFloat()).coerceIn(0f, 1f)
-            footerSecondsLeft = (((totalMs - elapsed) + 999L) / 1000L).toInt().coerceIn(1, 3)
-            if (elapsed >= totalMs) {
-                isHoldingFooterSos = false
-                footerHoldProgress = 0f
-                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                latestOnSosClick()
-                break
-            }
-            delay(25L)
-        }
-    }
-
-    LaunchedEffect(showFooterHoldHint) {
-        if (showFooterHoldHint) {
-            delay(2200L)
-            showFooterHoldHint = false
-        }
-    }
-
-    Column(modifier = Modifier.fillMaxWidth()) {
-        AnimatedVisibility(visible = isHoldingFooterSos || showFooterHoldHint) {
-            Surface(
-                color = AccentSosRed,
-                shape = RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("footer_sos_hold_banner")
-            ) {
-                Column(
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Text(
-                        text = if (isHoldingFooterSos) {
-                            "🚨 Hold SOS ${footerSecondsLeft}s to alert Indu & Sathish..."
-                        } else {
-                            "Press & hold SOS button for 3 seconds to send emergency alert"
-                        },
-                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.ExtraBold),
-                        color = PureWhite,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    if (isHoldingFooterSos) {
-                        LinearProgressIndicator(
-                            progress = { footerHoldProgress },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(5.dp)
-                                .clip(RoundedCornerShape(4.dp)),
-                            color = PureWhite,
-                            trackColor = PureWhite.copy(alpha = 0.28f)
-                        )
-                    }
-                }
-            }
-        }
-
-        Box(
-            modifier = Modifier.fillMaxWidth(),
-            contentAlignment = Alignment.BottomCenter
+    Surface(
+        color = walkPalette.navBarSurface,
+        shadowElevation = 12.dp,
+        border = BorderStroke(1.dp, walkPalette.cardBorder),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 6.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Surface(
-                color = walkPalette.navBarSurface,
-                shadowElevation = 12.dp,
-                border = BorderStroke(1.dp, walkPalette.cardBorder)
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .navigationBarsPadding()
-                        .padding(horizontal = 6.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    BottomBarNavTab(
-                        icon = Icons.Rounded.Home,
-                        label = "Home",
-                        selected = activeDestination == AppDestination.WalkAndRun,
-                        onClick = onHomeClick,
-                        modifier = Modifier
-                            .weight(1f)
-                            .testTag("footer_home_button")
-                    )
-
-                    BottomBarNavTab(
-                        icon = Icons.Rounded.Group,
-                        label = "Family",
-                        selected = activeDestination == AppDestination.FamilyGroup || activeDestination == AppDestination.ReferEarn,
-                        onClick = onFriendsClick,
-                        modifier = Modifier
-                            .weight(1f)
-                            .testTag("footer_friends_button")
-                    )
-
-                    Spacer(modifier = Modifier.width(68.dp))
-
-                    BottomBarNavTab(
-                        icon = Icons.Rounded.EmojiEvents,
-                        label = "Rewards",
-                        selected = activeDestination == AppDestination.Challenges ||
-                            activeDestination == AppDestination.Leaderboard ||
-                            activeDestination == AppDestination.Reward,
-                        onClick = onReportsClick,
-                        modifier = Modifier
-                            .weight(1f)
-                            .testTag("footer_reports_button")
-                    )
-
-                    Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = if (isHoldingFooterSos) AccentSosRed else AccentSosRedSoft,
-                        border = BorderStroke(1.5.dp, AccentSosRed),
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(50.dp)
-                            .padding(horizontal = 2.dp)
-                            .clip(RoundedCornerShape(14.dp))
-                            .pointerInput(Unit) {
-                                awaitEachGesture {
-                                    awaitFirstDown(requireUnconsumed = false)
-                                    val downMs = System.currentTimeMillis()
-                                    isHoldingFooterSos = true
-                                    val upEvent = try {
-                                        waitForUpOrCancellation()
-                                    } finally {
-                                        isHoldingFooterSos = false
-                                    }
-                                    val heldMs = System.currentTimeMillis() - downMs
-                                    if (upEvent != null && heldMs in 40L..2900L) {
-                                        showFooterHoldHint = true
-                                        Toast.makeText(
-                                            context,
-                                            "Hold SOS for 3 seconds",
-                                            Toast.LENGTH_SHORT
-                                        ).show()
-                                    }
-                                }
-                            }
-                            .testTag("footer_sos_button")
-                    ) {
-                        Box(modifier = Modifier.fillMaxSize()) {
-                            if (footerHoldProgress > 0f) {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth(footerHoldProgress)
-                                        .fillMaxSize()
-                                        .background(AccentSosRed)
-                                )
-                            }
-                            Column(
-                                modifier = Modifier.fillMaxSize(),
-                                verticalArrangement = Arrangement.Center,
-                                horizontalAlignment = Alignment.CenterHorizontally
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Warning,
-                                    contentDescription = "Hold 3s for Emergency SOS",
-                                    tint = if (isHoldingFooterSos) PureWhite else AccentSosRed,
-                                    modifier = Modifier.size(19.dp)
-                                )
-                                Text(
-                                    text = if (isHoldingFooterSos) "${footerSecondsLeft}s" else "SOS 3s",
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontWeight = FontWeight.Bold
-                                    ),
-                                    color = if (isHoldingFooterSos) PureWhite else AccentSosRed,
-                                    maxLines = 1
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-
-            // Center Floating Circular Forest-to-Lime Walk Button
-            Surface(
-                onClick = onWalkClick,
-                shape = CircleShape,
-                color = LimeAccent,
-                border = BorderStroke(3.dp, walkPalette.navBarSurface),
-                shadowElevation = 10.dp,
+            BottomBarNavTab(
+                icon = Icons.Rounded.Home,
+                label = "Home",
+                selected = activeDestination == AppDestination.WalkAndRun,
+                onClick = onHomeClick,
                 modifier = Modifier
-                    .navigationBarsPadding()
-                    .offset(y = (-14).dp)
-                    .size(58.dp)
-                    .testTag("footer_walk_button")
-            ) {
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier.background(
-                        Brush.linearGradient(listOf(LimeAccent, LimeBright))
-                    )
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.DirectionsWalk,
-                        contentDescription = "Start Walking",
-                        tint = LimeDeepInk,
-                        modifier = Modifier.size(28.dp)
-                    )
-                }
-            }
+                    .weight(1f)
+                    .testTag("footer_home_button")
+            )
+
+            BottomBarNavTab(
+                icon = Icons.AutoMirrored.Rounded.DirectionsWalk,
+                label = "Activity",
+                selected = activeDestination == AppDestination.LiveGpsTracker ||
+                    activeDestination == AppDestination.Challenges,
+                onClick = onActivityClick,
+                modifier = Modifier
+                    .weight(1f)
+                    .testTag("footer_activity_button")
+            )
+
+            BottomBarNavTab(
+                icon = Icons.Rounded.CardGiftcard,
+                label = "Rewards",
+                selected = activeDestination == AppDestination.Reward ||
+                    activeDestination == AppDestination.ReferEarn ||
+                    activeDestination == AppDestination.Leaderboard,
+                onClick = onRewardsClick,
+                modifier = Modifier
+                    .weight(1f)
+                    .testTag("footer_rewards_button")
+            )
+
+            BottomBarNavTab(
+                icon = Icons.Rounded.VerifiedUser,
+                label = "Insurance",
+                selected = activeDestination == AppDestination.InsurancePlans,
+                onClick = onInsuranceClick,
+                modifier = Modifier
+                    .weight(1f)
+                    .testTag("footer_insurance_button")
+            )
+
+            BottomBarNavTab(
+                icon = Icons.Rounded.Person,
+                label = "Profile",
+                selected = activeDestination == AppDestination.Account ||
+                    activeDestination == AppDestination.Settings,
+                onClick = onProfileClick,
+                modifier = Modifier
+                    .weight(1f)
+                    .testTag("footer_profile_button")
+            )
         }
     }
 }
@@ -1860,12 +1917,18 @@ private fun BottomBarNavTab(
     val activeInk = if (walkPalette.isDark) LimeAccent else ForestGreenPrimary
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(12.dp),
-        color = if (selected) walkPalette.emeraldSoft else Color.Transparent,
-        modifier = modifier.height(50.dp)
+        shape = RoundedCornerShape(14.dp),
+        color = if (selected) {
+            if (walkPalette.isDark) walkPalette.emeraldSoft else LimeAccent.copy(alpha = 0.28f)
+        } else {
+            Color.Transparent
+        },
+        modifier = modifier.height(52.dp)
     ) {
         Column(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 2.dp),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
@@ -1873,7 +1936,7 @@ private fun BottomBarNavTab(
                 imageVector = icon,
                 contentDescription = label,
                 tint = if (selected) activeInk else walkPalette.inkSecondary,
-                modifier = Modifier.size(21.dp)
+                modifier = Modifier.size(22.dp)
             )
             Text(
                 text = label,
@@ -1882,6 +1945,7 @@ private fun BottomBarNavTab(
                 ),
                 color = if (selected) activeInk else walkPalette.inkSecondary,
                 maxLines = 1,
+                softWrap = false,
                 overflow = TextOverflow.Ellipsis
             )
         }

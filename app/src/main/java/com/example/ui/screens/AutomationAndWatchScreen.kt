@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -79,6 +80,7 @@ import com.example.data.AiDailyGenState
 import com.example.data.AppDestination
 import com.example.data.WalkSurakshaUiState
 import com.example.notifications.ReminderScheduler
+import com.example.ui.components.WalkForestTopBar
 import com.example.ui.theme.PureWhite
 import com.example.ui.theme.SurakshaGreen
 import com.example.ui.theme.SurakshaGreenBorder
@@ -87,6 +89,7 @@ import com.example.ui.theme.SurakshaGreenSoft
 import com.example.ui.theme.SurakshaOrange
 import com.example.ui.theme.SurakshaOrangeBorder
 import com.example.ui.theme.SurakshaOrangeSoft
+import com.example.ui.theme.WalkTheme
 import kotlinx.coroutines.launch
 import java.util.Locale
 
@@ -147,28 +150,19 @@ fun AutomationAndWatchScreen(
         }
     }
 
+    val walkPalette = WalkTheme.colors
+
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = walkPalette.canvasBg,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = { SnackbarHost(snackbarHostState, modifier = Modifier.navigationBarsPadding()) },
         topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text("Gemini AI & Smart Watch", style = MaterialTheme.typography.titleLarge, color = PureWhite)
-                        Text("n8n Daily 6 AM Automation + Health Connect", style = MaterialTheme.typography.labelSmall, color = PureWhite.copy(alpha = 0.9f))
-                    }
-                },
-                navigationIcon = {
-                    Row {
-                        IconButton(onClick = onOpenDrawer) {
-                            Icon(Icons.Rounded.Menu, contentDescription = "Open menu", tint = PureWhite)
-                        }
-                        IconButton(onClick = onBack) {
-                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.cd_back), tint = PureWhite)
-                        }
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = SurakshaGreen)
+            WalkForestTopBar(
+                title = "Gemini AI & Smart Watch",
+                subtitle = "n8n Daily 6 AM Automation + Health Connect",
+                onBack = onBack,
+                onOpenDrawer = onOpenDrawer,
+                coins = uiState.coins
             )
         }
     ) { innerPadding ->
@@ -191,8 +185,8 @@ fun AutomationAndWatchScreen(
                 val watch = uiState.smartWatchSnapshot
                 Card(
                     shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = PureWhite),
-                    border = BorderStroke(1.dp, SurakshaGreenBorder)
+                    colors = CardDefaults.cardColors(containerColor = walkPalette.cardSurface),
+                    border = BorderStroke(1.dp, walkPalette.cardBorder)
                 ) {
                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Row(

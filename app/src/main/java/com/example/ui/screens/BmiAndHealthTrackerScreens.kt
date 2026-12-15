@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -71,6 +72,7 @@ import com.example.data.BpSugarRecord
 import com.example.ui.components.AccentLeftBorderCard
 import com.example.ui.components.BpSugarFoodAndDietSection
 import com.example.ui.components.BpSugarTrendChartSection
+import com.example.ui.components.WalkForestTopBar
 import com.example.ui.theme.AccentTipsTeal
 import com.example.ui.theme.AccentTipsTealDark
 import com.example.ui.theme.AccentTipsTealSoft
@@ -83,6 +85,7 @@ import com.example.ui.theme.SurakshaGreen
 import com.example.ui.theme.SurakshaGreenDark
 import com.example.ui.theme.SurakshaGreenSoft
 import com.example.ui.theme.SurakshaOrange
+import com.example.ui.theme.WalkTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -118,28 +121,18 @@ fun BmiCalculatorScreen(
         }
     }
 
+    val walkPalette = WalkTheme.colors
+
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = walkPalette.canvasBg,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text(text = "BMI Calculator", style = MaterialTheme.typography.titleLarge, color = PureWhite)
-                        Text(text = "Body Mass Index • +5 Coins Reward", style = MaterialTheme.typography.labelSmall, color = PureWhite.copy(alpha = 0.9f))
-                    }
-                },
-                navigationIcon = {
-                    Row {
-                        IconButton(onClick = onOpenDrawer) {
-                            Icon(Icons.Rounded.Menu, contentDescription = "Menu", tint = PureWhite)
-                        }
-                        IconButton(onClick = onBack) {
-                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.cd_back), tint = PureWhite)
-                        }
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = SurakshaGreen)
+            WalkForestTopBar(
+                title = "BMI Calculator",
+                subtitle = "Body Mass Index • +5 Coins Reward",
+                onBack = onBack,
+                onOpenDrawer = onOpenDrawer
             )
         }
     ) { innerPadding ->
@@ -314,9 +307,9 @@ fun BmiCalculatorScreen(
 
                 savedHistory.forEach { rec ->
                     Surface(
-                        color = PureWhite,
-                        shape = RoundedCornerShape(14.dp),
-                        border = BorderStroke(1.dp, SurakshaGreenSoft),
+                        color = walkPalette.cardSurface,
+                        shape = RoundedCornerShape(16.dp),
+                        border = BorderStroke(1.dp, walkPalette.cardBorder),
                         shadowElevation = 2.dp,
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -389,32 +382,18 @@ fun BpSugarTrackerScreen(
         }
     }
 
+    val walkPalette = WalkTheme.colors
+
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = walkPalette.canvasBg,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text(text = "BP & Sugar Tracker", style = MaterialTheme.typography.titleLarge, color = PureWhite)
-                        Text(
-                            text = "Daily/Weekly/Monthly Charts • Food & Diet",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = PureWhite.copy(alpha = 0.9f)
-                        )
-                    }
-                },
-                navigationIcon = {
-                    Row {
-                        IconButton(onClick = onOpenDrawer) {
-                            Icon(Icons.Rounded.Menu, contentDescription = "Menu", tint = PureWhite)
-                        }
-                        IconButton(onClick = onBack) {
-                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.cd_back), tint = PureWhite)
-                        }
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = SurakshaGreen)
+            WalkForestTopBar(
+                title = "BP & Sugar Tracker",
+                subtitle = "Daily/Weekly/Monthly Charts • Food & Diet",
+                onBack = onBack,
+                onOpenDrawer = onOpenDrawer
             )
         }
     ) { innerPadding ->

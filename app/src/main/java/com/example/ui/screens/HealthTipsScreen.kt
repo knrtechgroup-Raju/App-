@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -64,11 +65,13 @@ import com.example.data.SafetyLocationHelper
 import com.example.data.WalkSurakshaCatalog
 import com.example.data.WalkSurakshaUiState
 import com.example.ui.components.AccentLeftBorderCard
+import com.example.ui.components.WalkForestTopBar
 import com.example.ui.theme.AccentTipsTeal
 import com.example.ui.theme.AccentTipsTealDark
 import com.example.ui.theme.AccentTipsTealSoft
 import com.example.ui.theme.PureWhite
 import com.example.ui.theme.SurakshaGreen
+import com.example.ui.theme.WalkTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -108,42 +111,21 @@ fun HealthTipsScreen(
         onShareTipBonus(tip)
     }
 
+    val walkPalette = WalkTheme.colors
+
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = walkPalette.canvasBg,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = {
             SnackbarHost(hostState = snackbarHostState, modifier = Modifier.navigationBarsPadding())
         },
         topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text(
-                            text = "Daily Health Tips",
-                            style = MaterialTheme.typography.titleLarge,
-                            color = PureWhite
-                        )
-                        Text(
-                            text = "6 AM Tip • Read +2 Coins • Share +2 Coins",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = PureWhite.copy(alpha = 0.92f)
-                        )
-                    }
-                },
-                navigationIcon = {
-                    Row {
-                        IconButton(onClick = onOpenDrawer) {
-                            Icon(Icons.Rounded.Menu, contentDescription = "Open menu", tint = PureWhite)
-                        }
-                        IconButton(onClick = onBack) {
-                            Icon(
-                                Icons.AutoMirrored.Rounded.ArrowBack,
-                                contentDescription = stringResource(R.string.cd_back),
-                                tint = PureWhite
-                            )
-                        }
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = SurakshaGreen)
+            WalkForestTopBar(
+                title = "Daily Health Tips",
+                subtitle = "6 AM Tip • Read +2 Coins • Share +2 Coins",
+                onBack = onBack,
+                onOpenDrawer = onOpenDrawer,
+                coins = uiState.coins
             )
         }
     ) { innerPadding ->

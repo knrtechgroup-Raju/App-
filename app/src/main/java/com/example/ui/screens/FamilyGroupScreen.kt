@@ -91,8 +91,11 @@ import com.example.ui.components.FamilyMapMarker
 import com.example.ui.components.HomeBottomNavigationBar
 import com.example.ui.components.LeafletOsmMapView
 import com.example.ui.components.SosHoldEmergencyCard
+import com.example.ui.components.WalkForestTopBar
+import com.example.ui.theme.ForestGreenPrimary
 import com.example.ui.theme.InkPrimary
 import com.example.ui.theme.InkSecondary
+import com.example.ui.theme.LimeAccent
 import com.example.ui.theme.PureWhite
 import com.example.ui.theme.RefBlue
 import com.example.ui.theme.RefCanvasBg
@@ -104,6 +107,7 @@ import com.example.ui.theme.SurakshaGreenSoft
 import com.example.ui.theme.SurakshaOrange
 import com.example.ui.theme.SurakshaOrangeBorder
 import com.example.ui.theme.SurakshaOrangeSoft
+import com.example.ui.theme.WalkTheme
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -148,100 +152,65 @@ fun FamilyGroupScreen(
         }
     }
 
+    val walkPalette = WalkTheme.colors
+
     Scaffold(
-        containerColor = RefCanvasBg,
+        containerColor = walkPalette.canvasBg,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = { SnackbarHost(snackbarHostState, modifier = Modifier.navigationBarsPadding()) },
         topBar = {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(PureWhite)
-                    .statusBarsPadding()
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Surface(
-                        onClick = onOpenDrawer,
-                        shape = CircleShape,
-                        color = SurfaceMuted,
-                        modifier = Modifier.size(40.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(Icons.Rounded.Menu, contentDescription = "Open menu", tint = InkPrimary, modifier = Modifier.size(20.dp))
-                        }
-                    }
-
-                    Text(
-                        text = "Family",
-                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                        color = InkPrimary
-                    )
-
-                    Surface(
-                        onClick = onBack,
-                        shape = CircleShape,
-                        color = SurfaceMuted,
-                        modifier = Modifier.size(40.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.cd_back), tint = InkPrimary, modifier = Modifier.size(20.dp))
-                        }
-                    }
-                }
-
-                // Live Location | Safe Journey Tabs matching reference
-                Row(modifier = Modifier.fillMaxWidth()) {
-                    listOf("Live Location", "Safe Journey").forEach { tab ->
-                        val isSelected = selectedFamilyTab == tab
-                        Column(
-                            modifier = Modifier
-                                .weight(1f)
-                                .clickable { selectedFamilyTab = tab }
-                                .padding(top = 4.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            Text(
-                                text = tab,
-                                style = MaterialTheme.typography.titleSmall.copy(
-                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
-                                ),
-                                color = if (isSelected) RefBlue else InkSecondary
-                            )
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Box(
+            WalkForestTopBar(
+                title = "Family Safety",
+                subtitle = "Live Location • Safe Journey • Fall Guard",
+                onBack = onBack,
+                onOpenDrawer = onOpenDrawer,
+                bottomContent = {
+                    // Live Location | Safe Journey Tabs inside Forest Header
+                    Row(modifier = Modifier.fillMaxWidth()) {
+                        listOf("Live Location", "Safe Journey").forEach { tab ->
+                            val isSelected = selectedFamilyTab == tab
+                            Column(
                                 modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(2.5.dp)
-                                    .background(if (isSelected) RefBlue else Color(0xFFEDF0F5))
-                            )
+                                    .weight(1f)
+                                    .clickable { selectedFamilyTab = tab }
+                                    .padding(top = 6.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Text(
+                                    text = tab,
+                                    style = MaterialTheme.typography.titleSmall.copy(
+                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                                    ),
+                                    color = if (isSelected) LimeAccent else PureWhite.copy(alpha = 0.72f)
+                                )
+                                Spacer(modifier = Modifier.height(8.dp))
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(3.dp)
+                                        .background(if (isSelected) LimeAccent else Color.Transparent)
+                                )
+                            }
                         }
                     }
                 }
-            }
+            )
         },
         bottomBar = {
             HomeBottomNavigationBar(
                 activeDestination = AppDestination.FamilyGroup,
                 onHomeClick = { onNavigate(AppDestination.WalkAndRun) },
-                onReportsClick = { onNavigate(AppDestination.Challenges) },
-                onFriendsClick = { onNavigate(AppDestination.FamilyGroup) },
-                onStoreClick = { onNavigate(AppDestination.Reward) },
-                onProClick = { onNavigate(AppDestination.Upgrade) },
-                onWalkClick = { onNavigate(AppDestination.LiveGpsTracker) },
-                onSosClick = onSosClick
+                onActivityClick = { onNavigate(AppDestination.LiveGpsTracker) },
+                onRewardsClick = { onNavigate(AppDestination.Reward) },
+                onInsuranceClick = { onNavigate(AppDestination.InsurancePlans) },
+                onProfileClick = { onNavigate(AppDestination.Account) }
             )
         }
     ) { innerPadding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(RefCanvasBg)
+                .background(walkPalette.canvasBg)
                 .padding(innerPadding)
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp),

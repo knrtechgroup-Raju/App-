@@ -30,6 +30,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -80,6 +81,7 @@ import com.example.ui.screens.RewardScreen
 import com.example.ui.screens.SettingsScreen
 import com.example.ui.screens.SleepTrackerScreen
 import com.example.ui.screens.SosAlertDialog
+import com.example.ui.screens.SplashScreen
 import com.example.ui.screens.UpgradeScreen
 import com.example.ui.screens.WaterTrackerScreen
 import com.example.ui.screens.WhatsAppVoiceAgentSosScreen
@@ -156,6 +158,7 @@ fun WalkSurakshaApp(
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val credentialManager = remember(context) { CredentialManager.create(context) }
     var pendingLocationAction by remember { mutableStateOf<(() -> Unit)?>(null) }
+    var showSplash by rememberSaveable { mutableStateOf(true) }
 
     LaunchedEffect(Unit) {
         FirebaseManager.attemptAutoSignIn(
@@ -231,7 +234,7 @@ fun WalkSurakshaApp(
         viewModel.triggerThreeSecondSosAlert("Footer SOS Button (3s Hold)")
     }
 
-    if (uiState.isMobileOtpLoggedIn) {
+    if (!showSplash && uiState.isMobileOtpLoggedIn) {
         // Global Safety & Celebration Overlays
         SosAlertDialog(
             sosAlertState = uiState.sosAlertState,
@@ -289,28 +292,38 @@ fun WalkSurakshaApp(
         )
     }
 
-    if (uiState.isAuthLoading) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        listOf(Color(0xFF0E744B), SurakshaGreenDark, Color(0xFF09141C))
-                    )
-                )
-        )
-        return
-    }
-
     AnimatedContent(
-        targetState = uiState.isMobileOtpLoggedIn,
+        targetState = when {
+            showSplash -> 0
+            uiState.isAuthLoading -> 1
+            !uiState.isMobileOtpLoggedIn -> 2
+            else -> 3
+        },
         transitionSpec = {
             (fadeIn(tween(420)) + scaleIn(initialScale = 0.96f))
                 .togetherWith(fadeOut(tween(260)))
         },
         label = "authGateTransition"
-    ) { isLoggedIn ->
-        if (!isLoggedIn) {
+    ) { gateState ->
+        if (gateState == 0) {
+            SplashScreen(
+                onGetStarted = { showSplash = false }
+            )
+        } else if (gateState == 1) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(
+                                com.example.ui.theme.ForestGreenDeep,
+                                com.example.ui.theme.ForestGreenPrimary,
+                                com.example.ui.theme.ForestGreenDeep
+                            )
+                        )
+                    )
+            )
+        } else if (gateState == 2) {
             MobileOtpLoginScreen(
                 initialName = uiState.userName,
                 initialMobile = uiState.userMobile,
@@ -389,7 +402,8 @@ fun WalkSurakshaApp(
                         onShareSummarySocial = { viewModel.claimGpsSummaryShareBonus() },
                         onDismissSummary = { viewModel.clearGpsSummary() },
                         onOpenDrawer = openDrawer,
-                        onBack = { viewModel.navigateHome() }
+                        onBack = { viewModel.navigateHome() },
+                        onNavigate = { dest -> viewModel.navigateTo(dest) }
                     )
                 }
 
@@ -506,7 +520,8 @@ fun WalkSurakshaApp(
                         onResetLeadState = { viewModel.resetLeadSubmissionState() },
                         onAuthUpdated = { viewModel.refreshAuthState() },
                         onOpenDrawer = openDrawer,
-                        onBack = { viewModel.navigateHome() }
+                        onBack = { viewModel.navigateHome() },
+                        onNavigate = { dest -> viewModel.navigateTo(dest) }
                     )
                 }
 

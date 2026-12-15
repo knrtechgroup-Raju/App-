@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.data.AppDestination
 import com.example.ui.components.HomeBottomNavigationBar
+import com.example.ui.components.WalkForestTopBar
 import com.example.ui.theme.InkPrimary
 import com.example.ui.theme.InkSecondary
 import com.example.ui.theme.PureWhite
@@ -57,6 +58,7 @@ import com.example.ui.theme.StepWinOrange
 import com.example.ui.theme.StepWinOrangeBorder
 import com.example.ui.theme.StepWinYellow
 import com.example.ui.theme.SurfaceMuted
+import com.example.ui.theme.WalkTheme
 import java.text.NumberFormat
 import java.util.Locale
 
@@ -99,120 +101,39 @@ fun LeaderboardScreen(
         )
     }
 
+    val walkPalette = WalkTheme.colors
+
     Scaffold(
-        containerColor = PureWhite,
+        containerColor = walkPalette.canvasBg,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(PureWhite)
-                    .statusBarsPadding()
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Surface(
-                        onClick = onBack,
-                        shape = CircleShape,
-                        color = SurfaceMuted,
-                        modifier = Modifier.size(44.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                                contentDescription = stringResource(R.string.cd_back),
-                                tint = InkPrimary,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                    }
-
-                    Text(
-                        text = "Weekly Leaderboard",
-                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                        color = InkPrimary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.testTag("leaderboard_title")
-                    )
-                }
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Surface(
-                        shape = RoundedCornerShape(50),
-                        color = SoftLightYellow,
-                        border = BorderStroke(1.dp, StepWinOrangeBorder),
-                        modifier = Modifier.height(36.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(start = 6.dp, end = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(5.dp)
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(20.dp)
-                                    .clip(CircleShape)
-                                    .background(StepWinYellow),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text("₹", fontSize = 11.sp, fontWeight = FontWeight.ExtraBold, color = PureWhite)
-                            }
-                            Text(
-                                text = "$coins",
-                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.ExtraBold),
-                                color = InkPrimary
-                            )
-                        }
-                    }
-
-                    Surface(
-                        onClick = onOpenDrawer,
-                        shape = CircleShape,
-                        color = SurfaceMuted,
-                        modifier = Modifier.size(44.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.Rounded.Menu,
-                                contentDescription = "Open menu",
-                                tint = InkPrimary,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                    }
-                }
-            }
+            WalkForestTopBar(
+                title = "Weekly Leaderboard",
+                subtitle = "Top Walkers • Bonus Coin Prizes",
+                onBack = onBack,
+                onOpenDrawer = onOpenDrawer,
+                coins = coins,
+                titleTestTag = "leaderboard_title"
+            )
         },
         bottomBar = {
             HomeBottomNavigationBar(
                 activeDestination = AppDestination.Leaderboard,
                 onHomeClick = { onNavigate(AppDestination.WalkAndRun) },
-                onReportsClick = { onNavigate(AppDestination.Challenges) },
-                onFriendsClick = { onNavigate(AppDestination.FamilyGroup) },
-                onStoreClick = { onNavigate(AppDestination.Reward) },
-                onProClick = { onNavigate(AppDestination.Upgrade) },
-                onWalkClick = { onNavigate(AppDestination.LiveGpsTracker) },
-                onSosClick = onSosClick
+                onActivityClick = { onNavigate(AppDestination.LiveGpsTracker) },
+                onRewardsClick = { onNavigate(AppDestination.Reward) },
+                onInsuranceClick = { onNavigate(AppDestination.InsurancePlans) },
+                onProfileClick = { onNavigate(AppDestination.Account) }
             )
         }
     ) { innerPadding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(PureWhite)
+                .background(walkPalette.canvasBg)
                 .padding(innerPadding)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 10.dp),
+                .padding(horizontal = 16.dp, vertical = 14.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Column(

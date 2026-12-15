@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -58,6 +59,7 @@ import androidx.compose.ui.unit.dp
 import com.example.BuildConfig
 import com.example.R
 import com.example.data.AppDestination
+import com.example.ui.components.WalkForestTopBar
 import com.example.ui.theme.PureWhite
 import com.example.ui.theme.SurakshaGreen
 import com.example.ui.theme.SurakshaGreenBorder
@@ -66,6 +68,7 @@ import com.example.ui.theme.SurakshaGreenSoft
 import com.example.ui.theme.SurakshaOrange
 import com.example.ui.theme.SurakshaOrangeBorder
 import com.example.ui.theme.SurakshaOrangeSoft
+import com.example.ui.theme.WalkTheme
 import kotlinx.coroutines.launch
 
 private const val PLAY_STORE_DESCRIPTION =
@@ -84,28 +87,18 @@ fun PlayStoreBuildScreen(
     val clipboard = LocalClipboardManager.current
     val scope = rememberCoroutineScope()
 
+    val walkPalette = WalkTheme.colors
+
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = walkPalette.canvasBg,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = { SnackbarHost(snackbarHostState, modifier = Modifier.navigationBarsPadding()) },
         topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text("Play Store Release Center", style = MaterialTheme.typography.titleLarge, color = PureWhite)
-                        Text("${BuildConfig.APPLICATION_ID} • v${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.labelSmall, color = PureWhite.copy(alpha = 0.9f))
-                    }
-                },
-                navigationIcon = {
-                    Row {
-                        IconButton(onClick = onOpenDrawer) {
-                            Icon(Icons.Rounded.Menu, contentDescription = "Open menu", tint = PureWhite)
-                        }
-                        IconButton(onClick = onBack) {
-                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.cd_back), tint = PureWhite)
-                        }
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = SurakshaGreen)
+            WalkForestTopBar(
+                title = "Play Store Release Center",
+                subtitle = "${BuildConfig.APPLICATION_ID} • v${BuildConfig.VERSION_NAME}",
+                onBack = onBack,
+                onOpenDrawer = onOpenDrawer
             )
         }
     ) { innerPadding ->
@@ -127,8 +120,8 @@ fun PlayStoreBuildScreen(
                 // App Identity & 512x512 Green Walk Icon
                 Card(
                     shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = PureWhite),
-                    border = BorderStroke(1.dp, SurakshaGreenBorder)
+                    colors = CardDefaults.cardColors(containerColor = walkPalette.cardSurface),
+                    border = BorderStroke(1.dp, walkPalette.cardBorder)
                 ) {
                     Row(
                         modifier = Modifier.padding(16.dp),

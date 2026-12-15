@@ -77,12 +77,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.credentials.CredentialManager
 import com.example.R
+import com.example.data.AppDestination
 import com.example.data.FirebaseManager
 import com.example.data.LeadSubmissionUiState
 import com.example.data.TataAiaPlan
 import com.example.data.WalkSurakshaCatalog
 import com.example.data.WalkSurakshaUiState
 import com.example.ui.components.AccentLeftBorderCard
+import com.example.ui.components.HomeBottomNavigationBar
 import com.example.ui.theme.AccentInsuranceDarkBlue
 import com.example.ui.theme.EmeraldProgress
 import com.example.ui.theme.ForestGreenDeep
@@ -108,7 +110,8 @@ fun InsurancePlansScreen(
     onResetLeadState: () -> Unit,
     onAuthUpdated: () -> Unit,
     onOpenDrawer: () -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onNavigate: (AppDestination) -> Unit = {}
 ) {
     BackHandler(onBack = onBack)
 
@@ -212,14 +215,23 @@ fun InsurancePlansScreen(
                     }
                 }
             }
+        },
+        bottomBar = {
+            HomeBottomNavigationBar(
+                activeDestination = AppDestination.InsurancePlans,
+                onHomeClick = { onNavigate(AppDestination.WalkAndRun) },
+                onActivityClick = { onNavigate(AppDestination.LiveGpsTracker) },
+                onRewardsClick = { onNavigate(AppDestination.Reward) },
+                onInsuranceClick = { onNavigate(AppDestination.InsurancePlans) },
+                onProfileClick = { onNavigate(AppDestination.Account) }
+            )
         }
     ) { innerPadding ->
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .background(walkPalette.canvasBg)
-                .padding(innerPadding)
-                .navigationBarsPadding(),
+                .padding(innerPadding),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(14.dp),
             contentPadding = PaddingValues(16.dp)

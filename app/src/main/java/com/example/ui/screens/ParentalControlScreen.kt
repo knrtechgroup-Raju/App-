@@ -124,8 +124,12 @@ import com.example.data.ParentalPolicyState
 import com.example.data.WalkSurakshaUiState
 import com.example.safety.ChildScreenMirrorService
 import com.example.ui.components.HomeBottomNavigationBar
+import com.example.ui.components.WalkForestTopBar
+import com.example.ui.theme.ForestGreenDeep
 import com.example.ui.theme.InkPrimary
 import com.example.ui.theme.InkSecondary
+import com.example.ui.theme.LimeAccent
+import com.example.ui.theme.LimeDeepInk
 import com.example.ui.theme.PureWhite
 import com.example.ui.theme.RefBlue
 import com.example.ui.theme.RefBlueSoft
@@ -133,6 +137,7 @@ import com.example.ui.theme.RefCanvasBg
 import com.example.ui.theme.SurfaceMuted
 import com.example.ui.theme.SurakshaGreen
 import com.example.ui.theme.SurakshaGreenBorder
+import com.example.ui.theme.WalkTheme
 import com.example.ui.theme.SurakshaGreenDark
 import com.example.ui.theme.SurakshaGreenSoft
 import com.example.ui.theme.SurakshaOrange
@@ -287,123 +292,82 @@ fun ParentalControlScreen(
         )
     }
 
+    val walkPalette = WalkTheme.colors
+
     Scaffold(
-        containerColor = RefCanvasBg,
+        containerColor = walkPalette.canvasBg,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = { SnackbarHost(snackbarHostState, modifier = Modifier.navigationBarsPadding()) },
         topBar = {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(PureWhite)
-                    .statusBarsPadding()
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
+            WalkForestTopBar(
+                title = "Kids Guard",
+                subtitle = "YouTube • Insta • WhatsApp • Play Store • Games",
+                onBack = onBack,
+                onOpenDrawer = onOpenDrawer,
+                bottomContent = {
+                    // Segmented Pill Role Switcher inside Dark Forest Header
                     Surface(
-                        onClick = onOpenDrawer,
-                        shape = CircleShape,
-                        color = SurfaceMuted,
-                        modifier = Modifier.size(44.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(Icons.Rounded.Menu, contentDescription = "Open menu", tint = InkPrimary, modifier = Modifier.size(20.dp))
-                        }
-                    }
-
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(
-                            text = "Kids Guard & Mirror",
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
-                            color = InkPrimary
-                        )
-                        Text(
-                            text = "YouTube • Insta • WhatsApp • Play Store • Games",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = SurakshaGreenDark
-                        )
-                    }
-
-                    Surface(
-                        onClick = onBack,
-                        shape = CircleShape,
-                        color = SurfaceMuted,
-                        modifier = Modifier.size(44.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.cd_back), tint = InkPrimary, modifier = Modifier.size(20.dp))
-                        }
-                    }
-                }
-
-                // Segmented Pill Role Switcher: Parent Dashboard | Child Phone Setup
-                Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = Color(0xFFF1F5F9),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 8.dp)
-                ) {
-                    Row(
+                        shape = RoundedCornerShape(14.dp),
+                        color = PureWhite.copy(alpha = 0.14f),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            .padding(horizontal = 14.dp)
+                            .padding(bottom = 10.dp)
                     ) {
-                        listOf(
-                            "Parent Control & Mirror",
-                            "Child Phone Setup"
-                        ).forEachIndexed { idx, label ->
-                            val selected = selectedRoleTab == idx
-                            Surface(
-                                onClick = { selectedRoleTab = idx },
-                                shape = RoundedCornerShape(10.dp),
-                                color = if (selected) PureWhite else Color.Transparent,
-                                shadowElevation = if (selected) 2.dp else 0.dp,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(40.dp)
-                                    .testTag("parental_tab_$idx")
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Text(
-                                        text = label,
-                                        style = MaterialTheme.typography.labelLarge.copy(
-                                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
-                                        ),
-                                        color = if (selected) Color(0xFF1E3A8A) else InkSecondary,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            listOf(
+                                "Parent Control & Mirror",
+                                "Child Phone Setup"
+                            ).forEachIndexed { idx, label ->
+                                val selected = selectedRoleTab == idx
+                                Surface(
+                                    onClick = { selectedRoleTab = idx },
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = if (selected) LimeAccent else Color.Transparent,
+                                    shadowElevation = if (selected) 2.dp else 0.dp,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(40.dp)
+                                        .testTag("parental_tab_$idx")
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Text(
+                                            text = label,
+                                            style = MaterialTheme.typography.labelLarge.copy(
+                                                fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Medium
+                                            ),
+                                            color = if (selected) LimeDeepInk else PureWhite.copy(alpha = 0.85f),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
                                 }
                             }
                         }
                     }
                 }
-            }
+            )
         },
         bottomBar = {
             HomeBottomNavigationBar(
                 activeDestination = AppDestination.ParentalControl,
                 onHomeClick = { onNavigate(AppDestination.WalkAndRun) },
-                onReportsClick = { onNavigate(AppDestination.Challenges) },
-                onFriendsClick = { onNavigate(AppDestination.FamilyGroup) },
-                onStoreClick = { onNavigate(AppDestination.Reward) },
-                onProClick = { onNavigate(AppDestination.Upgrade) },
-                onWalkClick = { onNavigate(AppDestination.LiveGpsTracker) },
-                onSosClick = onSosClick
+                onActivityClick = { onNavigate(AppDestination.LiveGpsTracker) },
+                onRewardsClick = { onNavigate(AppDestination.Reward) },
+                onInsuranceClick = { onNavigate(AppDestination.InsurancePlans) },
+                onProfileClick = { onNavigate(AppDestination.Account) }
             )
         }
     ) { innerPadding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(RefCanvasBg)
+                .background(walkPalette.canvasBg)
                 .padding(innerPadding)
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp),
