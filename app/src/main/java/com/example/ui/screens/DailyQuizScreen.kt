@@ -93,17 +93,49 @@ fun DailyQuizScreen(
     onOpenDrawer: () -> Unit,
     onBack: () -> Unit,
     activeQuestion: QuizQuestion = WalkSurakshaCatalog.dayOneQuizQuestion,
+    questions: List<QuizQuestion> = WalkSurakshaCatalog.dailyFiveQuizQuestions,
+    completedQuestionIds: Set<Int> = emptySet(),
+    onQuestionCompleted: (QuizQuestion) -> Unit = { onQuizCompleted(it.rewardCoins) },
     onQuizAnswerLogged: (questionTitle: String, selectedOption: String, correct: Boolean) -> Unit = { _, _, _ -> }
 ) {
     BackHandler(onBack = onBack)
 
     val context = LocalContext.current
-    val question = activeQuestion
-    var selectedOption by remember(question.id) {
-        mutableStateOf<Int?>(if (quizAlreadyCompleted) question.correctIndex else null)
+    val effectiveQuestions = remember(questions, activeQuestion) {
+        if (questions.isNotEmpty()) questions else listOf(activeQuestion)
     }
-    var isCorrectSubmitted by remember(question.id, quizAlreadyCompleted) { mutableStateOf(quizAlreadyCompleted) }
+
+    var localCompletedIds by remember(completedQuestionIds, quizAlreadyCompleted, effectiveQuestions) {
+        mutableStateOf(
+            if (quizAlreadyCompleted) {
+                completedQuestionIds + effectiveQuestions.map { it.id }
+            } else {
+                completedQuestionIds
+            }
+        )
+    }
+
+    val initialIndex = remember(effectiveQuestions) {
+        val firstUnanswered = effectiveQuestions.indexOfFirst { it.id !in localCompletedIds }
+        if (firstUnanswered >= 0) firstUnanswered else 0
+    }
+    var currentIndex by remember { mutableStateOf(initialIndex.coerceIn(0, effectiveQuestions.lastIndex)) }
+    val safeIndex = currentIndex.coerceIn(0, effectiveQuestions.lastIndex)
+    val question = effectiveQuestions[safeIndex]
+
+    val isQuestionCompleted = question.id in localCompletedIds || quizAlreadyCompleted
+    val answeredCount = effectiveQuestions.count { it.id in localCompletedIds || quizAlreadyCompleted }
+    val allQuestionsCompleted = answeredCount >= effectiveQuestions.size
+    val totalQuizCoins = effectiveQuestions.sumOf { it.rewardCoins }
+    val earnedQuizCoins = effectiveQuestions
+        .filter { it.id in localCompletedIds || quizAlreadyCompleted }
+        .sumOf { it.rewardCoins }
+
+    var selectedOption by remember(question.id, isQuestionCompleted) {
+        mutableStateOf<Int?>(if (isQuestionCompleted) question.correctIndex else null)
+    }
     var showWrongFeedback by remember(question.id) { mutableStateOf(false) }
+    var celebrateAllCompleted by remember { mutableStateOf(false) }
 
     val walkPalette = WalkTheme.colors
     val accentForest = if (walkPalette.isDark) walkPalette.limeAccent else ForestGreenPrimary
@@ -125,7 +157,7 @@ fun DailyQuizScreen(
                     .navigationBarsPadding(),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                // Curved Forest Green Hero Header + Floating Trophy Emblem (Reference Daily Quiz #5)
+                // Curved Forest Green Hero Header + Floating Trophy Emblem
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -165,14 +197,15 @@ fun DailyQuizScreen(
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                modifier = Modifier.weight(1f)
                             ) {
                                 Surface(
                                     onClick = onBack,
                                     shape = CircleShape,
                                     color = PureWhite.copy(alpha = 0.16f),
                                     modifier = Modifier
-                                        .size(44.dp)
+                                        .size(48.dp)
                                         .testTag("quiz_back_button")
                                 ) {
                                     Box(contentAlignment = Alignment.Center) {
@@ -186,14 +219,14 @@ fun DailyQuizScreen(
                                 }
                                 Column {
                                     Text(
-                                        text = bilingualText(question.titleBadge),
+                                        text = "Daily Quiz",
                                         style = MaterialTheme.typography.headlineMedium,
                                         color = PureWhite
                                     )
                                     Text(
-                                        text = "Telugu & English • Win ${question.rewardCoins} Coins",
+                                        text = "${effectiveQuestions.size} Questions • $answeredCount/${effectiveQuestions.size} Done • $totalQuizCoins Coins",
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = PureWhite.copy(alpha = 0.85f)
+                                        color = PureWhite.copy(alpha = 0.88f)
                                     )
                                 }
                             }
@@ -203,7 +236,7 @@ fun DailyQuizScreen(
                                 shape = CircleShape,
                                 color = PureWhite.copy(alpha = 0.16f),
                                 modifier = Modifier
-                                    .size(44.dp)
+                                    .size(48.dp)
                                     .testTag("quiz_menu_button")
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
@@ -220,7 +253,7 @@ fun DailyQuizScreen(
                         // Golden glowing trophy emblem
                         Box(
                             modifier = Modifier
-                                .size(72.dp)
+                                .size(68.dp)
                                 .clip(CircleShape)
                                 .background(
                                     Brush.radialGradient(
@@ -233,8 +266,68 @@ fun DailyQuizScreen(
                                 imageVector = Icons.Rounded.EmojiEvents,
                                 contentDescription = "Trophy",
                                 tint = ForestGreenDeep,
-                                modifier = Modifier.size(40.dp)
+                                modifier = Modifier.size(38.dp)
                             )
+                        }
+
+                        // 5-Question Step Selector Pills
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 2.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            effectiveQuestions.forEachIndexed { idx, q ->
+                                val done = q.id in localCompletedIds || quizAlreadyCompleted
+                                val isCurrent = idx == safeIndex
+                                val pillBg = when {
+                                    isCurrent -> LimeAccent
+                                    done -> PureWhite.copy(alpha = 0.24f)
+                                    else -> PureWhite.copy(alpha = 0.12f)
+                                }
+                                val pillBorder = when {
+                                    isCurrent -> LimeAccent
+                                    done -> LimeAccent.copy(alpha = 0.7f)
+                                    else -> PureWhite.copy(alpha = 0.24f)
+                                }
+                                val pillTextColor = if (isCurrent) ForestGreenDeep else PureWhite
+
+                                Surface(
+                                    onClick = {
+                                        currentIndex = idx
+                                        showWrongFeedback = false
+                                    },
+                                    shape = RoundedCornerShape(14.dp),
+                                    color = pillBg,
+                                    border = BorderStroke(1.dp, pillBorder),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(48.dp)
+                                        .testTag("quiz_step_pill_$idx")
+                                ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxSize(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.Center
+                                    ) {
+                                        if (done && !isCurrent) {
+                                            Icon(
+                                                imageVector = Icons.Rounded.CheckCircle,
+                                                contentDescription = "Question ${idx + 1} completed",
+                                                tint = LimeAccent,
+                                                modifier = Modifier.size(16.dp)
+                                            )
+                                        } else {
+                                            Text(
+                                                text = "Q${idx + 1}",
+                                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                                                color = pillTextColor
+                                            )
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
                 }
@@ -266,10 +359,10 @@ fun DailyQuizScreen(
                                 modifier = Modifier.align(Alignment.CenterHorizontally)
                             ) {
                                 Text(
-                                    text = "Daily Health & Suraksha Quiz",
+                                    text = "Question ${safeIndex + 1} of ${effectiveQuestions.size}",
                                     style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                                     color = accentForest,
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
+                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
                                 )
                             }
 
@@ -292,7 +385,7 @@ fun DailyQuizScreen(
 
                             question.options.forEachIndexed { index, option ->
                                 val isSelected = selectedOption == index
-                                val isCorrectOpt = isCorrectSubmitted && index == question.correctIndex
+                                val isCorrectOpt = isQuestionCompleted && index == question.correctIndex
                                 val bgColor = when {
                                     isCorrectOpt -> walkPalette.emeraldSoft
                                     isSelected -> walkPalette.emeraldSoft
@@ -306,7 +399,7 @@ fun DailyQuizScreen(
 
                                 Surface(
                                     onClick = {
-                                        if (!isCorrectSubmitted) {
+                                        if (!isQuestionCompleted) {
                                             selectedOption = index
                                             showWrongFeedback = false
                                         }
@@ -368,7 +461,7 @@ fun DailyQuizScreen(
                         }
                     }
 
-                    // Gold Prize Banner ("Win X Coins for correct answer!")
+                    // Gold Prize Banner
                     Surface(
                         shape = RoundedCornerShape(18.dp),
                         color = walkPalette.goldSoft,
@@ -396,12 +489,12 @@ fun DailyQuizScreen(
                             }
                             Column {
                                 Text(
-                                    text = "Win ${question.rewardCoins} Coins for correct answer!",
+                                    text = "Win ${question.rewardCoins} Coins for this question! ($earnedQuizCoins/$totalQuizCoins earned)",
                                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                                     color = walkPalette.goldInk
                                 )
                                 Text(
-                                    text = "Right answer chepthe ventane ${question.rewardCoins} Coins FREE!",
+                                    text = "All ${effectiveQuestions.size} questions answer cheste $totalQuizCoins Coins FREE!",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = walkPalette.inkSecondary
                                 )
@@ -409,21 +502,25 @@ fun DailyQuizScreen(
                         }
                     }
 
-                    if (!isCorrectSubmitted) {
+                    if (!isQuestionCompleted) {
                         Button(
                             onClick = {
                                 val choice = selectedOption
                                 if (choice == null) {
                                     showWrongFeedback = true
                                 } else if (choice == question.correctIndex) {
-                                    isCorrectSubmitted = true
+                                    val nextCompleted = localCompletedIds + question.id
+                                    localCompletedIds = nextCompleted
                                     showWrongFeedback = false
                                     onQuizAnswerLogged(
                                         question.questionEnglish,
                                         question.options[choice],
                                         true
                                     )
-                                    onQuizCompleted(question.rewardCoins)
+                                    onQuestionCompleted(question)
+                                    if (effectiveQuestions.all { it.id in nextCompleted }) {
+                                        celebrateAllCompleted = true
+                                    }
                                 } else {
                                     onQuizAnswerLogged(
                                         question.questionEnglish,
@@ -450,11 +547,14 @@ fun DailyQuizScreen(
                         }
                     }
 
-                    // Congrats + Confetti Banner + Share Button on Correct Answer
+                    // Congrats / Explanation Card on Correct Answer
                     AnimatedVisibility(
-                        visible = isCorrectSubmitted,
+                        visible = isQuestionCompleted,
                         enter = fadeIn() + scaleIn()
                     ) {
+                        val nextUnansweredIdx = effectiveQuestions.indexOfFirst {
+                            it.id !in localCompletedIds && !quizAlreadyCompleted
+                        }
                         Surface(
                             shape = RoundedCornerShape(22.dp),
                             color = walkPalette.cardSurface,
@@ -473,7 +573,7 @@ fun DailyQuizScreen(
                             ) {
                                 Box(
                                     modifier = Modifier
-                                        .size(64.dp)
+                                        .size(60.dp)
                                         .clip(CircleShape)
                                         .background(walkPalette.goldSoft),
                                     contentAlignment = Alignment.Center
@@ -482,13 +582,18 @@ fun DailyQuizScreen(
                                         imageVector = Icons.Rounded.EmojiEvents,
                                         contentDescription = "Winner",
                                         tint = RefGold,
-                                        modifier = Modifier.size(36.dp)
+                                        modifier = Modifier.size(34.dp)
                                     )
                                 }
                                 Text(
-                                    text = "Congrats! ${question.rewardCoins} Coins Vachayi 🎉",
+                                    text = if (allQuestionsCompleted) {
+                                        "All ${effectiveQuestions.size} Done! $totalQuizCoins Coins Vachayi 🎉"
+                                    } else {
+                                        "Congrats! +${question.rewardCoins} Coins Vachayi 🎉"
+                                    },
                                     style = MaterialTheme.typography.titleLarge,
                                     color = accentForest,
+                                    textAlign = TextAlign.Center,
                                     modifier = Modifier.testTag("quiz_congrats_text")
                                 )
                                 Text(
@@ -497,6 +602,29 @@ fun DailyQuizScreen(
                                     color = walkPalette.inkPrimary,
                                     textAlign = TextAlign.Center
                                 )
+
+                                if (nextUnansweredIdx >= 0) {
+                                    Button(
+                                        onClick = {
+                                            currentIndex = nextUnansweredIdx
+                                            showWrongFeedback = false
+                                        },
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(50.dp)
+                                            .testTag("quiz_next_button"),
+                                        shape = RoundedCornerShape(50),
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = ForestGreenPrimary,
+                                            contentColor = PureWhite
+                                        )
+                                    ) {
+                                        Text(
+                                            text = "Next Question (${nextUnansweredIdx + 1} of ${effectiveQuestions.size})",
+                                            style = MaterialTheme.typography.labelLarge
+                                        )
+                                    }
+                                }
 
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
@@ -508,7 +636,7 @@ fun DailyQuizScreen(
                                                 type = "text/plain"
                                                 putExtra(
                                                     Intent.EXTRA_TEXT,
-                                                    "Congrats! Nenu Walk & Suraksha Daily Quiz lo ${question.rewardCoins} Coins gelichanu 🎉 Meeru kooda join avvandi — Code: SURAKSHA145"
+                                                    "Congrats! Nenu Walk & Suraksha Daily Quiz lo $earnedQuizCoins Coins gelichanu ($answeredCount/${effectiveQuestions.size} Questions) 🎉 Meeru kooda join avvandi — Code: SURAKSHA145"
                                                 )
                                             }
                                             context.startActivity(
@@ -560,7 +688,7 @@ fun DailyQuizScreen(
                 }
             }
 
-            if (isCorrectSubmitted) {
+            if (celebrateAllCompleted || isQuestionCompleted) {
                 ConfettiBurstOverlay(
                     modifier = Modifier.fillMaxSize()
                 )

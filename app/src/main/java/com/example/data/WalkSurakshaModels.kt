@@ -489,6 +489,7 @@ data class WalkSurakshaUiState(
     val trialExpiresAtMs: Long = 0L,
     val showRewardAdDialog: Boolean = false,
     val quizCompletedToday: Boolean = false,
+    val completedQuizQuestionIds: Set<Int> = emptySet(),
     val redeemedVoucherCodes: Map<String, String> = emptyMap(),
     val lastRedeemedVoucher: VoucherItem? = null,
     val voucherShareRewardedIds: Set<String> = emptySet(),
@@ -503,6 +504,7 @@ data class WalkSurakshaUiState(
     val smartWatchSnapshot: SmartWatchSnapshot = SmartWatchSnapshot(),
     val aiDailyGenState: AiDailyGenState = AiDailyGenState.Idle,
     val activeDailyQuiz: QuizQuestion = WalkSurakshaCatalog.dayOneQuizQuestion,
+    val dailyQuizQuestions: List<QuizQuestion> = WalkSurakshaCatalog.dailyFiveQuizQuestions,
     val aiGeneratedTips: List<HealthTipItem> = emptyList(),
     val todayHealthTip: HealthTipItem = WalkSurakshaCatalog.defaultTodayTip(),
     val previous7DaysTips: List<HealthTipItem> = WalkSurakshaCatalog.buildPrevious7DaysExampleTips(),
@@ -577,24 +579,94 @@ data class WalkSurakshaUiState(
             healthScore >= 70 -> "Good"
             else -> "Improving"
         }
+
+    val completedDailyQuizCount: Int
+        get() {
+            val matched = dailyQuizQuestions.count { it.id in completedQuizQuestionIds }
+            return if (quizCompletedToday && matched == 0) dailyQuizQuestions.size else matched
+        }
 }
 
 object WalkSurakshaCatalog {
-    val dayOneQuizQuestion = QuizQuestion(
-        id = 1,
-        titleBadge = "Daily Health Quiz • Prize 5 Coins",
-        questionEnglish = "How many glasses of water are recommended daily for good health?",
-        questionTelugu = "Roju manchi arogyam kosam enni glassula neellu tagali?",
-        options = listOf(
-            "A) 2 Glasses",
-            "B) 4 Glasses",
-            "C) 8 Glasses (2 Liters)",
-            "D) 15 Glasses"
+    val dailyFiveQuizQuestions: List<QuizQuestion> = listOf(
+        QuizQuestion(
+            id = 1,
+            titleBadge = "Daily Quiz • 5 Questions",
+            questionEnglish = "Walking for at least 30 minutes daily can help:",
+            questionTelugu = "రోజు కనీసం 30 నిమిషాలు నడవడం వల్ల ఏ లాభం కలుగుతుంది?",
+            options = listOf(
+                "A) Improve heart health",
+                "B) Increase unhealthy weight",
+                "C) Reduce sleep quality",
+                "D) Increase daily stress"
+            ),
+            correctIndex = 0,
+            explanationBilingual = "Super! Roju 30 nimishalu nadavadam valla heart strong ga untundi & BP, stress taggutayi!",
+            rewardCoins = 5
         ),
-        correctIndex = 2,
-        explanationBilingual = "Super! Roju minimum 8 glasses neellu tagadam valla body hydrated ga untundi & immunity peruguthundi!",
-        rewardCoins = 5
+        QuizQuestion(
+            id = 2,
+            titleBadge = "Daily Quiz • 5 Questions",
+            questionEnglish = "How many glasses of water are recommended daily for good health?",
+            questionTelugu = "రోజు మంచి ఆరోగ్యం కోసం ఎన్ని గ్లాసుల నీళ్లు తాగాలి?",
+            options = listOf(
+                "A) 2 Glasses",
+                "B) 4 Glasses",
+                "C) 8 Glasses (2 Liters)",
+                "D) 15 Glasses"
+            ),
+            correctIndex = 2,
+            explanationBilingual = "Super! Roju minimum 8 glasses neellu tagadam valla body hydrated ga untundi & immunity peruguthundi!",
+            rewardCoins = 5
+        ),
+        QuizQuestion(
+            id = 3,
+            titleBadge = "Daily Quiz • 5 Questions",
+            questionEnglish = "How many hours of quality sleep do adults need every night?",
+            questionTelugu = "పెద్దవారికి ప్రతి రాత్రి ఎన్ని గంటల మంచి నిద్ర అవసరం?",
+            options = listOf(
+                "A) 3 to 4 Hours",
+                "B) 7 to 8 Hours",
+                "C) 12 to 14 Hours",
+                "D) 2 Hours only"
+            ),
+            correctIndex = 1,
+            explanationBilingual = "Correct! Roju 7-8 hours nidra pothe body recovery, memory & heart health chala baguntayi!",
+            rewardCoins = 5
+        ),
+        QuizQuestion(
+            id = 4,
+            titleBadge = "Daily Quiz • 5 Questions",
+            questionEnglish = "Which simple habit after dinner helps keep blood sugar balanced?",
+            questionTelugu = "రాత్రి భోజనం తర్వాత బ్లడ్ షుగర్ బ్యాలెన్స్ కావడానికి ఏ అలవాటు మంచిది?",
+            options = listOf(
+                "A) Sleeping immediately",
+                "B) Eating extra sweets",
+                "C) Drinking sugary soda",
+                "D) A 10-minute gentle walk"
+            ),
+            correctIndex = 3,
+            explanationBilingual = "Awesome! Ratri tinnaka 10 nimishalu slow ga nadisthe digestion & blood sugar control lo untayi!",
+            rewardCoins = 5
+        ),
+        QuizQuestion(
+            id = 5,
+            titleBadge = "Daily Quiz • 5 Questions",
+            questionEnglish = "Why are Emergency SOS & Family Insurance important for every household?",
+            questionTelugu = "ప్రతి కుటుంబానికి ఎమర్జెన్సీ SOS మరియు లైఫ్ ఇన్సూరెన్స్ ఎందుకు ముఖ్యం?",
+            options = listOf(
+                "A) Instant safety help & financial protection",
+                "B) To increase phone battery drain",
+                "C) Only for long vacations",
+                "D) Not useful for families"
+            ),
+            correctIndex = 0,
+            explanationBilingual = "Great answer! Emergency SOS immediate help istundi, Life Suraksha mee family ki full protection istundi!",
+            rewardCoins = 5
+        )
     )
+
+    val dayOneQuizQuestion: QuizQuestion = dailyFiveQuizQuestions.first()
 
     val breathingExercises = listOf(
         BreathingExercise(

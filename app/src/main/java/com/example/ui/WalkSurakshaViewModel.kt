@@ -243,6 +243,7 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
             trialExpiresAtMs = stored.trialExpiresAtMs,
             showRewardAdDialog = local.showRewardAdDialog,
             quizCompletedToday = stored.quizCompletedToday,
+            completedQuizQuestionIds = stored.completedQuizQuestionIds,
             redeemedVoucherCodes = stored.redeemedVoucherCodes,
             lastRedeemedVoucher = local.lastRedeemedVoucher,
             voucherShareRewardedIds = stored.voucherShareRewardedIds,
@@ -257,6 +258,7 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
             smartWatchSnapshot = local.smartWatchSnapshot,
             aiDailyGenState = local.aiDailyGenState,
             activeDailyQuiz = local.activeDailyQuiz,
+            dailyQuizQuestions = local.dailyQuizQuestions,
             aiGeneratedTips = local.aiGeneratedTips,
             readHealthTipIds = stored.readHealthTipIds,
             sharedHealthTipIds = stored.sharedHealthTipIds,
@@ -1545,12 +1547,31 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
         }
     }
 
-    fun logQuizAnswer(questionTitle: String, selectedOption: String, correct: Boolean) {
+    fun completeDailyQuizQuestion(question: QuizQuestion) {
+        viewModelScope.launch {
+            val total = uiState.value.dailyQuizQuestions.size.coerceAtLeast(1)
+            val credited = repository.completeQuizQuestionWithCoins(
+                questionId = question.id,
+                bonusCoins = question.rewardCoins,
+                totalQuestions = total
+            )
+            val updatedCount = (uiState.value.completedQuizQuestionIds + question.id).size
+            if (credited > 0) {
+                if (updatedCount >= total) {
+                    setStatusMessage("All $total Quiz Questions Completed! +$credited Coins 🎉")
+                } else {
+                    setStatusMessage("Correct! +$credited Coins Vachayi ($updatedCount/$total) 🎉")
+                }
+            }
+        }
+    }
+
+    fun logQuizAnswer(questionTitle: String, selectedOption: String, correct: Boolean, rewardCoins: Int = uiState.value.activeDailyQuiz.rewardCoins) {
         if (!uiState.value.isSignedIn) return
         viewModelScope.launch {
             val reward = if (correct) {
                 val mult = if (uiState.value.doubleCoinsActive) 2 else 1
-                uiState.value.activeDailyQuiz.rewardCoins * mult
+                rewardCoins * mult
             } else {
                 0
             }
@@ -2064,6 +2085,7 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
                         it.copy(
                             aiDailyGenState = AiDailyGenState.Success(generated),
                             activeDailyQuiz = newQuiz,
+                            dailyQuizQuestions = listOf(newQuiz) + WalkSurakshaCatalog.dailyFiveQuizQuestions.drop(1),
                             aiGeneratedTips = listOf(newTip) + it.aiGeneratedTips.take(9)
                         )
                     }
@@ -2512,6 +2534,7 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
         val smartWatchSnapshot: SmartWatchSnapshot = SmartWatchSnapshot(),
         val aiDailyGenState: AiDailyGenState = AiDailyGenState.Idle,
         val activeDailyQuiz: QuizQuestion = WalkSurakshaCatalog.dayOneQuizQuestion,
+        val dailyQuizQuestions: List<QuizQuestion> = WalkSurakshaCatalog.dailyFiveQuizQuestions,
         val aiGeneratedTips: List<HealthTipItem> = emptyList(),
         val crmDashboard: CrmDashboardState = CrmDashboardState(),
         val paymentUiState: PaymentUiState = PaymentUiState(),

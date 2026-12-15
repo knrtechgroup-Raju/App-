@@ -235,6 +235,9 @@ fun HomeScreen(
                     // 3. Daily Quiz Banner Card
                     HomeDailyQuizBannerCard(
                         quizCompletedToday = uiState.quizCompletedToday,
+                        completedCount = uiState.completedDailyQuizCount,
+                        totalQuestions = uiState.dailyQuizQuestions.size,
+                        totalCoins = uiState.dailyQuizQuestions.sumOf { it.rewardCoins },
                         onQuizClick = { onNavigate(AppDestination.DailyQuiz) }
                     )
 

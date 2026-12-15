@@ -474,6 +474,11 @@ fun WalkSurakshaApp(
                         onOpenDrawer = openDrawer,
                         onBack = { viewModel.navigateHome() },
                         activeQuestion = uiState.activeDailyQuiz,
+                        questions = uiState.dailyQuizQuestions,
+                        completedQuestionIds = uiState.completedQuizQuestionIds,
+                        onQuestionCompleted = { question ->
+                            viewModel.completeDailyQuizQuestion(question)
+                        },
                         onQuizAnswerLogged = { questionTitle, selectedOption, correct ->
                             viewModel.logQuizAnswer(questionTitle, selectedOption, correct)
                         }

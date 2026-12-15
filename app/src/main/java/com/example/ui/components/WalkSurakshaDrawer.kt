@@ -99,7 +99,7 @@ fun WalkSurakshaDrawerSheet(
         DrawerNavEntry(AppDestination.Challenges, "Reports", "Day / Week / Month", Icons.Rounded.EmojiEvents, "drawer_challenges"),
         DrawerNavEntry(AppDestination.Leaderboard, "Leaderboard", "Weekly Top 10", Icons.Rounded.Leaderboard, "drawer_leaderboard"),
         DrawerNavEntry(AppDestination.HealthTips, strings.navTips, "Arogya Chitkalu", Icons.Rounded.Lightbulb, "drawer_tips"),
-        DrawerNavEntry(AppDestination.DailyQuiz, strings.navQuiz, "Daily 5 Coins", Icons.Rounded.Quiz, "drawer_quiz")
+        DrawerNavEntry(AppDestination.DailyQuiz, strings.navQuiz, "5 Daily Questions • 25 Coins", Icons.Rounded.Quiz, "drawer_quiz")
     )
 
     val healthTrackersItems = listOf(

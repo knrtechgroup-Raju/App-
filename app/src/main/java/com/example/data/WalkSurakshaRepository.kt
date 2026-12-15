@@ -49,6 +49,7 @@ data class StoredProgress(
     val freeTrialUsed: Boolean = false,
     val trialExpiresAtMs: Long = 0L,
     val quizCompletedToday: Boolean = false,
+    val completedQuizQuestionIds: Set<Int> = emptySet(),
     val redeemedVoucherCodes: Map<String, String> = emptyMap(),
     val voucherShareRewardedIds: Set<String> = emptySet(),
     val readHealthTipIds: Set<String> = emptySet(),
@@ -111,6 +112,8 @@ class WalkSurakshaRepository(private val context: Context) {
         val FREE_TRIAL_USED = booleanPreferencesKey("free_trial_used")
         val TRIAL_EXPIRES_AT_MS = longPreferencesKey("trial_expires_at_ms")
         val QUIZ_COMPLETED = booleanPreferencesKey("quiz_completed_today")
+        val QUIZ_COMPLETED_DATE = stringPreferencesKey("quiz_completed_date")
+        val QUIZ_COMPLETED_QUESTION_IDS = stringPreferencesKey("quiz_completed_question_ids")
         val REDEEMED_VOUCHERS = stringPreferencesKey("redeemed_vouchers_serialized")
         val VOUCHER_SHARE_REWARDED = stringPreferencesKey("voucher_share_rewarded_ids")
         val READ_HEALTH_TIP_IDS = stringPreferencesKey("read_health_tip_ids")
@@ -183,6 +186,19 @@ class WalkSurakshaRepository(private val context: Context) {
         val isTrialExpired = savedPlanId == UpgradePlanOption.FREE_TRIAL.id &&
             trialExpiresAt > 0L && System.currentTimeMillis() > trialExpiresAt
 
+        val todayIsoForQuiz = WalkSurakshaCatalog.istDateDaysAgo(0)
+        val savedQuizDate = prefs[Keys.QUIZ_COMPLETED_DATE].orEmpty()
+        val isNewQuizDay = savedQuizDate.isNotBlank() && savedQuizDate != todayIsoForQuiz
+        val parsedQuizIds = if (isNewQuizDay) {
+            emptySet()
+        } else {
+            prefs[Keys.QUIZ_COMPLETED_QUESTION_IDS].orEmpty()
+                .split(",")
+                .mapNotNull { it.trim().toIntOrNull() }
+                .toSet()
+        }
+        val quizDoneToday = if (isNewQuizDay) false else (prefs[Keys.QUIZ_COMPLETED] ?: false)
+
         StoredProgress(
             todaySteps = todayStepsVal,
             weeklyStepGoal = prefs[Keys.WEEKLY_STEP_GOAL] ?: 50000,
@@ -210,7 +226,8 @@ class WalkSurakshaRepository(private val context: Context) {
             activePlanId = if (isTrialExpired) "" else savedPlanId,
             freeTrialUsed = prefs[Keys.FREE_TRIAL_USED] ?: false,
             trialExpiresAtMs = trialExpiresAt,
-            quizCompletedToday = prefs[Keys.QUIZ_COMPLETED] ?: false,
+            quizCompletedToday = quizDoneToday,
+            completedQuizQuestionIds = parsedQuizIds,
             redeemedVoucherCodes = parsedRedeemed,
             voucherShareRewardedIds = parsedShareIds,
             readHealthTipIds = parsedReadTips,
@@ -449,13 +466,55 @@ class WalkSurakshaRepository(private val context: Context) {
 
     suspend fun completeQuizWithCoins(bonusCoins: Int): Int {
         var credited = 0
+        val todayIso = WalkSurakshaCatalog.istDateDaysAgo(0)
         context.walkSurakshaDataStore.edit { prefs ->
-            val alreadyDone = prefs[Keys.QUIZ_COMPLETED] ?: false
+            val savedDate = prefs[Keys.QUIZ_COMPLETED_DATE].orEmpty()
+            val alreadyDone = if (savedDate.isNotBlank() && savedDate != todayIso) {
+                false
+            } else {
+                prefs[Keys.QUIZ_COMPLETED] ?: false
+            }
             if (!alreadyDone) {
                 val multiplier = if (prefs[Keys.PREMIUM_ZERO_ADS] == true) 2 else 1
                 credited = bonusCoins * multiplier
                 val currentCoins = prefs[Keys.COINS] ?: 250
                 prefs[Keys.COINS] = currentCoins + credited
+                prefs[Keys.QUIZ_COMPLETED] = true
+                prefs[Keys.QUIZ_COMPLETED_DATE] = todayIso
+            }
+        }
+        return credited
+    }
+
+    suspend fun completeQuizQuestionWithCoins(
+        questionId: Int,
+        bonusCoins: Int,
+        totalQuestions: Int
+    ): Int {
+        var credited = 0
+        val todayIso = WalkSurakshaCatalog.istDateDaysAgo(0)
+        context.walkSurakshaDataStore.edit { prefs ->
+            val savedDate = prefs[Keys.QUIZ_COMPLETED_DATE].orEmpty()
+            val existingIds = if (savedDate.isNotBlank() && savedDate != todayIso) {
+                prefs[Keys.QUIZ_COMPLETED] = false
+                mutableSetOf()
+            } else {
+                prefs[Keys.QUIZ_COMPLETED_QUESTION_IDS].orEmpty()
+                    .split(",")
+                    .mapNotNull { it.trim().toIntOrNull() }
+                    .toMutableSet()
+            }
+
+            if (!existingIds.contains(questionId)) {
+                existingIds.add(questionId)
+                val multiplier = if (prefs[Keys.PREMIUM_ZERO_ADS] == true) 2 else 1
+                credited = bonusCoins * multiplier
+                val currentCoins = prefs[Keys.COINS] ?: 250
+                prefs[Keys.COINS] = currentCoins + credited
+            }
+            prefs[Keys.QUIZ_COMPLETED_DATE] = todayIso
+            prefs[Keys.QUIZ_COMPLETED_QUESTION_IDS] = existingIds.sorted().joinToString(",")
+            if (existingIds.size >= totalQuestions.coerceAtLeast(1)) {
                 prefs[Keys.QUIZ_COMPLETED] = true
             }
         }

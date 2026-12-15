@@ -842,9 +842,13 @@ fun YourProgressGoalCard(
 @Composable
 fun HomeDailyQuizBannerCard(
     quizCompletedToday: Boolean,
+    completedCount: Int = 0,
+    totalQuestions: Int = 5,
+    totalCoins: Int = 25,
     onQuizClick: () -> Unit
 ) {
     val walkPalette = WalkTheme.colors
+    val allDone = quizCompletedToday || (totalQuestions > 0 && completedCount >= totalQuestions)
     Surface(
         onClick = onQuizClick,
         shape = RoundedCornerShape(20.dp),
@@ -883,14 +887,18 @@ fun HomeDailyQuizBannerCard(
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
-                        text = "Daily Quiz",
+                        text = "Daily Quiz ($totalQuestions Questions)",
                         style = MaterialTheme.typography.titleMedium,
                         color = walkPalette.inkPrimary
                     )
                     Text(
-                        text = if (quizCompletedToday) "Completed Today ✓" else "Win 5 Coins • Health Question",
+                        text = when {
+                            allDone -> "All $totalQuestions Completed Today ✓"
+                            completedCount > 0 -> "$completedCount/$totalQuestions Done • Win $totalCoins Coins"
+                            else -> "Win $totalCoins Coins • $totalQuestions Daily Questions"
+                        },
                         style = MaterialTheme.typography.labelSmall,
-                        color = if (quizCompletedToday) walkPalette.emerald else walkPalette.goldInk
+                        color = if (allDone) walkPalette.emerald else walkPalette.goldInk
                     )
                 }
             }
@@ -900,7 +908,7 @@ fun HomeDailyQuizBannerCard(
                 color = LimeAccent
             ) {
                 Text(
-                    text = if (quizCompletedToday) "View" else "Play",
+                    text = if (allDone) "View" else if (completedCount > 0) "Resume" else "Play",
                     style = MaterialTheme.typography.labelLarge,
                     color = LimeDeepInk,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
