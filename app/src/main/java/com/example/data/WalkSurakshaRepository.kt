@@ -21,10 +21,15 @@ data class StoredProgress(
     val todaySteps: Int = 0,
     val weeklyStepGoal: Int = 50000,
     val coins: Int = 250,
-    val waterGlasses: Int = 2,
+    val waterGlasses: Int = 6,
+    val waterIntakeMl: Int = 1500,
+    val waterCoinsEarnedToday: Int = 10,
     val waterRewardClaimed: Boolean = false,
-    val sleepHours: Float = 7.0f,
-    val sleepTimeRange: String = "10 PM - 6 AM",
+    val waterReminderEnabled: Boolean = true,
+    val waterIntakeLogs: List<WaterIntakeEntry> = defaultWaterIntakeLogs(),
+    val water7DayHistory: List<WaterDayHistoryItem> = emptyList(),
+    val sleepHours: Float = 7.5333f,
+    val sleepTimeRange: String = "10:30 PM - 6:02 AM",
     val sleepRewardClaimed: Boolean = false,
     val emergencyContacts: List<EmergencyContact> = listOf(
         EmergencyContact(1, "", ""),
@@ -82,6 +87,15 @@ fun defaultFamilyMembers(): List<FamilyMemberUi> = listOf(
     )
 )
 
+fun defaultWaterIntakeLogs(): List<WaterIntakeEntry> = listOf(
+    WaterIntakeEntry("w_seed_1", 250, "8:00 AM", "Morning"),
+    WaterIntakeEntry("w_seed_2", 250, "10:00 AM", "Mid Morning"),
+    WaterIntakeEntry("w_seed_3", 250, "12:00 PM", "Before Lunch"),
+    WaterIntakeEntry("w_seed_4", 250, "1:30 PM", "After Lunch"),
+    WaterIntakeEntry("w_seed_5", 250, "3:30 PM", "Afternoon"),
+    WaterIntakeEntry("w_seed_6", 250, "5:00 PM", "Pre-Walk")
+)
+
 class WalkSurakshaRepository(private val context: Context) {
 
     private object Keys {
@@ -89,7 +103,11 @@ class WalkSurakshaRepository(private val context: Context) {
         val WEEKLY_STEP_GOAL = intPreferencesKey("weekly_step_goal")
         val COINS = intPreferencesKey("coins")
         val WATER_GLASSES = intPreferencesKey("water_glasses")
+        val WATER_ML = intPreferencesKey("water_intake_ml")
+        val WATER_COINS_TODAY = intPreferencesKey("water_coins_earned_today")
         val WATER_REWARD_CLAIMED = booleanPreferencesKey("water_reward_claimed")
+        val WATER_REMINDER_ENABLED = booleanPreferencesKey("water_reminder_enabled")
+        val WATER_LOGS = stringPreferencesKey("water_intake_logs_serialized")
         val SLEEP_HOURS = floatPreferencesKey("sleep_hours")
         val SLEEP_TIME_RANGE = stringPreferencesKey("sleep_time_range")
         val SLEEP_REWARD_CLAIMED = booleanPreferencesKey("sleep_reward_claimed")
@@ -199,14 +217,30 @@ class WalkSurakshaRepository(private val context: Context) {
         }
         val quizDoneToday = if (isNewQuizDay) false else (prefs[Keys.QUIZ_COMPLETED] ?: false)
 
+        val savedGlasses = prefs[Keys.WATER_GLASSES] ?: 6
+        val savedWaterMl = prefs[Keys.WATER_ML] ?: (savedGlasses * 250)
+        val computedGlasses = (savedWaterMl / 250).coerceIn(0, 16)
+        val savedWaterCoins = prefs[Keys.WATER_COINS_TODAY] ?: if (savedWaterMl >= 1500) 10 else 0
+        val parsedWaterLogs = if (prefs.contains(Keys.WATER_LOGS)) {
+            parseWaterLogs(prefs[Keys.WATER_LOGS])
+        } else {
+            defaultWaterIntakeLogs()
+        }
+        val waterHistory = buildMonToSunWaterHistory(savedWaterMl)
+
         StoredProgress(
             todaySteps = todayStepsVal,
             weeklyStepGoal = prefs[Keys.WEEKLY_STEP_GOAL] ?: 50000,
             coins = prefs[Keys.COINS] ?: 250,
-            waterGlasses = prefs[Keys.WATER_GLASSES] ?: 2,
+            waterGlasses = computedGlasses,
+            waterIntakeMl = savedWaterMl,
+            waterCoinsEarnedToday = savedWaterCoins,
             waterRewardClaimed = prefs[Keys.WATER_REWARD_CLAIMED] ?: false,
-            sleepHours = prefs[Keys.SLEEP_HOURS] ?: 7.0f,
-            sleepTimeRange = prefs[Keys.SLEEP_TIME_RANGE] ?: "10 PM - 6 AM",
+            waterReminderEnabled = prefs[Keys.WATER_REMINDER_ENABLED] ?: true,
+            waterIntakeLogs = parsedWaterLogs,
+            water7DayHistory = waterHistory,
+            sleepHours = prefs[Keys.SLEEP_HOURS] ?: 7.5333f,
+            sleepTimeRange = prefs[Keys.SLEEP_TIME_RANGE] ?: "10:30 PM - 6:02 AM",
             sleepRewardClaimed = prefs[Keys.SLEEP_REWARD_CLAIMED] ?: false,
             emergencyContacts = parsedContacts,
             familyGroupCode = prefs[Keys.FAMILY_GROUP_CODE] ?: "FAM1234",
@@ -298,22 +332,138 @@ class WalkSurakshaRepository(private val context: Context) {
     }
 
     suspend fun updateWaterGlasses(delta: Int): Int {
+        val note = if (delta > 0) "1 Glass" else "Adjusted"
+        return addWaterMl(deltaMl = delta * 250, noteLabel = note)
+    }
+
+    suspend fun addWaterMl(deltaMl: Int, noteLabel: String = "Quick Add"): Int {
         var awardedCoins = 0
         context.walkSurakshaDataStore.edit { prefs ->
-            val current = prefs[Keys.WATER_GLASSES] ?: 2
-            val next = (current + delta).coerceIn(0, 16)
-            prefs[Keys.WATER_GLASSES] = next
+            val currentGlasses = prefs[Keys.WATER_GLASSES] ?: 6
+            val currentMl = prefs[Keys.WATER_ML] ?: (currentGlasses * 250)
+            val nextMl = (currentMl + deltaMl).coerceIn(0, 4000)
+            val nextGlasses = (nextMl / 250).coerceIn(0, 16)
+            prefs[Keys.WATER_ML] = nextMl
+            prefs[Keys.WATER_GLASSES] = nextGlasses
+
+            val existingLogs = if (prefs.contains(Keys.WATER_LOGS)) {
+                parseWaterLogs(prefs[Keys.WATER_LOGS]).toMutableList()
+            } else {
+                defaultWaterIntakeLogs().toMutableList()
+            }
+            if (deltaMl > 0) {
+                val timeStr = formatCurrentIstTime()
+                existingLogs.add(
+                    0,
+                    WaterIntakeEntry(
+                        id = "w_${System.currentTimeMillis()}",
+                        amountMl = deltaMl,
+                        timeLabel = timeStr,
+                        noteLabel = sanitize(noteLabel).ifBlank { "Hydration" }
+                    )
+                )
+            } else if (deltaMl < 0 && existingLogs.isNotEmpty()) {
+                existingLogs.removeAt(0)
+            }
+            prefs[Keys.WATER_LOGS] = serializeWaterLogs(existingLogs.take(12))
+
             val alreadyClaimed = prefs[Keys.WATER_REWARD_CLAIMED] ?: false
-            if (next >= 8 && !alreadyClaimed) {
+            if (nextMl >= 2000 && !alreadyClaimed) {
                 prefs[Keys.WATER_REWARD_CLAIMED] = true
                 val multiplier = if (prefs[Keys.PREMIUM_ZERO_ADS] == true) 2 else 1
-                val reward = 5 * multiplier
+                val reward = 10 * multiplier
                 val currentCoins = prefs[Keys.COINS] ?: 250
                 prefs[Keys.COINS] = currentCoins + reward
+                val prevToday = prefs[Keys.WATER_COINS_TODAY] ?: 10
+                prefs[Keys.WATER_COINS_TODAY] = prevToday + reward
                 awardedCoins = reward
             }
         }
         return awardedCoins
+    }
+
+    suspend fun removeWaterLog(entryId: String, amountMl: Int) {
+        context.walkSurakshaDataStore.edit { prefs ->
+            val currentGlasses = prefs[Keys.WATER_GLASSES] ?: 6
+            val currentMl = prefs[Keys.WATER_ML] ?: (currentGlasses * 250)
+            val nextMl = (currentMl - amountMl).coerceIn(0, 4000)
+            prefs[Keys.WATER_ML] = nextMl
+            prefs[Keys.WATER_GLASSES] = (nextMl / 250).coerceIn(0, 16)
+
+            val existingLogs = if (prefs.contains(Keys.WATER_LOGS)) {
+                parseWaterLogs(prefs[Keys.WATER_LOGS])
+            } else {
+                defaultWaterIntakeLogs()
+            }.filterNot { it.id == entryId }
+            prefs[Keys.WATER_LOGS] = serializeWaterLogs(existingLogs)
+        }
+    }
+
+    suspend fun setWaterReminderEnabled(enabled: Boolean) {
+        context.walkSurakshaDataStore.edit { prefs ->
+            prefs[Keys.WATER_REMINDER_ENABLED] = enabled
+        }
+    }
+
+    private fun parseWaterLogs(raw: String?): List<WaterIntakeEntry> {
+        if (raw.isNullOrBlank()) return emptyList()
+        return raw.split(";;").mapNotNull { chunk ->
+            val parts = chunk.split("|")
+            val ml = parts.getOrNull(1)?.toIntOrNull()
+            if (parts.size >= 4 && ml != null) {
+                WaterIntakeEntry(
+                    id = parts[0],
+                    amountMl = ml,
+                    timeLabel = parts[2],
+                    noteLabel = parts[3]
+                )
+            } else null
+        }
+    }
+
+    private fun serializeWaterLogs(items: List<WaterIntakeEntry>): String {
+        return items.joinToString(";;") {
+            "${it.id}|${it.amountMl}|${it.timeLabel}|${it.noteLabel.replace("|", " ").replace(";;", " ")}"
+        }
+    }
+
+    private fun formatCurrentIstTime(): String {
+        val cal = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("Asia/Kolkata"))
+        val fmt = java.text.SimpleDateFormat("h:mm a", java.util.Locale.US).apply {
+            timeZone = cal.timeZone
+        }
+        return fmt.format(cal.time)
+    }
+
+    private fun buildMonToSunWaterHistory(todayMl: Int): List<WaterDayHistoryItem> {
+        val cal = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("Asia/Kolkata"))
+        val todayLabel = when (cal.get(java.util.Calendar.DAY_OF_WEEK)) {
+            java.util.Calendar.MONDAY -> "Mon"
+            java.util.Calendar.TUESDAY -> "Tue"
+            java.util.Calendar.WEDNESDAY -> "Wed"
+            java.util.Calendar.THURSDAY -> "Thu"
+            java.util.Calendar.FRIDAY -> "Fri"
+            java.util.Calendar.SATURDAY -> "Sat"
+            else -> "Sun"
+        }
+        val baselineByDay = listOf(
+            "Mon" to 1250,
+            "Tue" to 1750,
+            "Wed" to 2000,
+            "Thu" to 1500,
+            "Fri" to 1750,
+            "Sat" to 2000,
+            "Sun" to 1500
+        )
+        return baselineByDay.map { (day, baseMl) ->
+            val isToday = day == todayLabel
+            WaterDayHistoryItem(
+                dayLabel = day,
+                intakeMl = if (isToday) todayMl else baseMl,
+                goalMl = 2000,
+                isToday = isToday
+            )
+        }
     }
 
     suspend fun logSleep(hours: Float, timeRange: String): Int {
@@ -323,10 +473,10 @@ class WalkSurakshaRepository(private val context: Context) {
             prefs[Keys.SLEEP_HOURS] = clamped
             prefs[Keys.SLEEP_TIME_RANGE] = timeRange
             val alreadyClaimed = prefs[Keys.SLEEP_REWARD_CLAIMED] ?: false
-            if (clamped in 7.0f..8.5f && !alreadyClaimed) {
+            if (clamped in 7.0f..9.5f && !alreadyClaimed) {
                 prefs[Keys.SLEEP_REWARD_CLAIMED] = true
                 val multiplier = if (prefs[Keys.PREMIUM_ZERO_ADS] == true) 2 else 1
-                val reward = 5 * multiplier
+                val reward = 10 * multiplier
                 val currentCoins = prefs[Keys.COINS] ?: 250
                 prefs[Keys.COINS] = currentCoins + reward
                 awardedCoins = reward

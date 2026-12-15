@@ -12,6 +12,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.scaleIn
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -47,6 +48,8 @@ import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.DirectionsRun
 import androidx.compose.material.icons.rounded.EmojiEvents
+import androidx.compose.material.icons.rounded.EventAvailable
+import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.Leaderboard
 import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.Menu
@@ -59,12 +62,20 @@ import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Stars
 import androidx.compose.material.icons.rounded.WaterDrop
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.window.Dialog
 import kotlin.random.Random
@@ -144,6 +155,7 @@ import com.example.ui.theme.RefGold
 import com.example.ui.theme.RefGoldBorder
 import com.example.ui.theme.RefGoldCardBg
 import com.example.ui.theme.RefOrange
+import com.example.ui.theme.RefOrangeDark
 import com.example.ui.theme.SoftLightYellow
 import com.example.ui.theme.StepWinGreen
 import com.example.ui.theme.StepWinGreenBorder
@@ -326,452 +338,6 @@ private fun SubPageScaffold(
             }
         }
     }
-}
-
-@Composable
-fun WaterTrackerScreen(
-    uiState: WalkSurakshaUiState,
-    strings: LocalizedStrings,
-    onUpdateWater: (Int) -> Unit,
-    onDismissBanner: () -> Unit,
-    onOpenDrawer: () -> Unit,
-    onBack: () -> Unit
-) {
-    val snackbarHostState = remember { SnackbarHostState() }
-    LaunchedEffect(uiState.statusBannerMessage) {
-        val msg = uiState.statusBannerMessage
-        if (!msg.isNullOrBlank()) {
-            snackbarHostState.showSnackbar(msg)
-            onDismissBanner()
-        }
-    }
-
-    SubPageScaffold(
-        title = strings.waterTitle,
-        subtitle = strings.waterTeluguPrompt,
-        onOpenDrawer = onOpenDrawer,
-        onBack = onBack,
-        snackbarHostState = snackbarHostState
-    ) {
-        val walkPalette = WalkTheme.colors
-        val progress = (uiState.waterGlasses.toFloat() / uiState.waterGoal).coerceIn(0f, 1f)
-        val goalComplete = uiState.waterGlasses >= uiState.waterGoal
-        val waterTitleColor = if (walkPalette.isDark) Color(0xFF7DD3FC) else AccentWaterBlueDark
-
-        AccentLeftBorderCard(
-            accentColor = AccentWaterBlue,
-            cornerRadius = 22.dp
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 22.dp, end = 20.dp, top = 20.dp, bottom = 20.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
-                AnimatedWaterGlassVisual(
-                    fillRatio = progress,
-                    isComplete = goalComplete
-                )
-
-                Text(
-                    text = "Today: ${uiState.waterGlasses} / ${uiState.waterGoal} Glasses",
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = waterTitleColor,
-                    modifier = Modifier.testTag("water_count_text")
-                )
-
-                LinearProgressIndicator(
-                    progress = { progress },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(14.dp)
-                        .clip(RoundedCornerShape(50)),
-                    color = AccentWaterBlue,
-                    trackColor = if (walkPalette.isDark) AccentWaterBlue.copy(alpha = 0.22f) else AccentWaterBlueSoft
-                )
-
-                Text(
-                    text = "${strings.waterTeluguPrompt} • 8 Glasses = +5 Coins",
-                    style = MaterialTheme.typography.titleSmall,
-                    color = walkPalette.inkSecondary
-                )
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    OutlinedButton(
-                        onClick = { onUpdateWater(-1) },
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(50.dp),
-                        shape = RoundedCornerShape(14.dp),
-                        border = BorderStroke(1.dp, AccentWaterBlue),
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = waterTitleColor)
-                    ) {
-                        Icon(Icons.Rounded.Remove, contentDescription = null)
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("-1 Glass")
-                    }
-                    Button(
-                        onClick = { onUpdateWater(1) },
-                        modifier = Modifier
-                            .weight(1.4f)
-                            .height(50.dp)
-                            .testTag("water_add_glass_button"),
-                        shape = RoundedCornerShape(14.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = AccentWaterBlue,
-                            contentColor = PureWhite
-                        )
-                    ) {
-                        Icon(Icons.Rounded.Add, contentDescription = null)
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("+ Add Glass")
-                    }
-                }
-            }
-        }
-
-        AnimatedVisibility(
-            visible = goalComplete,
-            enter = fadeIn() + scaleIn()
-        ) {
-            AccentLeftBorderCard(
-                accentColor = AccentWaterBlue,
-                cornerRadius = 20.dp,
-                modifier = Modifier.testTag("water_complete_card")
-            ) {
-                Row(
-                    modifier = Modifier.padding(start = 18.dp, end = 16.dp, top = 16.dp, bottom = 16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(50.dp)
-                            .clip(CircleShape)
-                            .background(AccentWaterBlue),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.WaterDrop,
-                            contentDescription = null,
-                            tint = PureWhite,
-                            modifier = Modifier.size(28.dp)
-                        )
-                    }
-                    Column {
-                        Text(
-                            text = "Target Complete! 8/8 Glasses = +5 Coins 💧🎉",
-                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                            color = waterTitleColor
-                        )
-                        Text(
-                            text = "Shabash! Ee roju hydration goal complete chesaru.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = walkPalette.inkPrimary
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun AnimatedWaterGlassVisual(
-    fillRatio: Float,
-    isComplete: Boolean
-) {
-    val infiniteTransition = rememberInfiniteTransition(label = "waterWave")
-    val wavePhase by infiniteTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = (2f * Math.PI).toFloat(),
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1800),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "wavePhase"
-    )
-
-    Box(
-        modifier = Modifier.size(120.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val radius = size.minDimension / 2f - 4.dp.toPx()
-            drawCircle(
-                color = AccentWaterBlueSoft,
-                radius = radius
-            )
-            if (fillRatio > 0f) {
-                val waterTopY = size.height * (1f - fillRatio.coerceIn(0f, 1f))
-                val path = Path().apply {
-                    moveTo(0f, size.height)
-                    lineTo(0f, waterTopY)
-                    val steps = 20
-                    for (i in 0..steps) {
-                        val x = (i / steps.toFloat()) * size.width
-                        val waveOffset = sin(wavePhase + i * 0.5f) * 5.dp.toPx()
-                        lineTo(x, (waterTopY + waveOffset).coerceIn(0f, size.height))
-                    }
-                    lineTo(size.width, size.height)
-                    close()
-                }
-                drawPath(
-                    path = path,
-                    color = if (isComplete) AccentWaterBlue else Color(0xFF42A5F5)
-                )
-            }
-            drawCircle(
-                color = AccentWaterBlue,
-                radius = radius,
-                style = androidx.compose.ui.graphics.drawscope.Stroke(width = 4.dp.toPx())
-            )
-        }
-        Icon(
-            imageVector = Icons.Rounded.WaterDrop,
-            contentDescription = "Water Drinking Celebration",
-            tint = if (fillRatio > 0.35f) PureWhite else AccentWaterBlue,
-            modifier = Modifier.size(42.dp)
-        )
-    }
-}
-
-@Composable
-fun SleepTrackerScreen(
-    uiState: WalkSurakshaUiState,
-    strings: LocalizedStrings,
-    onLogSleep: (Float, String) -> Unit,
-    onDismissBanner: () -> Unit,
-    onOpenDrawer: () -> Unit,
-    onBack: () -> Unit
-) {
-    val snackbarHostState = remember { SnackbarHostState() }
-    var draftHours by remember(uiState.sleepHours) { mutableFloatStateOf(uiState.sleepHours) }
-    var selectedSchedule by remember(uiState.sleepTimeRange) { mutableStateOf(uiState.sleepTimeRange) }
-    val schedules = listOf("10 PM - 6 AM", "10:30 PM - 6:30 AM", "11 PM - 6 AM")
-
-    LaunchedEffect(uiState.statusBannerMessage) {
-        val msg = uiState.statusBannerMessage
-        if (!msg.isNullOrBlank()) {
-            snackbarHostState.showSnackbar(msg)
-            onDismissBanner()
-        }
-    }
-
-    val infiniteTransition = rememberInfiniteTransition(label = "sleepStars")
-    val starPulse by infiniteTransition.animateFloat(
-        initialValue = 0.5f,
-        targetValue = 1.0f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(1100),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "starPulse"
-    )
-
-    SubPageScaffold(
-        title = strings.sleepTitle,
-        subtitle = strings.sleepTeluguPrompt,
-        onOpenDrawer = onOpenDrawer,
-        onBack = onBack,
-        snackbarHostState = snackbarHostState
-    ) {
-        val walkPalette = WalkTheme.colors
-        val sleepInk = if (walkPalette.isDark) Color(0xFFC4B5FD) else AccentSleepPurpleDark
-        val sleepSoftBg = if (walkPalette.isDark) AccentSleepPurple.copy(alpha = 0.2f) else AccentSleepPurpleSoft
-
-        AccentLeftBorderCard(
-            accentColor = AccentSleepPurple,
-            cornerRadius = 22.dp
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 22.dp, end = 20.dp, top = 20.dp, bottom = 20.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(14.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(64.dp)
-                            .clip(CircleShape)
-                            .background(sleepSoftBg),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.NightsStay,
-                            contentDescription = "Moon Icon",
-                            tint = if (walkPalette.isDark) Color(0xFFC4B5FD) else AccentSleepPurple,
-                            modifier = Modifier.size((32 * (0.9f + 0.1f * starPulse)).dp)
-                        )
-                    }
-                    Column {
-                        Text(
-                            text = "Last Night: ${formatSleepHours(draftHours)} Hours",
-                            style = MaterialTheme.typography.headlineSmall,
-                            color = sleepInk,
-                            modifier = Modifier.testTag("sleep_hours_text")
-                        )
-                        Text(
-                            text = "Target: 7-8 Hours • +5 Coins",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = if (walkPalette.isDark) Color(0xFFA78BFA) else AccentSleepPurple
-                        )
-                    }
-                }
-
-                LinearProgressIndicator(
-                    progress = { (draftHours / 8.0f).coerceIn(0f, 1f) },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(12.dp)
-                        .clip(RoundedCornerShape(50))
-                        .testTag("sleep_progress_bar"),
-                    color = AccentSleepPurple,
-                    trackColor = sleepSoftBg
-                )
-
-                Surface(
-                    color = sleepSoftBg,
-                    shape = RoundedCornerShape(14.dp),
-                    border = BorderStroke(1.dp, AccentSleepPurple.copy(alpha = 0.25f)),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        modifier = Modifier.padding(12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Bedtime,
-                            contentDescription = "Moon",
-                            tint = sleepInk
-                        )
-                        Column {
-                            Text(
-                                text = "Sleep Time: $selectedSchedule",
-                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                color = sleepInk
-                            )
-                            Text(
-                                text = "Manchi Nidra = Manchi Arogyam",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = walkPalette.inkSecondary
-                            )
-                        }
-                    }
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    schedules.forEach { slot ->
-                        FilterChip(
-                            selected = selectedSchedule == slot,
-                            onClick = { selectedSchedule = slot },
-                            label = {
-                                Text(
-                                    text = slot,
-                                    style = MaterialTheme.typography.labelSmall
-                                )
-                            },
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = sleepSoftBg,
-                                selectedLabelColor = sleepInk
-                            ),
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                }
-
-                Slider(
-                    value = draftHours,
-                    onValueChange = { raw ->
-                        draftHours = kotlin.math.round(raw * 2f) / 2f
-                    },
-                    valueRange = 4f..10f,
-                    colors = SliderDefaults.colors(
-                        thumbColor = AccentSleepPurple,
-                        activeTrackColor = AccentSleepPurple,
-                        inactiveTrackColor = sleepSoftBg
-                    )
-                )
-
-                Button(
-                    onClick = { onLogSleep(draftHours, selectedSchedule) },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(50.dp)
-                        .testTag("log_sleep_button"),
-                    shape = RoundedCornerShape(14.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = AccentSleepPurple,
-                        contentColor = PureWhite
-                    )
-                ) {
-                    Icon(Icons.Rounded.Bedtime, contentDescription = null)
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("Log Sleep", style = MaterialTheme.typography.labelLarge)
-                }
-            }
-        }
-
-        AnimatedVisibility(
-            visible = uiState.sleepRewardClaimed || (uiState.sleepHours in 7.0f..8.5f),
-            enter = fadeIn() + scaleIn()
-        ) {
-            AccentLeftBorderCard(
-                accentColor = AccentSleepPurple,
-                cornerRadius = 20.dp,
-                modifier = Modifier.testTag("sleep_complete_card")
-            ) {
-                Row(
-                    modifier = Modifier.padding(start = 18.dp, end = 16.dp, top = 16.dp, bottom = 16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(50.dp)
-                            .clip(CircleShape)
-                            .background(AccentSleepPurple),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.NightsStay,
-                            contentDescription = "Sleeping Celebration",
-                            tint = PureWhite,
-                            modifier = Modifier.size((28 * (0.85f + 0.15f * starPulse)).dp)
-                        )
-                    }
-                    Column {
-                        Text(
-                            text = "Target Complete! 7-8 Hours = +5 Coins 🌙✨",
-                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                            color = sleepInk
-                        )
-                        Text(
-                            text = "Manchi Nidra = Manchi Arogyam! Morning walk ki full energy ready.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = walkPalette.inkPrimary
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-private fun formatSleepHours(hours: Float): String {
-    return if (hours % 1f == 0f) hours.toInt().toString() else String.format(Locale.US, "%.1f", hours)
 }
 
 private enum class ReportRangeTab(val label: String) {
@@ -1500,9 +1066,11 @@ fun RewardScreen(
 
     BackHandler(onBack = onBack)
     val rewardScrollState = rememberScrollState()
+    var sheetTopY by remember { mutableIntStateOf(950) }
+    var historyOffsetInSheet by remember { mutableIntStateOf(0) }
 
     Scaffold(
-        containerColor = walkPalette.canvasBg,
+        containerColor = walkPalette.heroTop,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = {
             SnackbarHost(
@@ -1524,7 +1092,11 @@ fun RewardScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(walkPalette.canvasBg)
+                .background(
+                    Brush.verticalGradient(
+                        colors = listOf(walkPalette.heroTop, walkPalette.heroMid, walkPalette.heroBottom)
+                    )
+                )
                 .padding(innerPadding)
         ) {
             Column(
@@ -1533,26 +1105,21 @@ fun RewardScreen(
                     .verticalScroll(rewardScrollState),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                // Full-bleed curved Deep Forest Green My Coins Hero Header (#0A3D2A -> #0F5C3F)
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(bottomStart = 32.dp, bottomEnd = 32.dp))
-                        .background(
-                            Brush.verticalGradient(
-                                colors = listOf(walkPalette.heroTop, walkPalette.heroMid, walkPalette.heroBottom)
-                            )
-                        )
-                ) {
+                // Full-screen Dark Forest Green My Coins Showcase matching Reference Phone #4
+                Box(modifier = Modifier.fillMaxWidth()) {
                     Canvas(modifier = Modifier.matchParentSize()) {
                         drawCircle(
                             brush = Brush.radialGradient(
-                                colors = listOf(LimeAccent.copy(alpha = 0.24f), Color.Transparent),
-                                center = Offset(size.width * 0.5f, size.height * 0.42f),
-                                radius = size.maxDimension * 0.58f
+                                colors = listOf(
+                                    Color(0xFF22C55E).copy(alpha = 0.22f),
+                                    Color(0xFFFACC15).copy(alpha = 0.08f),
+                                    Color.Transparent
+                                ),
+                                center = Offset(size.width * 0.5f, size.height * 0.24f),
+                                radius = size.maxDimension * 0.45f
                             ),
-                            center = Offset(size.width * 0.5f, size.height * 0.42f),
-                            radius = size.maxDimension * 0.58f
+                            center = Offset(size.width * 0.5f, size.height * 0.24f),
+                            radius = size.maxDimension * 0.45f
                         )
                     }
 
@@ -1562,11 +1129,10 @@ fun RewardScreen(
                             .align(Alignment.Center)
                             .fillMaxWidth()
                             .statusBarsPadding()
-                            .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                            .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 22.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        // Top Bar: Back + My Coins + Drawer Menu
+                        // Top Header: Gold Coin Icon + "My Coins" + Menu
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
@@ -1577,40 +1143,18 @@ fun RewardScreen(
                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                                 modifier = Modifier.weight(1f)
                             ) {
-                                Surface(
-                                    onClick = onBack,
-                                    shape = CircleShape,
-                                    color = PureWhite.copy(alpha = 0.16f),
-                                    border = BorderStroke(1.dp, PureWhite.copy(alpha = 0.22f)),
-                                    modifier = Modifier.size(44.dp)
-                                ) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        Icon(
-                                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                                            contentDescription = stringResource(R.string.cd_back),
-                                            tint = PureWhite,
-                                            modifier = Modifier.size(20.dp)
-                                        )
-                                    }
-                                }
-                                Column {
-                                    Text(
-                                        text = "My Coins",
-                                        style = MaterialTheme.typography.headlineMedium,
-                                        color = PureWhite
-                                    )
-                                    Text(
-                                        text = "Rewards & History",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = LimeAccent.copy(alpha = 0.9f)
-                                    )
-                                }
+                                HeaderGoldCoinBadge(modifier = Modifier.size(34.dp))
+                                Text(
+                                    text = "My Coins",
+                                    style = MaterialTheme.typography.headlineMedium,
+                                    color = PureWhite
+                                )
                             }
 
                             Surface(
                                 onClick = onOpenDrawer,
                                 shape = CircleShape,
-                                color = PureWhite.copy(alpha = 0.16f),
+                                color = PureWhite.copy(alpha = 0.14f),
                                 border = BorderStroke(1.dp, PureWhite.copy(alpha = 0.22f)),
                                 modifier = Modifier.size(44.dp)
                             ) {
@@ -1625,7 +1169,33 @@ fun RewardScreen(
                             }
                         }
 
-                        StackedGoldCoinsEmblem(modifier = Modifier.size(96.dp))
+                        Spacer(modifier = Modifier.height(6.dp))
+
+                        // Big Gold Coins Pile Illustration smoothly blended into dark green hero
+                        Image(
+                            painter = painterResource(id = R.drawable.img_gold_coins_pile_1797363511721),
+                            contentDescription = "Gold coins pile",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .fillMaxWidth(0.76f)
+                                .height(164.dp)
+                                .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                                .drawWithContent {
+                                    drawContent()
+                                    drawRect(
+                                        brush = Brush.radialGradient(
+                                            colorStops = arrayOf(
+                                                0.0f to Color.Black,
+                                                0.55f to Color.Black,
+                                                1.0f to Color.Transparent
+                                            ),
+                                            center = Offset(size.width / 2f, size.height / 2f),
+                                            radius = size.maxDimension * 0.52f
+                                        ),
+                                        blendMode = BlendMode.DstIn
+                                    )
+                                }
+                        )
 
                         Text(
                             text = "${uiState.coins}",
@@ -1637,595 +1207,647 @@ fun RewardScreen(
                         Text(
                             text = "Walking Coins",
                             style = MaterialTheme.typography.titleMedium,
-                            color = PureWhite.copy(alpha = 0.88f)
+                            color = PureWhite.copy(alpha = 0.9f)
                         )
 
-                        Spacer(modifier = Modifier.height(2.dp))
+                        Spacer(modifier = Modifier.height(14.dp))
 
-                        // Gold Banner Pill: "Walk More Earn More"
+                        // Yellow CTA Button: "Walk More Earn More" with coins icon
                         Surface(
+                            onClick = { onNavigate(AppDestination.LiveGpsTracker) },
                             shape = RoundedCornerShape(18.dp),
-                            border = BorderStroke(1.dp, Color(0xFFFDE68A)),
-                            shadowElevation = 4.dp,
-                            modifier = Modifier.fillMaxWidth()
+                            border = BorderStroke(1.5.dp, Color(0xFFFEF08A)),
+                            shadowElevation = 6.dp,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("walk_more_earn_more_button")
                         ) {
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .background(
                                         Brush.horizontalGradient(
-                                            colors = listOf(Color(0xFFFCD34D), Color(0xFFF59E0B), Color(0xFFFBBF24))
+                                            colors = listOf(
+                                                Color(0xFFFDE68A),
+                                                Color(0xFFFACC15),
+                                                Color(0xFFF59E0B)
+                                            )
                                         )
                                     )
-                                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                                    .padding(horizontal = 16.dp, vertical = 13.dp),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.Center
+                                horizontalArrangement = Arrangement.SpaceBetween
                             ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(30.dp)
-                                        .clip(CircleShape)
-                                        .background(ForestGreenDeep),
-                                    contentAlignment = Alignment.Center
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                                 ) {
-                                    Text(
-                                        text = "₹",
-                                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.ExtraBold),
-                                        color = RefGold
-                                    )
-                                }
-                                Spacer(modifier = Modifier.width(10.dp))
-                                Column {
+                                    HeaderGoldCoinBadge(modifier = Modifier.size(34.dp))
                                     Text(
                                         text = "Walk More Earn More",
-                                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
+                                        style = MaterialTheme.typography.titleMedium.copy(
+                                            fontWeight = FontWeight.ExtraBold,
+                                            fontSize = 17.sp
+                                        ),
                                         color = ForestGreenDeep
                                     )
-                                    Text(
-                                        text = "1,000 Steps = +10 Coins • Instant Vouchers",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = ForestGreenDeep.copy(alpha = 0.85f)
-                                    )
+                                }
+                                Surface(
+                                    shape = CircleShape,
+                                    color = ForestGreenDeep.copy(alpha = 0.12f),
+                                    modifier = Modifier.size(28.dp)
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(
+                                            imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                                            contentDescription = null,
+                                            tint = ForestGreenDeep,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                    }
                                 }
                             }
                         }
-                    }
-                }
 
-                Column(
-                    modifier = Modifier
-                        .widthIn(max = 600.dp)
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
-                ) {
-                    // How to Earn? 2x3 Grid (Reference My Coins)
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
+                        Spacer(modifier = Modifier.height(18.dp))
+
+                        // Section Heading: "How to Earn?" on Dark Green
                         Text(
                             text = "How to Earn?",
-                            style = MaterialTheme.typography.titleLarge,
-                            color = walkPalette.inkPrimary
+                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                            color = PureWhite,
+                            modifier = Modifier.fillMaxWidth()
                         )
-                        Text(
-                            text = "View History →",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = accentForest,
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(8.dp))
-                                .clickable {
-                                    scope.launch { rewardScrollState.animateScrollTo(820) }
-                                }
-                                .padding(horizontal = 6.dp, vertical = 2.dp)
+
+                        Spacer(modifier = Modifier.height(12.dp))
+
+                        // 6 White Rounded Boxes (2 rows x 3 columns)
+                        val earnWays = listOf(
+                            Triple("Walking\nCoins", Icons.AutoMirrored.Rounded.DirectionsWalk, Color(0xFFF59E0B) to { onNavigate(AppDestination.LiveGpsTracker) }),
+                            Triple("Running\nCoins", Icons.Rounded.DirectionsRun, ForestGreenPrimary to { onNavigate(AppDestination.LiveGpsTracker) }),
+                            Triple("Quiz\nRewards", Icons.Rounded.Quiz, Color(0xFFE11D48) to { onNavigate(AppDestination.DailyQuiz) }),
+                            Triple("Referral\nRewards", Icons.Rounded.PersonAdd, Color(0xFF0284C7) to { onNavigateRefer() }),
+                            Triple("Daily Login\nBonus", Icons.Rounded.EventAvailable, RefOrangeDark to onOpenRewardAd),
+                            Triple("Streak\nRewards", Icons.Rounded.LocalFireDepartment, Color(0xFFEAB308) to { onNavigate(AppDestination.Challenges) })
                         )
-                    }
 
-        val earnWays = listOf(
-            Triple("Walking\nCoins", Icons.AutoMirrored.Rounded.DirectionsWalk, ForestGreenPrimary to { onNavigate(AppDestination.LiveGpsTracker) }),
-            Triple("Running\nCoins", Icons.Rounded.DirectionsRun, EmeraldProgress to { onNavigate(AppDestination.LiveGpsTracker) }),
-            Triple("Quiz\nRewards", Icons.Rounded.Quiz, Color(0xFFE11D48) to { onNavigate(AppDestination.DailyQuiz) }),
-            Triple("Referral\nRewards", Icons.Rounded.PersonAdd, AccentWaterBlue to { onNavigateRefer() }),
-            Triple("Daily Login\nBonus", Icons.Rounded.Stars, RefOrange to onOpenRewardAd),
-            Triple("Streak\nRewards", Icons.Rounded.LocalFireDepartment, RefGold to { onNavigate(AppDestination.Challenges) })
-        )
-
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            earnWays.chunked(3).forEach { rowItems ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    rowItems.forEach { (label, icon, colorAndAction) ->
-                        val (badgeColor, onTileClick) = colorAndAction
-                        Surface(
-                            onClick = onTileClick,
-                            shape = RoundedCornerShape(18.dp),
-                            color = walkPalette.cardSurface,
-                            border = BorderStroke(1.dp, walkPalette.cardBorder),
-                            shadowElevation = 1.dp,
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = 12.dp, horizontal = 6.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(40.dp)
-                                        .clip(CircleShape)
-                                        .background(badgeColor.copy(alpha = if (walkPalette.isDark) 0.24f else 0.14f)),
-                                    contentAlignment = Alignment.Center
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            earnWays.chunked(3).forEach { rowItems ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                                 ) {
-                                    Icon(
-                                        imageVector = icon,
-                                        contentDescription = label.replace("\n", " "),
-                                        tint = badgeColor,
-                                        modifier = Modifier.size(21.dp)
-                                    )
+                                    rowItems.forEach { (label, icon, colorAndAction) ->
+                                        val (badgeColor, onTileClick) = colorAndAction
+                                        Surface(
+                                            onClick = onTileClick,
+                                            shape = RoundedCornerShape(18.dp),
+                                            color = PureWhite,
+                                            border = BorderStroke(1.dp, PureWhite.copy(alpha = 0.85f)),
+                                            shadowElevation = 3.dp,
+                                            modifier = Modifier.weight(1f)
+                                        ) {
+                                            Column(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .padding(vertical = 13.dp, horizontal = 6.dp),
+                                                horizontalAlignment = Alignment.CenterHorizontally,
+                                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                                            ) {
+                                                Box(
+                                                    modifier = Modifier
+                                                        .size(44.dp)
+                                                        .clip(CircleShape)
+                                                        .background(badgeColor.copy(alpha = 0.16f)),
+                                                    contentAlignment = Alignment.Center
+                                                ) {
+                                                    Icon(
+                                                        imageVector = icon,
+                                                        contentDescription = label.replace("\n", " "),
+                                                        tint = badgeColor,
+                                                        modifier = Modifier.size(24.dp)
+                                                    )
+                                                }
+                                                Text(
+                                                    text = label,
+                                                    style = MaterialTheme.typography.labelSmall.copy(
+                                                        fontWeight = FontWeight.Bold,
+                                                        lineHeight = 15.sp
+                                                    ),
+                                                    color = ForestGreenDeep,
+                                                    textAlign = TextAlign.Center,
+                                                    maxLines = 2
+                                                )
+                                            }
+                                        }
+                                    }
                                 }
-                                Text(
-                                    text = label,
-                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                                    color = walkPalette.inkPrimary,
-                                    textAlign = TextAlign.Center,
-                                    maxLines = 2
-                                )
                             }
                         }
-                    }
-                }
-            }
-        }
 
-        // Lime Green Primary Redeem CTA
-        Button(
-            onClick = {
-                val firstAffordable = WalkSurakshaCatalog.voucherCatalog.firstOrNull { uiState.coins >= it.costCoins }
-                if (firstAffordable != null) {
-                    onRedeemVoucher(firstAffordable)
-                } else {
-                    scope.launch { snackbarHostState.showSnackbar("Collect 50+ Coins to redeem gift cards!") }
-                }
-            },
-            shape = RoundedCornerShape(50),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = Color.Transparent,
-                contentColor = LimeDeepInk
-            ),
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(52.dp)
-                .clip(RoundedCornerShape(50))
-                .background(Brush.horizontalGradient(listOf(LimeAccent, LimeBright)))
-                .testTag("wallet_redeem_now_button")
-        ) {
-            Text(
-                text = "Redeem Gift Voucher",
-                style = MaterialTheme.typography.labelLarge
-            )
-            Spacer(modifier = Modifier.width(6.dp))
-            Icon(
-                imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
-                contentDescription = null,
-                modifier = Modifier.size(18.dp)
-            )
-        }
+                        Spacer(modifier = Modifier.height(16.dp))
 
-        // Redeem & Win Quick Brand Row
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = "Redeem & Win",
-                style = MaterialTheme.typography.titleLarge,
-                color = walkPalette.inkPrimary
-            )
-            Text(
-                text = "View all",
-                style = MaterialTheme.typography.labelLarge,
-                color = accentForest
-            )
-        }
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            listOf(
-                Triple("Recharge", "50c", ForestGreenSoft to ForestGreenPrimary),
-                Triple("Amazon", "100c", RefGoldCardBg to RefOrange),
-                Triple("Flipkart", "100c", AccentWaterBlueSoft to AccentWaterBlueDark),
-                Triple("Paytm", "50c", ForestGreenSoft to EmeraldProgress)
-            ).forEachIndexed { idx, (brand, cost, colors) ->
-                Surface(
-                    onClick = {
-                        val voucher = WalkSurakshaCatalog.voucherCatalog.getOrNull(idx)
-                        if (voucher != null && uiState.coins >= voucher.costCoins) {
-                            onRedeemVoucher(voucher)
-                        } else {
-                            scope.launch { snackbarHostState.showSnackbar("Collect $cost Coins to redeem $brand!") }
-                        }
-                    },
-                    shape = RoundedCornerShape(16.dp),
-                    color = walkPalette.cardSurface,
-                    border = BorderStroke(1.dp, walkPalette.cardBorder),
-                    shadowElevation = 1.dp,
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Column(
-                        modifier = Modifier.padding(vertical = 12.dp, horizontal = 4.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Box(
+                        // Light Green CTA Button: "View History ->"
+                        Button(
+                            onClick = {
+                                scope.launch {
+                                    rewardScrollState.animateScrollTo((sheetTopY + historyOffsetInSheet).coerceAtLeast(0))
+                                }
+                            },
+                            shape = RoundedCornerShape(50),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = Color.Transparent,
+                                contentColor = LimeDeepInk
+                            ),
                             modifier = Modifier
-                                .size(38.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(if (walkPalette.isDark) colors.second.copy(alpha = 0.22f) else colors.first),
-                            contentAlignment = Alignment.Center
+                                .fillMaxWidth()
+                                .height(52.dp)
+                                .clip(RoundedCornerShape(50))
+                                .background(Brush.horizontalGradient(listOf(LimeBright, LimeAccent)))
+                                .testTag("view_coins_history_button")
                         ) {
                             Text(
-                                text = brand.first().toString(),
-                                style = MaterialTheme.typography.titleMedium,
-                                color = colors.second
+                                text = "View History",
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    fontSize = 16.sp,
+                                    fontWeight = FontWeight.ExtraBold
+                                )
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                                contentDescription = null,
+                                modifier = Modifier.size(19.dp)
                             )
                         }
-                        Text(
-                            text = brand,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = walkPalette.inkPrimary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
-            }
-        }
-
-        // Two Cards: Total Earned & Total Spent
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Surface(
-                shape = RoundedCornerShape(20.dp),
-                color = walkPalette.emeraldSoft,
-                border = BorderStroke(1.dp, walkPalette.cardBorder),
-                modifier = Modifier.weight(1f)
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(3.dp)
-                ) {
-                    Text(
-                        text = "$totalEarnedDisplay",
-                        style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),
-                        color = walkPalette.inkPrimary
-                    )
-                    Text(
-                        text = "Total Earned",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = accentForest
-                    )
-                }
-            }
-            Surface(
-                shape = RoundedCornerShape(20.dp),
-                color = walkPalette.goldSoft,
-                border = BorderStroke(1.dp, walkPalette.goldBorder),
-                modifier = Modifier.weight(1f)
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(3.dp)
-                ) {
-                    Text(
-                        text = "$totalSpentDisplay",
-                        style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),
-                        color = walkPalette.inkPrimary
-                    )
-                    Text(
-                        text = "Total Spent",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = walkPalette.goldInk
-                    )
-                }
-            }
-        }
-
-        // Rewards & Transaction History Card with All / Streak / Quiz / Referral Filter Chips (Reference #8)
-        Surface(
-            shape = RoundedCornerShape(22.dp),
-            color = walkPalette.cardSurface,
-            border = BorderStroke(1.dp, walkPalette.cardBorder),
-            shadowElevation = 2.dp,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Text(
-                    text = "Rewards History",
-                    style = MaterialTheme.typography.titleLarge,
-                    color = walkPalette.inkPrimary
-                )
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    listOf("All", "Streak", "Quiz", "Referral").forEach { filter ->
-                        val selected = selectedFilter == filter
-                        Surface(
-                            onClick = { selectedFilter = filter },
-                            shape = RoundedCornerShape(50),
-                            color = if (selected) ForestGreenPrimary else walkPalette.cardMuted,
-                            border = if (selected) null else BorderStroke(1.dp, walkPalette.cardBorder),
-                            modifier = Modifier.height(34.dp)
-                        ) {
-                            Box(
-                                contentAlignment = Alignment.Center,
-                                modifier = Modifier.padding(horizontal = 12.dp)
-                            ) {
-                                Text(
-                                    text = filter,
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
-                                    ),
-                                    color = if (selected) PureWhite else walkPalette.inkSecondary
-                                )
-                            }
-                        }
                     }
                 }
 
-                visibleTransactions.forEach { tx ->
-                    WalletTransactionRow(
-                        title = tx.title,
-                        dateTime = tx.dateTime,
-                        amountLabel = tx.amountLabel,
-                        isCredit = tx.isCredit,
-                        icon = tx.icon,
-                        badgeColor = tx.badgeColor
-                    )
-                }
-            }
-        }
-
-        OutlinedButton(
-            onClick = onOpenRewardAd,
-            shape = RoundedCornerShape(20.dp),
-            border = BorderStroke(1.dp, walkPalette.goldBorder),
-            colors = ButtonDefaults.outlinedButtonColors(containerColor = walkPalette.goldSoft),
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(48.dp)
-                .testTag("reward_watch_ad_button")
-        ) {
-            Icon(Icons.Rounded.PlayCircle, contentDescription = null, tint = RefOrange, modifier = Modifier.size(18.dp))
-            Spacer(modifier = Modifier.width(6.dp))
-            Text(bilingualText(strings.watchAdGetCoins), style = MaterialTheme.typography.labelLarge, color = walkPalette.inkPrimary)
-        }
-
-        Text(
-            text = "Gift Vouchers Store",
-            style = MaterialTheme.typography.titleLarge,
-            color = walkPalette.inkPrimary,
-            modifier = Modifier.padding(top = 4.dp)
-        )
-
-        WalkSurakshaCatalog.voucherCatalog.forEach { voucher ->
-            val redeemedCode = uiState.redeemedVoucherCodes[voucher.id]
-            val shareBonusDone = uiState.voucherShareRewardedIds.contains(voucher.id)
-            Surface(
-                shape = RoundedCornerShape(20.dp),
-                color = walkPalette.cardSurface,
-                border = BorderStroke(1.dp, walkPalette.cardBorder),
-                shadowElevation = 1.dp,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(
+                // Wallet Details, Rewards History & Gift Vouchers Store below on scroll
+                Surface(
+                    shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+                    color = walkPalette.canvasBg,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                        .onGloballyPositioned { sheetTopY = it.positionInParent().y.toInt() }
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 20.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            modifier = Modifier.weight(1f)
+                        Column(
+                            modifier = Modifier
+                                .widthIn(max = 600.dp)
+                                .fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(14.dp)
                         ) {
-                            val brandSymbol = when {
-                                voucher.brand.contains("Amazon", ignoreCase = true) -> "🛒"
-                                voucher.brand.contains("Flipkart", ignoreCase = true) -> "🛍️"
-                                voucher.brand.contains("Zomato", ignoreCase = true) -> "🍔"
-                                voucher.brand.contains("Recharge", ignoreCase = true) -> "📱"
-                                else -> "🩺"
-                            }
-                            val brandBg = when {
-                                voucher.brand.contains("Amazon", ignoreCase = true) -> Color(0xFFFF9900).copy(alpha = 0.18f)
-                                voucher.brand.contains("Flipkart", ignoreCase = true) -> Color(0xFF2874F0).copy(alpha = 0.18f)
-                                voucher.brand.contains("Zomato", ignoreCase = true) -> Color(0xFFE23744).copy(alpha = 0.18f)
-                                voucher.brand.contains("Recharge", ignoreCase = true) -> Color(0xFF10B981).copy(alpha = 0.18f)
-                                else -> Color(0xFFE91E63).copy(alpha = 0.18f)
-                            }
-                            Box(
+                            // Primary Gift Voucher Redemption CTA
+                            Button(
+                                onClick = {
+                                    val firstAffordable = WalkSurakshaCatalog.voucherCatalog.firstOrNull { uiState.coins >= it.costCoins }
+                                    if (firstAffordable != null) {
+                                        onRedeemVoucher(firstAffordable)
+                                    } else {
+                                        scope.launch { snackbarHostState.showSnackbar("Collect 50+ Coins to redeem gift cards!") }
+                                    }
+                                },
+                                shape = RoundedCornerShape(50),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = ForestGreenPrimary,
+                                    contentColor = PureWhite
+                                ),
                                 modifier = Modifier
-                                    .size(42.dp)
-                                    .clip(CircleShape)
-                                    .background(brandBg),
-                                contentAlignment = Alignment.Center
+                                    .fillMaxWidth()
+                                    .height(50.dp)
+                                    .testTag("wallet_redeem_now_button")
                             ) {
                                 Text(
-                                    text = brandSymbol,
-                                    style = MaterialTheme.typography.titleMedium
+                                    text = "Redeem Gift Voucher",
+                                    style = MaterialTheme.typography.labelLarge
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
                                 )
                             }
-                            Column {
+
+                            // Redeem & Win Quick Brand Row
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
                                 Text(
-                                    text = voucher.brand,
-                                    style = MaterialTheme.typography.titleMedium,
+                                    text = "Redeem & Win",
+                                    style = MaterialTheme.typography.titleLarge,
                                     color = walkPalette.inkPrimary
                                 )
                                 Text(
-                                    text = bilingualText(voucher.titleTenglish),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = walkPalette.inkSecondary
+                                    text = "View all",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = accentForest
                                 )
                             }
-                        }
-                        Surface(
-                            color = walkPalette.goldSoft,
-                            border = BorderStroke(1.dp, walkPalette.goldBorder),
-                            shape = RoundedCornerShape(50)
-                        ) {
-                            Text(
-                                text = "${voucher.costCoins} Coins",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = walkPalette.goldInk,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                            )
-                        }
-                    }
 
-                    if (redeemedCode != null) {
-                        Surface(
-                            color = walkPalette.goldSoft,
-                            shape = RoundedCornerShape(14.dp),
-                            border = BorderStroke(1.dp, walkPalette.goldBorder),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Column(
-                                modifier = Modifier.padding(12.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Text(
-                                    text = "🎉 ${strings.redeemCelebrationText}",
-                                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                                    color = walkPalette.goldInk
-                                )
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.SpaceBetween
-                                ) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                listOf(
+                                    Triple("Recharge", "50c", ForestGreenSoft to ForestGreenPrimary),
+                                    Triple("Amazon", "100c", RefGoldCardBg to RefOrange),
+                                    Triple("Flipkart", "100c", AccentWaterBlueSoft to AccentWaterBlueDark),
+                                    Triple("Paytm", "50c", ForestGreenSoft to EmeraldProgress)
+                                ).forEachIndexed { idx, (brand, cost, colors) ->
+                                    Surface(
+                                        onClick = {
+                                            val voucher = WalkSurakshaCatalog.voucherCatalog.getOrNull(idx)
+                                            if (voucher != null && uiState.coins >= voucher.costCoins) {
+                                                onRedeemVoucher(voucher)
+                                            } else {
+                                                scope.launch { snackbarHostState.showSnackbar("Collect $cost Coins to redeem $brand!") }
+                                            }
+                                        },
+                                        shape = RoundedCornerShape(16.dp),
+                                        color = walkPalette.cardSurface,
+                                        border = BorderStroke(1.dp, walkPalette.cardBorder),
+                                        shadowElevation = 1.dp,
+                                        modifier = Modifier.weight(1f)
                                     ) {
-                                        Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = walkPalette.goldInk)
+                                        Column(
+                                            modifier = Modifier.padding(vertical = 12.dp, horizontal = 4.dp),
+                                            horizontalAlignment = Alignment.CenterHorizontally,
+                                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                                        ) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(38.dp)
+                                                    .clip(RoundedCornerShape(10.dp))
+                                                    .background(if (walkPalette.isDark) colors.second.copy(alpha = 0.22f) else colors.first),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Text(
+                                                    text = brand.first().toString(),
+                                                    style = MaterialTheme.typography.titleMedium,
+                                                    color = colors.second
+                                                )
+                                            }
+                                            Text(
+                                                text = brand,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = walkPalette.inkPrimary,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+
+                            // Two Cards: Total Earned & Total Spent
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                Surface(
+                                    shape = RoundedCornerShape(20.dp),
+                                    color = walkPalette.emeraldSoft,
+                                    border = BorderStroke(1.dp, walkPalette.cardBorder),
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(16.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.spacedBy(3.dp)
+                                    ) {
                                         Text(
-                                            text = redeemedCode,
-                                            style = MaterialTheme.typography.titleSmall,
+                                            text = "$totalEarnedDisplay",
+                                            style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),
+                                            color = walkPalette.inkPrimary
+                                        )
+                                        Text(
+                                            text = "Total Earned",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = accentForest
+                                        )
+                                    }
+                                }
+                                Surface(
+                                    shape = RoundedCornerShape(20.dp),
+                                    color = walkPalette.goldSoft,
+                                    border = BorderStroke(1.dp, walkPalette.goldBorder),
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(16.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.spacedBy(3.dp)
+                                    ) {
+                                        Text(
+                                            text = "$totalSpentDisplay",
+                                            style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),
+                                            color = walkPalette.inkPrimary
+                                        )
+                                        Text(
+                                            text = "Total Spent",
+                                            style = MaterialTheme.typography.labelSmall,
                                             color = walkPalette.goldInk
                                         )
                                     }
-                                    OutlinedButton(
-                                        onClick = {
-                                            clipboard.setText(AnnotatedString(redeemedCode))
-                                            scope.launch { snackbarHostState.showSnackbar("Voucher code copied!") }
-                                        }
-                                    ) {
-                                        Icon(Icons.Rounded.ContentCopy, contentDescription = "Copy", modifier = Modifier.size(16.dp))
-                                        Spacer(modifier = Modifier.width(4.dp))
-                                        Text("Copy")
-                                    }
-                                }
-                                Button(
-                                    onClick = {
-                                        SafetyLocationHelper.launchWhatsAppOrShare(
-                                            context = context,
-                                            message = "🎉 ${strings.redeemCelebrationText} ${voucher.brand} Code: $redeemedCode",
-                                            chooserTitle = "Share WhatsApp"
-                                        )
-                                        onClaimVoucherShareBonus(voucher.id)
-                                    },
-                                    modifier = Modifier.fillMaxWidth(),
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = ForestGreenPrimary,
-                                        contentColor = PureWhite
-                                    ),
-                                    shape = RoundedCornerShape(12.dp)
-                                ) {
-                                    Icon(Icons.Rounded.Share, contentDescription = null, modifier = Modifier.size(16.dp))
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text(if (shareBonusDone) "Shared on WhatsApp ✓" else "Share WhatsApp (+5 Coins)")
                                 }
                             }
-                        }
-                    } else {
-                        val isRecharge = voucher.brand.contains("Recharge", ignoreCase = true)
-                        Button(
-                            onClick = {
-                                if (isRecharge) {
-                                    onOpenMobileRechargeDialog()
-                                } else {
-                                    onRedeemVoucher(voucher)
+
+                            // Rewards & Transaction History Card with All / Streak / Quiz / Referral Filter Chips
+                            Surface(
+                                shape = RoundedCornerShape(22.dp),
+                                color = walkPalette.cardSurface,
+                                border = BorderStroke(1.dp, walkPalette.cardBorder),
+                                shadowElevation = 2.dp,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .onGloballyPositioned { historyOffsetInSheet = it.positionInParent().y.toInt() }
+                            ) {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(16.dp),
+                                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    Text(
+                                        text = "Rewards History",
+                                        style = MaterialTheme.typography.titleLarge,
+                                        color = walkPalette.inkPrimary
+                                    )
+
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        listOf("All", "Streak", "Quiz", "Referral").forEach { filter ->
+                                            val selected = selectedFilter == filter
+                                            Surface(
+                                                onClick = { selectedFilter = filter },
+                                                shape = RoundedCornerShape(50),
+                                                color = if (selected) ForestGreenPrimary else walkPalette.cardMuted,
+                                                border = if (selected) null else BorderStroke(1.dp, walkPalette.cardBorder),
+                                                modifier = Modifier.height(34.dp)
+                                            ) {
+                                                Box(
+                                                    contentAlignment = Alignment.Center,
+                                                    modifier = Modifier.padding(horizontal = 12.dp)
+                                                ) {
+                                                    Text(
+                                                        text = filter,
+                                                        style = MaterialTheme.typography.labelSmall.copy(
+                                                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                                                        ),
+                                                        color = if (selected) PureWhite else walkPalette.inkSecondary
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+
+                                    visibleTransactions.forEach { tx ->
+                                        WalletTransactionRow(
+                                            title = tx.title,
+                                            dateTime = tx.dateTime,
+                                            amountLabel = tx.amountLabel,
+                                            isCredit = tx.isCredit,
+                                            icon = tx.icon,
+                                            badgeColor = tx.badgeColor
+                                        )
+                                    }
                                 }
-                            },
-                            enabled = uiState.coins >= voucher.costCoins,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(48.dp)
-                                .testTag("redeem_btn_${voucher.id}"),
-                            shape = RoundedCornerShape(16.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = ForestGreenPrimary,
-                                contentColor = PureWhite
-                            )
-                        ) {
-                            Icon(Icons.Rounded.CardGiftcard, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(8.dp))
+                            }
+
+                            OutlinedButton(
+                                onClick = onOpenRewardAd,
+                                shape = RoundedCornerShape(20.dp),
+                                border = BorderStroke(1.dp, walkPalette.goldBorder),
+                                colors = ButtonDefaults.outlinedButtonColors(containerColor = walkPalette.goldSoft),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(48.dp)
+                                    .testTag("reward_watch_ad_button")
+                            ) {
+                                Icon(Icons.Rounded.PlayCircle, contentDescription = null, tint = RefOrange, modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(bilingualText(strings.watchAdGetCoins), style = MaterialTheme.typography.labelLarge, color = walkPalette.inkPrimary)
+                            }
+
                             Text(
-                                text = if (uiState.coins >= voucher.costCoins) {
-                                    "Redeem (${voucher.costCoins} Coins)"
-                                } else {
-                                    "Need ${voucher.costCoins - uiState.coins} more Coins"
-                                },
-                                style = MaterialTheme.typography.labelLarge
+                                text = "Gift Vouchers Store",
+                                style = MaterialTheme.typography.titleLarge,
+                                color = walkPalette.inkPrimary,
+                                modifier = Modifier.padding(top = 4.dp)
                             )
+
+                            WalkSurakshaCatalog.voucherCatalog.forEach { voucher ->
+                                val redeemedCode = uiState.redeemedVoucherCodes[voucher.id]
+                                val shareBonusDone = uiState.voucherShareRewardedIds.contains(voucher.id)
+                                Surface(
+                                    shape = RoundedCornerShape(20.dp),
+                                    color = walkPalette.cardSurface,
+                                    border = BorderStroke(1.dp, walkPalette.cardBorder),
+                                    shadowElevation = 1.dp,
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(16.dp),
+                                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                                modifier = Modifier.weight(1f)
+                                            ) {
+                                                val brandSymbol = when {
+                                                    voucher.brand.contains("Amazon", ignoreCase = true) -> "🛒"
+                                                    voucher.brand.contains("Flipkart", ignoreCase = true) -> "🛍️"
+                                                    voucher.brand.contains("Zomato", ignoreCase = true) -> "🍔"
+                                                    voucher.brand.contains("Recharge", ignoreCase = true) -> "📱"
+                                                    else -> "🩺"
+                                                }
+                                                val brandBg = when {
+                                                    voucher.brand.contains("Amazon", ignoreCase = true) -> Color(0xFFFF9900).copy(alpha = 0.18f)
+                                                    voucher.brand.contains("Flipkart", ignoreCase = true) -> Color(0xFF2874F0).copy(alpha = 0.18f)
+                                                    voucher.brand.contains("Zomato", ignoreCase = true) -> Color(0xFFE23744).copy(alpha = 0.18f)
+                                                    voucher.brand.contains("Recharge", ignoreCase = true) -> Color(0xFF10B981).copy(alpha = 0.18f)
+                                                    else -> Color(0xFFE91E63).copy(alpha = 0.18f)
+                                                }
+                                                Box(
+                                                    modifier = Modifier
+                                                        .size(42.dp)
+                                                        .clip(CircleShape)
+                                                        .background(brandBg),
+                                                    contentAlignment = Alignment.Center
+                                                ) {
+                                                    Text(
+                                                        text = brandSymbol,
+                                                        style = MaterialTheme.typography.titleMedium
+                                                    )
+                                                }
+                                                Column {
+                                                    Text(
+                                                        text = voucher.brand,
+                                                        style = MaterialTheme.typography.titleMedium,
+                                                        color = walkPalette.inkPrimary
+                                                    )
+                                                    Text(
+                                                        text = bilingualText(voucher.titleTenglish),
+                                                        style = MaterialTheme.typography.bodyMedium,
+                                                        color = walkPalette.inkSecondary
+                                                    )
+                                                }
+                                            }
+                                            Surface(
+                                                color = walkPalette.goldSoft,
+                                                border = BorderStroke(1.dp, walkPalette.goldBorder),
+                                                shape = RoundedCornerShape(50)
+                                            ) {
+                                                Text(
+                                                    text = "${voucher.costCoins} Coins",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = walkPalette.goldInk,
+                                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                                                )
+                                            }
+                                        }
+
+                                        if (redeemedCode != null) {
+                                            Surface(
+                                                color = walkPalette.goldSoft,
+                                                shape = RoundedCornerShape(14.dp),
+                                                border = BorderStroke(1.dp, walkPalette.goldBorder),
+                                                modifier = Modifier.fillMaxWidth()
+                                            ) {
+                                                Column(
+                                                    modifier = Modifier.padding(12.dp),
+                                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                                ) {
+                                                    Text(
+                                                        text = "🎉 ${strings.redeemCelebrationText}",
+                                                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                                                        color = walkPalette.goldInk
+                                                    )
+                                                    Row(
+                                                        modifier = Modifier.fillMaxWidth(),
+                                                        verticalAlignment = Alignment.CenterVertically,
+                                                        horizontalArrangement = Arrangement.SpaceBetween
+                                                    ) {
+                                                        Row(
+                                                            verticalAlignment = Alignment.CenterVertically,
+                                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                                        ) {
+                                                            Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = walkPalette.goldInk)
+                                                            Text(
+                                                                text = redeemedCode,
+                                                                style = MaterialTheme.typography.titleSmall,
+                                                                color = walkPalette.goldInk
+                                                            )
+                                                        }
+                                                        OutlinedButton(
+                                                            onClick = {
+                                                                clipboard.setText(AnnotatedString(redeemedCode))
+                                                                scope.launch { snackbarHostState.showSnackbar("Voucher code copied!") }
+                                                            }
+                                                        ) {
+                                                            Icon(Icons.Rounded.ContentCopy, contentDescription = "Copy", modifier = Modifier.size(16.dp))
+                                                            Spacer(modifier = Modifier.width(4.dp))
+                                                            Text("Copy")
+                                                        }
+                                                    }
+                                                    Button(
+                                                        onClick = {
+                                                            SafetyLocationHelper.launchWhatsAppOrShare(
+                                                                context = context,
+                                                                message = "🎉 ${strings.redeemCelebrationText} ${voucher.brand} Code: $redeemedCode",
+                                                                chooserTitle = "Share WhatsApp"
+                                                            )
+                                                            onClaimVoucherShareBonus(voucher.id)
+                                                        },
+                                                        modifier = Modifier.fillMaxWidth(),
+                                                        colors = ButtonDefaults.buttonColors(
+                                                            containerColor = ForestGreenPrimary,
+                                                            contentColor = PureWhite
+                                                        ),
+                                                        shape = RoundedCornerShape(12.dp)
+                                                    ) {
+                                                        Icon(Icons.Rounded.Share, contentDescription = null, modifier = Modifier.size(16.dp))
+                                                        Spacer(modifier = Modifier.width(6.dp))
+                                                        Text(if (shareBonusDone) "Shared on WhatsApp ✓" else "Share WhatsApp (+5 Coins)")
+                                                    }
+                                                }
+                                            }
+                                        } else {
+                                            val isRecharge = voucher.brand.contains("Recharge", ignoreCase = true)
+                                            Button(
+                                                onClick = {
+                                                    if (isRecharge) {
+                                                        onOpenMobileRechargeDialog()
+                                                    } else {
+                                                        onRedeemVoucher(voucher)
+                                                    }
+                                                },
+                                                enabled = uiState.coins >= voucher.costCoins,
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .height(48.dp)
+                                                    .testTag("redeem_btn_${voucher.id}"),
+                                                shape = RoundedCornerShape(16.dp),
+                                                colors = ButtonDefaults.buttonColors(
+                                                    containerColor = ForestGreenPrimary,
+                                                    contentColor = PureWhite
+                                                )
+                                            ) {
+                                                Icon(Icons.Rounded.CardGiftcard, contentDescription = null, modifier = Modifier.size(18.dp))
+                                                Spacer(modifier = Modifier.width(8.dp))
+                                                Text(
+                                                    text = if (uiState.coins >= voucher.costCoins) {
+                                                        "Redeem (${voucher.costCoins} Coins)"
+                                                    } else {
+                                                        "Need ${voucher.costCoins - uiState.coins} more Coins"
+                                                    },
+                                                    style = MaterialTheme.typography.labelLarge
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            OutlinedButton(
+                                onClick = onNavigateRefer,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(48.dp),
+                                shape = RoundedCornerShape(20.dp),
+                                border = BorderStroke(1.dp, walkPalette.cardBorder),
+                                colors = ButtonDefaults.outlinedButtonColors(containerColor = walkPalette.cardSurface)
+                            ) {
+                                Icon(Icons.Rounded.Share, contentDescription = null, tint = accentForest)
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text("Refer & Earn +10 Coins", style = MaterialTheme.typography.labelLarge, color = accentForest)
+                            }
+                            Spacer(modifier = Modifier.height(8.dp))
                         }
                     }
-                }
-            }
-        }
-
-        OutlinedButton(
-            onClick = onNavigateRefer,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(48.dp),
-            shape = RoundedCornerShape(20.dp),
-            border = BorderStroke(1.dp, walkPalette.cardBorder),
-            colors = ButtonDefaults.outlinedButtonColors(containerColor = walkPalette.cardSurface)
-        ) {
-            Icon(Icons.Rounded.Share, contentDescription = null, tint = accentForest)
-            Spacer(modifier = Modifier.width(8.dp))
-            Text("Refer & Earn +10 Coins", style = MaterialTheme.typography.labelLarge, color = accentForest)
-        }
-                    Spacer(modifier = Modifier.height(8.dp))
                 }
             }
         }
@@ -2243,59 +1865,30 @@ private data class RewardTransactionUi(
 )
 
 @Composable
-private fun StackedGoldCoinsEmblem(modifier: Modifier = Modifier) {
+private fun HeaderGoldCoinBadge(modifier: Modifier = Modifier) {
     Canvas(modifier = modifier) {
-        val w = size.width
-        val h = size.height
-
-        // Left stack (3 coins)
-        for (i in 0..2) {
-            val cy = h * (0.76f - i * 0.12f)
-            drawOval(
-                color = Color(0xFFD97706),
-                topLeft = Offset(w * 0.10f, cy),
-                size = Size(w * 0.34f, h * 0.14f)
-            )
-            drawOval(
-                color = Color(0xFFFDE047),
-                topLeft = Offset(w * 0.10f, cy - h * 0.03f),
-                size = Size(w * 0.34f, h * 0.12f)
-            )
-        }
-
-        // Center tall stack (5 coins)
-        for (i in 0..4) {
-            val cy = h * (0.80f - i * 0.12f)
-            drawOval(
-                color = Color(0xFFB45309),
-                topLeft = Offset(w * 0.33f, cy),
-                size = Size(w * 0.36f, h * 0.15f)
-            )
-            drawOval(
-                color = Color(0xFFFACC15),
-                topLeft = Offset(w * 0.33f, cy - h * 0.03f),
-                size = Size(w * 0.36f, h * 0.12f)
-            )
-        }
-
-        // Right stack (4 coins)
-        for (i in 0..3) {
-            val cy = h * (0.78f - i * 0.12f)
-            drawOval(
-                color = Color(0xFFD97706),
-                topLeft = Offset(w * 0.56f, cy),
-                size = Size(w * 0.34f, h * 0.14f)
-            )
-            drawOval(
-                color = Color(0xFFFDE047),
-                topLeft = Offset(w * 0.56f, cy - h * 0.03f),
-                size = Size(w * 0.34f, h * 0.12f)
-            )
-        }
-
-        // Sparkle stars
-        drawCircle(color = LimeAccent, radius = w * 0.035f, center = Offset(w * 0.18f, h * 0.25f))
-        drawCircle(color = Color(0xFFFEF08A), radius = w * 0.03f, center = Offset(w * 0.84f, h * 0.20f))
+        val r = size.minDimension / 2f
+        val center = Offset(size.width / 2f, size.height / 2f)
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(Color(0xFFFEF08A), Color(0xFFFACC15), Color(0xFFD97706)),
+                center = Offset(center.x * 0.8f, center.y * 0.75f),
+                radius = r * 1.25f
+            ),
+            radius = r,
+            center = center
+        )
+        drawCircle(
+            color = Color(0xFFB45309).copy(alpha = 0.55f),
+            radius = r * 0.78f,
+            center = center,
+            style = Stroke(width = size.minDimension * 0.06f)
+        )
+        drawCircle(
+            color = Color(0xFFFEF9C3).copy(alpha = 0.7f),
+            radius = r * 0.22f,
+            center = Offset(center.x * 0.72f, center.y * 0.68f)
+        )
     }
 }
 
@@ -2576,17 +2169,14 @@ fun ReferEarnScreen(
     val scope = rememberCoroutineScope()
     val walkPalette = WalkTheme.colors
     val accentForest = if (walkPalette.isDark) walkPalette.limeAccent else ForestGreenPrimary
-    val referralCode = "Nira7195"
+    val referralCode = "WALK123"
 
     val shareReferral: () -> Unit = {
-        val shareIntent = Intent(Intent.ACTION_SEND).apply {
-            type = "text/plain"
-            putExtra(
-                Intent.EXTRA_TEXT,
-                "Hey! Join WalkSuraksha using my referral code $referralCode and earn 10 Coins + rewards for walking daily!"
-            )
-        }
-        context.startActivity(Intent.createChooser(shareIntent, "Share Invite Link"))
+        SafetyLocationHelper.launchWhatsAppOrShare(
+            context = context,
+            message = "Hey! Join Walk & Suraksha using my referral code $referralCode and earn 100 Coins + rewards for walking daily!",
+            chooserTitle = "Share via WhatsApp"
+        )
     }
 
     val inviteItems = remember(familyMembers) {
@@ -2602,10 +2192,10 @@ fun ReferEarnScreen(
 
     SubPageScaffold(
         title = "Refer & Earn",
-        subtitle = "Invite Friends & Win Together",
+        subtitle = "",
         onOpenDrawer = onOpenDrawer,
         onBack = onBack,
-        coins = coins,
+        coins = null,
         snackbarHostState = snackbarHostState,
         bottomBar = {
             HomeBottomNavigationBar(
@@ -2618,9 +2208,9 @@ fun ReferEarnScreen(
             )
         }
     ) {
-        // Gift Box + Gold Coins Hero Card (Reference Refer & Earn #7)
+        // Main Refer & Earn White Rounded Card matching Reference Phone #7
         Surface(
-            shape = RoundedCornerShape(24.dp),
+            shape = RoundedCornerShape(26.dp),
             color = walkPalette.cardSurface,
             border = BorderStroke(1.dp, walkPalette.cardBorder),
             shadowElevation = 3.dp,
@@ -2631,80 +2221,91 @@ fun ReferEarnScreen(
                     .fillMaxWidth()
                     .padding(horizontal = 20.dp, vertical = 22.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                ReferralGiftBoxHeroArt(modifier = Modifier.size(110.dp))
+                // Red Gift Box Image (blended cleanly in light & dark mode)
+                Box(
+                    modifier = Modifier
+                        .size(144.dp)
+                        .clip(RoundedCornerShape(24.dp))
+                        .background(PureWhite),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Image(
+                        painter = painterResource(id = R.drawable.img_quiz_gift_box_1797357053585),
+                        contentDescription = "Red gift box",
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(6.dp)
+                    )
+                }
 
                 Text(
-                    text = "Invite Friends &\nEarn 10 Coins",
-                    style = MaterialTheme.typography.headlineMedium,
+                    text = "Invite Friends &\nEarn 100 Coins",
+                    style = MaterialTheme.typography.headlineMedium.copy(
+                        fontWeight = FontWeight.ExtraBold
+                    ),
                     color = walkPalette.inkPrimary,
-                    textAlign = TextAlign.Center
-                )
-                Text(
-                    text = "Your friends get bonus coins on signup, and you earn 10 Coins per invite!",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = walkPalette.inkSecondary,
                     textAlign = TextAlign.Center
                 )
 
                 Text(
                     text = "Your Referral Code",
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.bodyMedium,
                     color = walkPalette.inkSecondary
                 )
 
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(if (walkPalette.isDark) walkPalette.cardMuted else ForestGreenSoft)
+                // Box with "WALK123" + Copy icon
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = if (walkPalette.isDark) walkPalette.cardMuted else Color(0xFFF1F5F2),
+                    border = BorderStroke(1.dp, walkPalette.cardBorder),
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    Canvas(modifier = Modifier.matchParentSize()) {
-                        drawRoundRect(
-                            color = if (walkPalette.isDark) LimeAccent else ForestGreenPrimary,
-                            cornerRadius = CornerRadius(16.dp.toPx(), 16.dp.toPx()),
-                            style = Stroke(
-                                width = 1.6.dp.toPx(),
-                                pathEffect = PathEffect.dashPathEffect(floatArrayOf(16f, 10f), 0f)
-                            )
-                        )
-                    }
-
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 10.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                            .padding(start = 18.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
                     ) {
+                        Spacer(modifier = Modifier.width(36.dp))
                         Text(
                             text = referralCode,
-                            style = MaterialTheme.typography.headlineMedium.copy(letterSpacing = 1.2.sp),
-                            color = walkPalette.inkPrimary
+                            style = MaterialTheme.typography.titleLarge.copy(
+                                fontSize = 20.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                letterSpacing = 1.6.sp
+                            ),
+                            color = walkPalette.inkPrimary,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.testTag("referral_code_text")
                         )
-
-                        Button(
+                        Surface(
                             onClick = {
                                 clipboard.setText(AnnotatedString(referralCode))
-                                scope.launch { snackbarHostState.showSnackbar("Code $referralCode copied!") }
+                                scope.launch { snackbarHostState.showSnackbar("Referral code $referralCode copied!") }
                             },
-                            shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = ForestGreenPrimary,
-                                contentColor = PureWhite
-                            ),
-                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
-                            modifier = Modifier.height(40.dp)
+                            shape = RoundedCornerShape(10.dp),
+                            color = Color.Transparent,
+                            modifier = Modifier
+                                .size(48.dp)
+                                .testTag("copy_referral_code_button")
                         ) {
-                            Icon(Icons.Rounded.ContentCopy, contentDescription = "Copy", modifier = Modifier.size(16.dp))
-                            Spacer(modifier = Modifier.width(5.dp))
-                            Text("Copy", style = MaterialTheme.typography.labelLarge)
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = Icons.Rounded.ContentCopy,
+                                    contentDescription = "Copy referral code",
+                                    tint = walkPalette.inkPrimary,
+                                    modifier = Modifier.size(22.dp)
+                                )
+                            }
                         }
                     }
                 }
 
-                // Bright WhatsApp Forest Green Share Pill Button
+                // Green WhatsApp Button "Share via WhatsApp"
                 Button(
                     onClick = shareReferral,
                     modifier = Modifier
@@ -2713,16 +2314,66 @@ fun ReferEarnScreen(
                         .testTag("refer_share_button"),
                     shape = RoundedCornerShape(50),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = Color(0xFF169C4C),
+                        containerColor = Color(0xFF0E9F4B),
                         contentColor = PureWhite
                     )
                 ) {
-                    Icon(Icons.Rounded.Share, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Icon(
+                        imageVector = Icons.Rounded.Share,
+                        contentDescription = null,
+                        modifier = Modifier.size(19.dp)
+                    )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = "Share via WhatsApp",
-                        style = MaterialTheme.typography.labelLarge
+                        style = MaterialTheme.typography.labelLarge.copy(
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold
+                        )
                     )
+                }
+
+                // Bottom Referral Rewards Card: "Referral Rewards: 100 Coins per Friend" with friends icon
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = if (walkPalette.isDark) walkPalette.emeraldSoft else Color(0xFFF3F8F5),
+                    border = BorderStroke(1.dp, walkPalette.cardBorder),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(46.dp)
+                                .clip(CircleShape)
+                                .background(ForestGreenPrimary.copy(alpha = 0.14f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Groups,
+                                contentDescription = "Friends referral rewards",
+                                tint = ForestGreenPrimary,
+                                modifier = Modifier.size(26.dp)
+                            )
+                        }
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                text = "Referral Rewards:",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = walkPalette.inkSecondary
+                            )
+                            Text(
+                                text = "100 Coins per Friend",
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
+                                color = walkPalette.inkPrimary
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -2864,7 +2515,7 @@ fun ReferEarnScreen(
                                     Text("₹", fontSize = 9.sp, fontWeight = FontWeight.ExtraBold, color = ForestGreenDeep)
                                 }
                                 Text(
-                                    text = "+10",
+                                    text = "+100",
                                     style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                                     color = walkPalette.inkPrimary
                                 )
@@ -2874,62 +2525,5 @@ fun ReferEarnScreen(
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun ReferralGiftBoxHeroArt(modifier: Modifier = Modifier) {
-    Canvas(modifier = modifier) {
-        val w = size.width
-        val h = size.height
-
-        // Soft mint-lime aura
-        drawCircle(
-            brush = Brush.radialGradient(
-                colors = listOf(LimeAccent.copy(alpha = 0.25f), Color.Transparent),
-                center = Offset(w * 0.5f, h * 0.52f),
-                radius = w * 0.52f
-            ),
-            center = Offset(w * 0.5f, h * 0.52f),
-            radius = w * 0.52f
-        )
-
-        // Gift box base
-        drawRoundRect(
-            color = Color(0xFFEF4444),
-            topLeft = Offset(w * 0.26f, h * 0.42f),
-            size = Size(w * 0.48f, h * 0.42f),
-            cornerRadius = CornerRadius(8.dp.toPx(), 8.dp.toPx())
-        )
-        // Gift box lid
-        drawRoundRect(
-            color = Color(0xFFDC2626),
-            topLeft = Offset(w * 0.22f, h * 0.30f),
-            size = Size(w * 0.56f, h * 0.14f),
-            cornerRadius = CornerRadius(6.dp.toPx(), 6.dp.toPx())
-        )
-        // Gold vertical & horizontal ribbon
-        drawRect(
-            color = Color(0xFFFACC15),
-            topLeft = Offset(w * 0.455f, h * 0.30f),
-            size = Size(w * 0.09f, h * 0.54f)
-        )
-        drawOval(
-            color = Color(0xFFFACC15),
-            topLeft = Offset(w * 0.34f, h * 0.19f),
-            size = Size(w * 0.16f, h * 0.12f)
-        )
-        drawOval(
-            color = Color(0xFFFACC15),
-            topLeft = Offset(w * 0.50f, h * 0.19f),
-            size = Size(w * 0.16f, h * 0.12f)
-        )
-
-        // Floating gold coins
-        drawCircle(color = Color(0xFFF59E0B), radius = w * 0.085f, center = Offset(w * 0.18f, h * 0.68f))
-        drawCircle(color = Color(0xFFFDE047), radius = w * 0.065f, center = Offset(w * 0.18f, h * 0.68f))
-        drawCircle(color = Color(0xFFF59E0B), radius = w * 0.09f, center = Offset(w * 0.82f, h * 0.72f))
-        drawCircle(color = Color(0xFFFDE047), radius = w * 0.07f, center = Offset(w * 0.82f, h * 0.72f))
-        drawCircle(color = Color(0xFFFACC15), radius = w * 0.065f, center = Offset(w * 0.78f, h * 0.26f))
     }
 }

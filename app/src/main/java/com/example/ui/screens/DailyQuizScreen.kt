@@ -7,10 +7,13 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.scaleIn
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -29,11 +32,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.CardGiftcard
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.Menu
-import androidx.compose.material.icons.rounded.RadioButtonUnchecked
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -59,12 +60,15 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.data.QuizQuestion
 import com.example.data.WalkSurakshaCatalog
@@ -126,7 +130,7 @@ fun DailyQuizScreen(
     val isQuestionCompleted = question.id in localCompletedIds || quizAlreadyCompleted
     val answeredCount = effectiveQuestions.count { it.id in localCompletedIds || quizAlreadyCompleted }
     val allQuestionsCompleted = answeredCount >= effectiveQuestions.size
-    val totalQuizCoins = effectiveQuestions.sumOf { it.rewardCoins }
+    val totalQuizCoins = effectiveQuestions.sumOf { it.rewardCoins }.coerceAtLeast(50)
     val earnedQuizCoins = effectiveQuestions
         .filter { it.id in localCompletedIds || quizAlreadyCompleted }
         .sumOf { it.rewardCoins }
@@ -141,259 +145,243 @@ fun DailyQuizScreen(
     val accentForest = if (walkPalette.isDark) walkPalette.limeAccent else ForestGreenPrimary
 
     Scaffold(
-        containerColor = walkPalette.canvasBg,
+        containerColor = walkPalette.heroTop,
         contentWindowInsets = WindowInsets(0, 0, 0, 0)
     ) { innerPadding ->
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(walkPalette.canvasBg)
+                .background(
+                    Brush.verticalGradient(
+                        colors = listOf(walkPalette.heroTop, walkPalette.heroMid, walkPalette.heroBottom)
+                    )
+                )
                 .padding(innerPadding)
         ) {
+            // Subtle radiant emerald-gold halo behind top Trophy
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            Color(0xFFFACC15).copy(alpha = 0.16f),
+                            Color(0xFF22C55E).copy(alpha = 0.12f),
+                            Color.Transparent
+                        ),
+                        center = Offset(size.width * 0.5f, size.height * 0.14f),
+                        radius = size.width * 0.45f
+                    ),
+                    center = Offset(size.width * 0.5f, size.height * 0.14f),
+                    radius = size.width * 0.45f
+                )
+            }
+
             Column(
                 modifier = Modifier
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
+                    .statusBarsPadding()
                     .navigationBarsPadding(),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                // Curved Forest Green Hero Header + Floating Trophy Emblem
-                Box(
+                // Top Header: Back + "Daily Quiz" + Trophy Icon + Drawer Menu
+                Row(
                     modifier = Modifier
+                        .widthIn(max = 600.dp)
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(bottomStart = 32.dp, bottomEnd = 32.dp))
-                        .background(
-                            Brush.verticalGradient(
-                                colors = listOf(walkPalette.heroTop, walkPalette.heroMid, walkPalette.heroBottom)
-                            )
-                        )
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Canvas(modifier = Modifier.matchParentSize()) {
-                        drawCircle(
-                            brush = Brush.radialGradient(
-                                colors = listOf(LimeAccent.copy(alpha = 0.22f), Color.Transparent),
-                                center = Offset(size.width * 0.5f, size.height * 0.72f),
-                                radius = size.width * 0.5f
-                            ),
-                            center = Offset(size.width * 0.5f, size.height * 0.72f),
-                            radius = size.width * 0.5f
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Surface(
+                            onClick = onBack,
+                            shape = CircleShape,
+                            color = PureWhite.copy(alpha = 0.14f),
+                            border = BorderStroke(1.dp, PureWhite.copy(alpha = 0.22f)),
+                            modifier = Modifier
+                                .size(44.dp)
+                                .testTag("quiz_back_button")
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                                    contentDescription = stringResource(R.string.cd_back),
+                                    tint = PureWhite,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                        }
+                        Text(
+                            text = "Daily Quiz",
+                            style = MaterialTheme.typography.headlineMedium,
+                            color = PureWhite
                         )
                     }
 
-                    Column(
+                    Surface(
+                        onClick = onOpenDrawer,
+                        shape = CircleShape,
+                        color = PureWhite.copy(alpha = 0.14f),
+                        border = BorderStroke(1.dp, PureWhite.copy(alpha = 0.22f)),
                         modifier = Modifier
-                            .widthIn(max = 600.dp)
-                            .align(Alignment.Center)
-                            .fillMaxWidth()
-                            .statusBarsPadding()
-                            .padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 22.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                            .size(44.dp)
+                            .testTag("quiz_menu_button")
                     ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Surface(
-                                    onClick = onBack,
-                                    shape = CircleShape,
-                                    color = PureWhite.copy(alpha = 0.16f),
-                                    modifier = Modifier
-                                        .size(48.dp)
-                                        .testTag("quiz_back_button")
-                                ) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        Icon(
-                                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                                            contentDescription = stringResource(R.string.cd_back),
-                                            tint = PureWhite,
-                                            modifier = Modifier.size(20.dp)
-                                        )
-                                    }
-                                }
-                                Column {
-                                    Text(
-                                        text = "Daily Quiz",
-                                        style = MaterialTheme.typography.headlineMedium,
-                                        color = PureWhite
-                                    )
-                                    Text(
-                                        text = "${effectiveQuestions.size} Questions • $answeredCount/${effectiveQuestions.size} Done • $totalQuizCoins Coins",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = PureWhite.copy(alpha = 0.88f)
-                                    )
-                                }
-                            }
-
-                            Surface(
-                                onClick = onOpenDrawer,
-                                shape = CircleShape,
-                                color = PureWhite.copy(alpha = 0.16f),
-                                modifier = Modifier
-                                    .size(48.dp)
-                                    .testTag("quiz_menu_button")
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Menu,
-                                        contentDescription = "Open menu",
-                                        tint = PureWhite,
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                }
-                            }
-                        }
-
-                        // Golden glowing trophy emblem
-                        Box(
-                            modifier = Modifier
-                                .size(68.dp)
-                                .clip(CircleShape)
-                                .background(
-                                    Brush.radialGradient(
-                                        colors = listOf(Color(0xFFFDE047), Color(0xFFF59E0B))
-                                    )
-                                ),
-                            contentAlignment = Alignment.Center
-                        ) {
+                        Box(contentAlignment = Alignment.Center) {
                             Icon(
-                                imageVector = Icons.Rounded.EmojiEvents,
-                                contentDescription = "Trophy",
-                                tint = ForestGreenDeep,
-                                modifier = Modifier.size(38.dp)
+                                imageVector = Icons.Rounded.Menu,
+                                contentDescription = "Open menu",
+                                tint = PureWhite,
+                                modifier = Modifier.size(20.dp)
                             )
-                        }
-
-                        // 5-Question Step Selector Pills
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(top = 2.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            effectiveQuestions.forEachIndexed { idx, q ->
-                                val done = q.id in localCompletedIds || quizAlreadyCompleted
-                                val isCurrent = idx == safeIndex
-                                val pillBg = when {
-                                    isCurrent -> LimeAccent
-                                    done -> PureWhite.copy(alpha = 0.24f)
-                                    else -> PureWhite.copy(alpha = 0.12f)
-                                }
-                                val pillBorder = when {
-                                    isCurrent -> LimeAccent
-                                    done -> LimeAccent.copy(alpha = 0.7f)
-                                    else -> PureWhite.copy(alpha = 0.24f)
-                                }
-                                val pillTextColor = if (isCurrent) ForestGreenDeep else PureWhite
-
-                                Surface(
-                                    onClick = {
-                                        currentIndex = idx
-                                        showWrongFeedback = false
-                                    },
-                                    shape = RoundedCornerShape(14.dp),
-                                    color = pillBg,
-                                    border = BorderStroke(1.dp, pillBorder),
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .height(48.dp)
-                                        .testTag("quiz_step_pill_$idx")
-                                ) {
-                                    Row(
-                                        modifier = Modifier.fillMaxSize(),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.Center
-                                    ) {
-                                        if (done && !isCurrent) {
-                                            Icon(
-                                                imageVector = Icons.Rounded.CheckCircle,
-                                                contentDescription = "Question ${idx + 1} completed",
-                                                tint = LimeAccent,
-                                                modifier = Modifier.size(16.dp)
-                                            )
-                                        } else {
-                                            Text(
-                                                text = "Q${idx + 1}",
-                                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                                                color = pillTextColor
-                                            )
-                                        }
-                                    }
-                                }
-                            }
                         }
                     }
                 }
 
-                Column(
+                // Centered Gold Trophy Emblem right above the White Card (Reference Phone #5)
+                Box(
+                    modifier = Modifier
+                        .size(72.dp)
+                        .clip(CircleShape)
+                        .background(
+                            Brush.radialGradient(
+                                colors = listOf(Color(0xFFFEF08A), Color(0xFFFACC15), Color(0xFFD97706))
+                            )
+                        )
+                        .border(2.dp, Color(0xFFFEF9C3).copy(alpha = 0.8f), CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.EmojiEvents,
+                        contentDescription = "Daily Quiz Trophy",
+                        tint = ForestGreenDeep,
+                        modifier = Modifier.size(40.dp)
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                // Main White Rounded Card (Reference Phone #5)
+                Surface(
+                    shape = RoundedCornerShape(28.dp),
+                    color = if (walkPalette.isDark) walkPalette.cardSurface else PureWhite,
+                    border = BorderStroke(1.dp, walkPalette.cardBorder),
+                    shadowElevation = 6.dp,
                     modifier = Modifier
                         .widthIn(max = 600.dp)
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                        .padding(horizontal = 14.dp, vertical = 4.dp)
                 ) {
-                    // Elevated Question Card
-                    Surface(
-                        shape = RoundedCornerShape(24.dp),
-                        color = walkPalette.cardSurface,
-                        border = BorderStroke(1.dp, walkPalette.cardBorder),
-                        shadowElevation = 3.dp,
-                        modifier = Modifier.fillMaxWidth()
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 18.dp, vertical = 18.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(20.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            Surface(
-                                shape = RoundedCornerShape(50),
-                                color = walkPalette.emeraldSoft,
-                                modifier = Modifier.align(Alignment.CenterHorizontally)
-                            ) {
-                                Text(
-                                    text = "Question ${safeIndex + 1} of ${effectiveQuestions.size}",
-                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                    color = accentForest,
-                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
-                                )
-                            }
+                        // Question Index Heading ("Question 1 of 5")
+                        Text(
+                            text = "Question ${safeIndex + 1} of ${effectiveQuestions.size}",
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontWeight = FontWeight.SemiBold
+                            ),
+                            color = walkPalette.inkPrimary,
+                            textAlign = TextAlign.Center
+                        )
 
+                        // Question English + Subtle Telugu
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
                             Text(
                                 text = bilingualText(question.questionEnglish),
-                                style = MaterialTheme.typography.headlineMedium,
+                                style = MaterialTheme.typography.titleLarge.copy(
+                                    fontSize = 19.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    lineHeight = 25.sp
+                                ),
                                 color = walkPalette.inkPrimary,
                                 textAlign = TextAlign.Center,
                                 modifier = Modifier.fillMaxWidth()
                             )
                             Text(
                                 text = bilingualText(question.questionTelugu),
-                                style = MaterialTheme.typography.bodyLarge.copy(fontFamily = NotoSansTeluguFamily),
+                                style = MaterialTheme.typography.bodySmall.copy(fontFamily = NotoSansTeluguFamily),
                                 color = walkPalette.inkSecondary,
                                 textAlign = TextAlign.Center,
                                 modifier = Modifier.fillMaxWidth()
                             )
+                        }
 
-                            Spacer(modifier = Modifier.height(4.dp))
+                        // Compact 5-Question Step Dots / Pills for jumping between Daily 5 Questions
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            effectiveQuestions.forEachIndexed { idx, q ->
+                                val done = q.id in localCompletedIds || quizAlreadyCompleted
+                                val isCurrent = idx == safeIndex
+                                Surface(
+                                    onClick = {
+                                        currentIndex = idx
+                                        showWrongFeedback = false
+                                    },
+                                    shape = RoundedCornerShape(50),
+                                    color = when {
+                                        isCurrent -> ForestGreenPrimary
+                                        done -> walkPalette.emeraldSoft
+                                        else -> walkPalette.cardMuted
+                                    },
+                                    border = BorderStroke(
+                                        1.dp,
+                                        when {
+                                            isCurrent -> ForestGreenPrimary
+                                            done -> EmeraldProgress
+                                            else -> walkPalette.cardBorder
+                                        }
+                                    ),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(34.dp)
+                                        .testTag("quiz_step_pill_$idx")
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Text(
+                                            text = if (done && !isCurrent) "Q${idx + 1} ✓" else "Q${idx + 1}",
+                                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                            color = when {
+                                                isCurrent -> PureWhite
+                                                done -> accentForest
+                                                else -> walkPalette.inkSecondary
+                                            }
+                                        )
+                                    }
+                                }
+                            }
+                        }
 
+                        // 4 Options with clean Radio Circles (Reference Phone #5)
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
                             question.options.forEachIndexed { index, option ->
                                 val isSelected = selectedOption == index
                                 val isCorrectOpt = isQuestionCompleted && index == question.correctIndex
                                 val bgColor = when {
                                     isCorrectOpt -> walkPalette.emeraldSoft
                                     isSelected -> walkPalette.emeraldSoft
-                                    else -> walkPalette.cardMuted
+                                    else -> if (walkPalette.isDark) walkPalette.cardMuted else PureWhite
                                 }
                                 val borderColor = when {
-                                    isCorrectOpt -> EmeraldProgress
-                                    isSelected -> accentForest
+                                    isCorrectOpt -> ForestGreenPrimary
+                                    isSelected -> ForestGreenPrimary
                                     else -> walkPalette.cardBorder
                                 }
 
@@ -407,7 +395,7 @@ fun DailyQuizScreen(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .testTag("quiz_option_$index"),
-                                    shape = RoundedCornerShape(16.dp),
+                                    shape = RoundedCornerShape(14.dp),
                                     color = bgColor,
                                     border = BorderStroke(if (isSelected || isCorrectOpt) 1.8.dp else 1.dp, borderColor)
                                 ) {
@@ -418,274 +406,293 @@ fun DailyQuizScreen(
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                                     ) {
-                                        Icon(
-                                            imageVector = if (isSelected || isCorrectOpt) {
-                                                Icons.Rounded.CheckCircle
-                                            } else {
-                                                Icons.Rounded.RadioButtonUnchecked
-                                            },
-                                            contentDescription = null,
-                                            tint = if (isCorrectOpt || isSelected) {
-                                                accentForest
-                                            } else {
-                                                walkPalette.inkSecondary
+                                        // Crisp Radio Circle
+                                        Box(
+                                            modifier = Modifier
+                                                .size(22.dp)
+                                                .clip(CircleShape)
+                                                .border(
+                                                    width = 2.dp,
+                                                    color = if (isSelected || isCorrectOpt) ForestGreenPrimary else walkPalette.inkSecondary.copy(alpha = 0.5f),
+                                                    shape = CircleShape
+                                                ),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            if (isSelected || isCorrectOpt) {
+                                                Box(
+                                                    modifier = Modifier
+                                                        .size(11.dp)
+                                                        .clip(CircleShape)
+                                                        .background(ForestGreenPrimary)
+                                                )
                                             }
-                                        )
+                                        }
+
                                         Text(
                                             text = bilingualText(option),
-                                            style = MaterialTheme.typography.titleMedium,
+                                            style = MaterialTheme.typography.titleMedium.copy(
+                                                fontWeight = if (isSelected || isCorrectOpt) FontWeight.Bold else FontWeight.Medium
+                                            ),
                                             color = walkPalette.inkPrimary,
                                             modifier = Modifier.weight(1f)
                                         )
                                     }
                                 }
                             }
-
-                            if (showWrongFeedback) {
-                                Surface(
-                                    color = SurakshaOrangeSoft,
-                                    shape = RoundedCornerShape(12.dp),
-                                    border = BorderStroke(1.dp, SurakshaOrange),
-                                    modifier = Modifier.fillMaxWidth()
-                                ) {
-                                    Text(
-                                        text = "Try Again! Correct option check chesi malli select cheyandi.",
-                                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                                        color = RefOrange,
-                                        modifier = Modifier
-                                            .padding(12.dp)
-                                            .testTag("quiz_try_again_text")
-                                    )
-                                }
-                            }
                         }
-                    }
 
-                    // Gold Prize Banner
-                    Surface(
-                        shape = RoundedCornerShape(18.dp),
-                        color = walkPalette.goldSoft,
-                        border = BorderStroke(1.dp, walkPalette.goldBorder),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(44.dp)
-                                    .clip(CircleShape)
-                                    .background(walkPalette.goldAccent),
-                                contentAlignment = Alignment.Center
+                        if (showWrongFeedback) {
+                            Surface(
+                                color = SurakshaOrangeSoft,
+                                shape = RoundedCornerShape(12.dp),
+                                border = BorderStroke(1.dp, SurakshaOrange),
+                                modifier = Modifier.fillMaxWidth()
                             ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.CardGiftcard,
-                                    contentDescription = "Quiz Prize",
-                                    tint = ForestGreenDeep,
-                                    modifier = Modifier.size(24.dp)
-                                )
-                            }
-                            Column {
                                 Text(
-                                    text = "Win ${question.rewardCoins} Coins for this question! ($earnedQuizCoins/$totalQuizCoins earned)",
-                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                                    color = walkPalette.goldInk
-                                )
-                                Text(
-                                    text = "All ${effectiveQuestions.size} questions answer cheste $totalQuizCoins Coins FREE!",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = walkPalette.inkSecondary
+                                    text = "Try Again! Correct option check chesi malli select cheyandi.",
+                                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                                    color = RefOrange,
+                                    modifier = Modifier
+                                        .padding(12.dp)
+                                        .testTag("quiz_try_again_text")
                                 )
                             }
                         }
-                    }
 
-                    if (!isQuestionCompleted) {
-                        Button(
-                            onClick = {
-                                val choice = selectedOption
-                                if (choice == null) {
-                                    showWrongFeedback = true
-                                } else if (choice == question.correctIndex) {
-                                    val nextCompleted = localCompletedIds + question.id
-                                    localCompletedIds = nextCompleted
-                                    showWrongFeedback = false
-                                    onQuizAnswerLogged(
-                                        question.questionEnglish,
-                                        question.options[choice],
-                                        true
-                                    )
-                                    onQuestionCompleted(question)
-                                    if (effectiveQuestions.all { it.id in nextCompleted }) {
-                                        celebrateAllCompleted = true
-                                    }
-                                } else {
-                                    onQuizAnswerLogged(
-                                        question.questionEnglish,
-                                        question.options[choice],
-                                        false
-                                    )
-                                    showWrongFeedback = true
-                                }
-                            },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(54.dp)
-                                .testTag("quiz_submit_button"),
-                            shape = RoundedCornerShape(50),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = ForestGreenPrimary,
-                                contentColor = PureWhite
-                            )
-                        ) {
-                            Text(
-                                text = "Submit Answer",
-                                style = MaterialTheme.typography.labelLarge
-                            )
-                        }
-                    }
-
-                    // Congrats / Explanation Card on Correct Answer
-                    AnimatedVisibility(
-                        visible = isQuestionCompleted,
-                        enter = fadeIn() + scaleIn()
-                    ) {
-                        val nextUnansweredIdx = effectiveQuestions.indexOfFirst {
-                            it.id !in localCompletedIds && !quizAlreadyCompleted
-                        }
+                        // Yellow Reward Banner Card: "Win 50 Coins for correct answer!" with Gift Icon
                         Surface(
-                            shape = RoundedCornerShape(22.dp),
-                            color = walkPalette.cardSurface,
-                            border = BorderStroke(1.5.dp, EmeraldProgress),
-                            shadowElevation = 3.dp,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("quiz_congrats_card")
+                            shape = RoundedCornerShape(16.dp),
+                            border = BorderStroke(1.dp, Color(0xFFF59E0B).copy(alpha = 0.45f)),
+                            modifier = Modifier.fillMaxWidth()
                         ) {
-                            Column(
+                            Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(20.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                                    .background(
+                                        Brush.horizontalGradient(
+                                            colors = listOf(Color(0xFFFFF7D6), Color(0xFFFDE68A))
+                                        )
+                                    )
+                                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
                                 Box(
                                     modifier = Modifier
-                                        .size(60.dp)
-                                        .clip(CircleShape)
-                                        .background(walkPalette.goldSoft),
+                                        .size(44.dp)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(PureWhite),
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.EmojiEvents,
-                                        contentDescription = "Winner",
-                                        tint = RefGold,
-                                        modifier = Modifier.size(34.dp)
+                                    Image(
+                                        painter = painterResource(id = R.drawable.img_quiz_gift_box_1797357053585),
+                                        contentDescription = "Quiz Prize Gift",
+                                        contentScale = ContentScale.Fit,
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .padding(3.dp)
                                     )
                                 }
-                                Text(
-                                    text = if (allQuestionsCompleted) {
-                                        "All ${effectiveQuestions.size} Done! $totalQuizCoins Coins Vachayi 🎉"
-                                    } else {
-                                        "Congrats! +${question.rewardCoins} Coins Vachayi 🎉"
-                                    },
-                                    style = MaterialTheme.typography.titleLarge,
-                                    color = accentForest,
-                                    textAlign = TextAlign.Center,
-                                    modifier = Modifier.testTag("quiz_congrats_text")
-                                )
-                                Text(
-                                    text = bilingualText(question.explanationBilingual),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = walkPalette.inkPrimary,
-                                    textAlign = TextAlign.Center
-                                )
-
-                                if (nextUnansweredIdx >= 0) {
-                                    Button(
-                                        onClick = {
-                                            currentIndex = nextUnansweredIdx
-                                            showWrongFeedback = false
-                                        },
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .height(50.dp)
-                                            .testTag("quiz_next_button"),
-                                        shape = RoundedCornerShape(50),
-                                        colors = ButtonDefaults.buttonColors(
-                                            containerColor = ForestGreenPrimary,
-                                            contentColor = PureWhite
-                                        )
-                                    ) {
-                                        Text(
-                                            text = "Next Question (${nextUnansweredIdx + 1} of ${effectiveQuestions.size})",
-                                            style = MaterialTheme.typography.labelLarge
-                                        )
-                                    }
+                                Column {
+                                    Text(
+                                        text = "Win $totalQuizCoins Coins",
+                                        style = MaterialTheme.typography.titleMedium.copy(
+                                            fontWeight = FontWeight.ExtraBold
+                                        ),
+                                        color = Color(0xFF422006)
+                                    )
+                                    Text(
+                                        text = "for correct answer!",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = Color(0xFF713F12)
+                                    )
                                 }
+                            }
+                        }
 
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        if (!isQuestionCompleted) {
+                            // Bottom Dark Green Pill Button: "Submit Answer"
+                            Button(
+                                onClick = {
+                                    val choice = selectedOption
+                                    if (choice == null) {
+                                        showWrongFeedback = true
+                                    } else if (choice == question.correctIndex) {
+                                        val nextCompleted = localCompletedIds + question.id
+                                        localCompletedIds = nextCompleted
+                                        showWrongFeedback = false
+                                        onQuizAnswerLogged(
+                                            question.questionEnglish,
+                                            question.options[choice],
+                                            true
+                                        )
+                                        onQuestionCompleted(question)
+                                        if (effectiveQuestions.all { it.id in nextCompleted }) {
+                                            celebrateAllCompleted = true
+                                        }
+                                    } else {
+                                        onQuizAnswerLogged(
+                                            question.questionEnglish,
+                                            question.options[choice],
+                                            false
+                                        )
+                                        showWrongFeedback = true
+                                    }
+                                },
+                                shape = RoundedCornerShape(50),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = Color.Transparent,
+                                    contentColor = PureWhite
+                                ),
+                                contentPadding = PaddingValues(0.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(54.dp)
+                                    .clip(RoundedCornerShape(50))
+                                    .background(
+                                        Brush.horizontalGradient(
+                                            colors = listOf(ForestGreenDeep, ForestGreenPrimary)
+                                        )
+                                    )
+                                    .testTag("quiz_submit_button")
+                            ) {
+                                Text(
+                                    text = "Submit Answer",
+                                    style = MaterialTheme.typography.labelLarge.copy(
+                                        fontSize = 16.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                )
+                            }
+                        }
+
+                        // Congrats / Explanation Card on Correct Answer
+                        AnimatedVisibility(
+                            visible = isQuestionCompleted,
+                            enter = fadeIn() + scaleIn()
+                        ) {
+                            val nextUnansweredIdx = effectiveQuestions.indexOfFirst {
+                                it.id !in localCompletedIds && !quizAlreadyCompleted
+                            }
+                            Surface(
+                                shape = RoundedCornerShape(20.dp),
+                                color = walkPalette.emeraldSoft,
+                                border = BorderStroke(1.5.dp, EmeraldProgress),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("quiz_congrats_card")
+                            ) {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(16.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(10.dp)
                                 ) {
-                                    Button(
-                                        onClick = {
-                                            val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                                                type = "text/plain"
-                                                putExtra(
-                                                    Intent.EXTRA_TEXT,
-                                                    "Congrats! Nenu Walk & Suraksha Daily Quiz lo $earnedQuizCoins Coins gelichanu ($answeredCount/${effectiveQuestions.size} Questions) 🎉 Meeru kooda join avvandi — Code: SURAKSHA145"
-                                                )
-                                            }
-                                            context.startActivity(
-                                                Intent.createChooser(shareIntent, "Share Quiz Win")
-                                            )
+                                    Text(
+                                        text = if (allQuestionsCompleted) {
+                                            "All ${effectiveQuestions.size} Done! $totalQuizCoins Coins Vachayi 🎉"
+                                        } else {
+                                            "Congrats! +${question.rewardCoins} Coins Vachayi 🎉"
                                         },
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .height(48.dp)
-                                            .testTag("quiz_share_button"),
-                                        shape = RoundedCornerShape(50),
-                                        colors = ButtonDefaults.buttonColors(
-                                            containerColor = LimeAccent,
-                                            contentColor = ForestGreenDeep
-                                        )
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Rounded.Share,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(18.dp)
-                                        )
-                                        Spacer(modifier = Modifier.width(6.dp))
-                                        Text(
-                                            text = "Share",
-                                            style = MaterialTheme.typography.labelLarge
-                                        )
+                                        style = MaterialTheme.typography.titleLarge,
+                                        color = accentForest,
+                                        textAlign = TextAlign.Center,
+                                        modifier = Modifier.testTag("quiz_congrats_text")
+                                    )
+                                    Text(
+                                        text = bilingualText(question.explanationBilingual),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = walkPalette.inkPrimary,
+                                        textAlign = TextAlign.Center
+                                    )
+
+                                    if (nextUnansweredIdx >= 0) {
+                                        Button(
+                                            onClick = {
+                                                currentIndex = nextUnansweredIdx
+                                                showWrongFeedback = false
+                                            },
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .height(50.dp)
+                                                .testTag("quiz_next_button"),
+                                            shape = RoundedCornerShape(50),
+                                            colors = ButtonDefaults.buttonColors(
+                                                containerColor = ForestGreenPrimary,
+                                                contentColor = PureWhite
+                                            )
+                                        ) {
+                                            Text(
+                                                text = "Next Question (${nextUnansweredIdx + 1} of ${effectiveQuestions.size})",
+                                                style = MaterialTheme.typography.labelLarge
+                                            )
+                                        }
                                     }
 
-                                    OutlinedButton(
-                                        onClick = onBack,
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .height(48.dp),
-                                        shape = RoundedCornerShape(50),
-                                        border = BorderStroke(1.dp, accentForest),
-                                        colors = ButtonDefaults.outlinedButtonColors(
-                                            contentColor = accentForest
-                                        )
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                                     ) {
-                                        Text(
-                                            text = "Home Page",
-                                            style = MaterialTheme.typography.labelLarge
-                                        )
+                                        Button(
+                                            onClick = {
+                                                val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                                                    type = "text/plain"
+                                                    putExtra(
+                                                        Intent.EXTRA_TEXT,
+                                                        "Congrats! Nenu Walk & Suraksha Daily Quiz lo $earnedQuizCoins Coins gelichanu ($answeredCount/${effectiveQuestions.size} Questions) 🎉 Meeru kooda join avvandi — Code: WALK123"
+                                                    )
+                                                }
+                                                context.startActivity(
+                                                    Intent.createChooser(shareIntent, "Share Quiz Win")
+                                                )
+                                            },
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .height(48.dp)
+                                                .testTag("quiz_share_button"),
+                                            shape = RoundedCornerShape(50),
+                                            colors = ButtonDefaults.buttonColors(
+                                                containerColor = LimeAccent,
+                                                contentColor = ForestGreenDeep
+                                            )
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Rounded.Share,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                            Spacer(modifier = Modifier.width(6.dp))
+                                            Text(
+                                                text = "Share",
+                                                style = MaterialTheme.typography.labelLarge
+                                            )
+                                        }
+
+                                        OutlinedButton(
+                                            onClick = onBack,
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .height(48.dp),
+                                            shape = RoundedCornerShape(50),
+                                            border = BorderStroke(1.dp, accentForest),
+                                            colors = ButtonDefaults.outlinedButtonColors(
+                                                contentColor = accentForest
+                                            )
+                                        ) {
+                                            Text(
+                                                text = "Home Page",
+                                                style = MaterialTheme.typography.labelLarge
+                                            )
+                                        }
                                     }
                                 }
                             }
                         }
                     }
                 }
+
+                Spacer(modifier = Modifier.height(16.dp))
             }
 
             if (celebrateAllCompleted || isQuestionCompleted) {

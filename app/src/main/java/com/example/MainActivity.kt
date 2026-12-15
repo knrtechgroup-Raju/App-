@@ -441,9 +441,13 @@ fun WalkSurakshaApp(
                         uiState = uiState,
                         strings = strings,
                         onUpdateWater = { delta -> viewModel.updateWaterGlasses(delta) },
+                        onAddWaterMl = { ml, note -> viewModel.addWaterIntakeMl(ml, note) },
+                        onRemoveWaterLog = { id, ml -> viewModel.removeWaterIntakeLog(id, ml) },
+                        onToggleWaterReminder = { enabled -> viewModel.setWaterReminderEnabled(enabled) },
                         onDismissBanner = { viewModel.clearStatusMessage() },
                         onOpenDrawer = openDrawer,
-                        onBack = { viewModel.navigateHome() }
+                        onBack = { viewModel.navigateHome() },
+                        onNavigate = { dest -> viewModel.navigateTo(dest) }
                     )
                 }
 
@@ -454,7 +458,8 @@ fun WalkSurakshaApp(
                         onLogSleep = { hrs, schedule -> viewModel.logSleep(hrs, schedule) },
                         onDismissBanner = { viewModel.clearStatusMessage() },
                         onOpenDrawer = openDrawer,
-                        onBack = { viewModel.navigateHome() }
+                        onBack = { viewModel.navigateHome() },
+                        onNavigate = { dest -> viewModel.navigateTo(dest) }
                     )
                 }
 
@@ -639,11 +644,13 @@ fun WalkSurakshaApp(
 
                 AppDestination.BpSugarTracker -> {
                     BpSugarTrackerScreen(
+                        coins = uiState.coins,
                         statusBannerMessage = uiState.statusBannerMessage,
                         onSaveBpSugarRecord = { sys, dia, sug, bpStat, sugarStat -> viewModel.saveBpSugarRecord(sys, dia, sug, bpStat, sugarStat) },
                         onDismissBanner = { viewModel.clearStatusMessage() },
                         onOpenDrawer = openDrawer,
-                        onBack = { viewModel.navigateHome() }
+                        onBack = { viewModel.navigateHome() },
+                        onNavigate = { dest -> viewModel.navigateTo(dest) }
                     )
                 }
 

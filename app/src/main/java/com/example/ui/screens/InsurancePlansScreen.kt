@@ -2,7 +2,7 @@ package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -23,14 +22,17 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.ArrowDropDown
 import androidx.compose.material.icons.rounded.CardGiftcard
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.Phone
@@ -62,16 +64,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -86,12 +88,12 @@ import com.example.data.WalkSurakshaUiState
 import com.example.ui.components.AccentLeftBorderCard
 import com.example.ui.components.HomeBottomNavigationBar
 import com.example.ui.theme.AccentInsuranceDarkBlue
-import com.example.ui.theme.EmeraldProgress
 import com.example.ui.theme.ForestGreenDeep
 import com.example.ui.theme.ForestGreenPrimary
 import com.example.ui.theme.LimeAccent
 import com.example.ui.theme.NotoSansTeluguFamily
 import com.example.ui.theme.PureWhite
+import com.example.ui.theme.RefGreen
 import com.example.ui.theme.RefOrange
 import com.example.ui.theme.SurakshaGreen
 import com.example.ui.theme.SurakshaGreenDark
@@ -125,7 +127,8 @@ fun InsurancePlansScreen(
         GetQuoteLeadDialog(
             plan = plan,
             isSignedIn = uiState.isSignedIn,
-            signedInName = uiState.signedInUserName,
+            signedInName = uiState.signedInUserName ?: uiState.userName.takeIf { it.isNotBlank() },
+            defaultMobile = uiState.userMobile,
             leadSubmissionUiState = uiState.leadSubmissionUiState,
             onAuthSuccess = onAuthUpdated,
             onSubmit = { name, age, phone, city -> onSubmitQuoteLead(plan, name, age, phone, city) },
@@ -179,22 +182,14 @@ fun InsurancePlansScreen(
                         }
                     }
 
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "Insurance Plans",
-                            style = MaterialTheme.typography.headlineMedium,
-                            color = PureWhite,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = "TATA AIA Gift Voucher Only • Telugu & English",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = PureWhite.copy(alpha = 0.85f),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
+                    Text(
+                        text = "Insurance Plans",
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = PureWhite,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
                 }
 
                 Surface(
@@ -236,117 +231,149 @@ fun InsurancePlansScreen(
             verticalArrangement = Arrangement.spacedBy(14.dp),
             contentPadding = PaddingValues(16.dp)
         ) {
-            // Flagship Family Protection Hero Card (Reference Bottom-Left #1)
+            // Flagship Family Protection Hero Card matching Reference Phone #6
             item {
                 val flagshipPlan = plans.firstOrNull()
+                val heroCardBg = if (walkPalette.isDark) walkPalette.cardSurface else PureWhite
                 Surface(
-                    shape = RoundedCornerShape(24.dp),
-                    color = walkPalette.cardSurface,
+                    shape = RoundedCornerShape(26.dp),
+                    color = heroCardBg,
                     border = BorderStroke(1.dp, walkPalette.cardBorder),
-                    shadowElevation = 3.dp,
+                    shadowElevation = 4.dp,
                     modifier = Modifier
                         .widthIn(max = 600.dp)
                         .fillMaxWidth()
                 ) {
-                    Column(modifier = Modifier.fillMaxWidth()) {
-                        // Top gradient hero illustration area
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        // Top Happy Indian Family Photo + "Protect Your Family / Live Worry Free"
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .background(
-                                    Brush.verticalGradient(
-                                        colors = listOf(walkPalette.heroTop, walkPalette.heroMid)
-                                    )
-                                )
-                                .padding(horizontal = 20.dp, vertical = 18.dp)
+                                .height(262.dp)
                         ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
+                            Image(
+                                painter = painterResource(id = R.drawable.img_indian_family_insurance_1797363932816),
+                                contentDescription = "Happy Indian family",
+                                contentScale = ContentScale.Crop,
+                                alignment = Alignment.TopCenter,
+                                modifier = Modifier.fillMaxSize()
+                            )
+
+                            // Soft top sky wash for crisp dark headline contrast
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(126.dp)
+                                    .align(Alignment.TopCenter)
+                                    .background(
+                                        Brush.verticalGradient(
+                                            colors = listOf(
+                                                Color(0xFFEAF6FF).copy(alpha = 0.92f),
+                                                Color(0xFFEAF6FF).copy(alpha = 0.55f),
+                                                Color.Transparent
+                                            )
+                                        )
+                                    )
+                            )
+
+                            // Bottom soft blend into card surface
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(48.dp)
+                                    .align(Alignment.BottomCenter)
+                                    .background(
+                                        Brush.verticalGradient(
+                                            colors = listOf(Color.Transparent, heroCardBg)
+                                        )
+                                    )
+                            )
+
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .align(Alignment.TopCenter)
+                                    .padding(horizontal = 20.dp, vertical = 18.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(3.dp)
                             ) {
-                                Column(
-                                    modifier = Modifier.weight(1f),
-                                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                                ) {
-                                    Text(
-                                        text = "Protect Your Family",
-                                        style = MaterialTheme.typography.headlineMedium,
-                                        color = PureWhite
-                                    )
-                                    Text(
-                                        text = "Live Worry Free",
-                                        style = MaterialTheme.typography.titleMedium,
-                                        color = LimeAccent
-                                    )
-                                }
-                                FamilyProtectionShieldArt(modifier = Modifier.size(72.dp))
+                                Text(
+                                    text = "Protect Your Family",
+                                    style = MaterialTheme.typography.headlineMedium.copy(
+                                        fontWeight = FontWeight.ExtraBold
+                                    ),
+                                    color = Color(0xFF0A2A1D),
+                                    textAlign = TextAlign.Center
+                                )
+                                Text(
+                                    text = "Live Worry Free",
+                                    style = MaterialTheme.typography.titleMedium.copy(
+                                        fontWeight = FontWeight.SemiBold
+                                    ),
+                                    color = Color(0xFF1F4D3A),
+                                    textAlign = TextAlign.Center
+                                )
                             }
                         }
 
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(18.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                                .padding(horizontal = 22.dp, vertical = 18.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(16.dp)
                         ) {
-                            // TATA AIA Emblem Strip
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            // Centered TATA AIA LIFE INSURANCE Logo Lockup
+                            TataAiaLogoLockup(isDark = walkPalette.isDark)
+
+                            // 3 Checklist Highlights with Green Tick Marks
+                            Column(
+                                modifier = Modifier
+                                    .widthIn(max = 260.dp)
+                                    .fillMaxWidth(),
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
-                                Surface(
-                                    shape = RoundedCornerShape(10.dp),
-                                    color = if (walkPalette.isDark) Color(0xFF1E3A8A) else Color(0xFFE0ECFF)
-                                ) {
-                                    Text(
-                                        text = "TATA AIA",
-                                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
-                                        color = if (walkPalette.isDark) PureWhite else Color(0xFF0B3B8C),
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                                    )
-                                }
-                                Column {
-                                    Text(
-                                        text = "LIFE INSURANCE",
-                                        style = MaterialTheme.typography.labelSmall.copy(
-                                            fontWeight = FontWeight.Bold,
-                                            letterSpacing = 0.8.sp
-                                        ),
-                                        color = Color(0xFFE11D48)
-                                    )
-                                    Text(
-                                        text = "Coins = Gift Voucher Reward Only",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = walkPalette.inkSecondary
-                                    )
+                                listOf(
+                                    "Family Protection",
+                                    "Child Education",
+                                    "Retirement Planning"
+                                ).forEach { highlight ->
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(26.dp)
+                                                .clip(CircleShape)
+                                                .background(RefGreen.copy(alpha = 0.14f)),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Rounded.Check,
+                                                contentDescription = null,
+                                                tint = RefGreen,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                        }
+                                        Text(
+                                            text = highlight,
+                                            style = MaterialTheme.typography.titleMedium.copy(
+                                                fontWeight = FontWeight.SemiBold
+                                            ),
+                                            color = walkPalette.inkPrimary
+                                        )
+                                    }
                                 }
                             }
 
-                            listOf(
-                                "Family Protection",
-                                "Child Education",
-                                "Retirement Planning"
-                            ).forEach { highlight ->
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.CheckCircle,
-                                        contentDescription = null,
-                                        tint = EmeraldProgress,
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                    Text(
-                                        text = highlight,
-                                        style = MaterialTheme.typography.titleMedium,
-                                        color = walkPalette.inkPrimary
-                                    )
-                                }
-                            }
+                            Spacer(modifier = Modifier.height(2.dp))
 
                             if (flagshipPlan != null) {
+                                // Big Dark Green CTA Button: "Get Quote ->"
                                 Button(
                                     onClick = {
                                         onResetLeadState()
@@ -354,22 +381,33 @@ fun InsurancePlansScreen(
                                     },
                                     shape = RoundedCornerShape(50),
                                     colors = ButtonDefaults.buttonColors(
-                                        containerColor = ForestGreenPrimary,
+                                        containerColor = Color.Transparent,
                                         contentColor = PureWhite
                                     ),
+                                    contentPadding = PaddingValues(0.dp),
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .height(50.dp)
+                                        .height(54.dp)
+                                        .clip(RoundedCornerShape(50))
+                                        .background(
+                                            Brush.horizontalGradient(
+                                                colors = listOf(ForestGreenDeep, ForestGreenPrimary)
+                                            )
+                                        )
+                                        .testTag("hero_get_quote_button")
                                 ) {
                                     Text(
                                         text = "Get Quote",
-                                        style = MaterialTheme.typography.labelLarge
+                                        style = MaterialTheme.typography.labelLarge.copy(
+                                            fontSize = 16.sp,
+                                            fontWeight = FontWeight.Bold
+                                        )
                                     )
-                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Spacer(modifier = Modifier.width(8.dp))
                                     Icon(
                                         imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
                                         contentDescription = null,
-                                        modifier = Modifier.size(18.dp)
+                                        modifier = Modifier.size(19.dp)
                                     )
                                 }
                             }
@@ -502,31 +540,56 @@ fun InsurancePlansScreen(
 }
 
 @Composable
-private fun FamilyProtectionShieldArt(modifier: Modifier = Modifier) {
-    Canvas(modifier = modifier) {
-        val w = size.width
-        val h = size.height
-        drawCircle(
-            color = LimeAccent.copy(alpha = 0.22f),
-            radius = w * 0.46f,
-            center = Offset(w * 0.5f, h * 0.5f)
+private fun TataAiaLogoLockup(isDark: Boolean) {
+    val primaryBlue = if (isDark) Color(0xFF93C5FD) else Color(0xFF15459B)
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Text(
+            text = "TATA AIA",
+            style = MaterialTheme.typography.headlineMedium.copy(
+                fontWeight = FontWeight.ExtraBold,
+                fontSize = 26.sp,
+                letterSpacing = 1.2.sp
+            ),
+            color = primaryBlue
         )
-        drawRoundRect(
-            color = LimeAccent,
-            topLeft = Offset(w * 0.22f, h * 0.16f),
-            size = Size(w * 0.56f, h * 0.66f),
-            cornerRadius = CornerRadius(14.dp.toPx(), 14.dp.toPx())
-        )
-        // Family silhouette circles inside shield
-        drawCircle(color = ForestGreenDeep, radius = w * 0.08f, center = Offset(w * 0.40f, h * 0.36f))
-        drawCircle(color = ForestGreenDeep, radius = w * 0.075f, center = Offset(w * 0.60f, h * 0.38f))
-        drawCircle(color = ForestGreenDeep, radius = w * 0.055f, center = Offset(w * 0.50f, h * 0.50f))
-        drawRoundRect(
-            color = ForestGreenDeep,
-            topLeft = Offset(w * 0.31f, h * 0.52f),
-            size = Size(w * 0.38f, h * 0.20f),
-            cornerRadius = CornerRadius(6.dp.toPx(), 6.dp.toPx())
-        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .width(20.dp)
+                    .height(3.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(
+                        Brush.horizontalGradient(
+                            colors = listOf(Color(0xFF0EA5E9), Color(0xFFE11D48))
+                        )
+                    )
+            )
+            Text(
+                text = "LIFE INSURANCE",
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 1.8.sp
+                ),
+                color = if (isDark) Color(0xFFBAE6FD) else Color(0xFF0284C7)
+            )
+            Box(
+                modifier = Modifier
+                    .width(20.dp)
+                    .height(3.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(
+                        Brush.horizontalGradient(
+                            colors = listOf(Color(0xFFF59E0B), Color(0xFF16A34A))
+                        )
+                    )
+            )
+        }
     }
 }
 
@@ -708,6 +771,7 @@ private fun GetQuoteLeadDialog(
     plan: TataAiaPlan,
     isSignedIn: Boolean,
     signedInName: String?,
+    defaultMobile: String = "",
     leadSubmissionUiState: LeadSubmissionUiState,
     onAuthSuccess: () -> Unit,
     onSubmit: (String, String, String, String) -> Unit,
@@ -720,7 +784,9 @@ private fun GetQuoteLeadDialog(
 
     var name by remember(signedInName) { mutableStateOf(signedInName.orEmpty()) }
     var age by remember { mutableStateOf("") }
-    var mobileNumber by remember { mutableStateOf("") }
+    var mobileNumber by remember(defaultMobile) {
+        mutableStateOf(defaultMobile.filter { it.isDigit() }.takeLast(10))
+    }
     var city by remember { mutableStateOf("") }
     var cityExpanded by remember { mutableStateOf(false) }
     val citySuggestions = listOf("Kothagudem", "Hyderabad", "Khammam", "Warangal", "Vijayawada", "Karimnagar", "Others")
@@ -746,7 +812,10 @@ private fun GetQuoteLeadDialog(
             }
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
                 when (leadSubmissionUiState) {
                     is LeadSubmissionUiState.Success -> {
                         Surface(

@@ -407,25 +407,32 @@ private fun buildLeafletHtml(
         radius: 8,
         color: '#FFFFFF',
         weight: 3,
-        fillColor: '#1D4ED8',
+        fillColor: '#2563EB',
         fillOpacity: 1.0
       }).addTo(map).bindPopup('My Live Location');
 
       var walkerIcon = L.divIcon({
-        className: 'walker-emoji-marker',
-        html: '<div style="font-size: 26px; text-align: center; line-height: 28px; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3));">🚶‍♂️</div>',
+        className: 'walker-circle-marker',
+        html: '<div style="width:32px;height:32px;border-radius:50%;background:#16A34A;border:2.5px solid #FFFFFF;box-shadow:0 3px 8px rgba(10,61,42,0.35);display:flex;align-items:center;justify-content:center;"><svg width="18" height="18" viewBox="0 0 24 24" fill="#FFFFFF"><circle cx="13.5" cy="4.5" r="2.1"/><path d="M13.5 8.2c-1.1 0-2 .6-2.5 1.5L9.2 13l2.2 1 1.1-2.2 1.2 1.2-2.2 6.5h2.2l1.8-5.1 2.1 2.1V20h2v-4.4l-2.6-2.6.8-2.6c.7.9 1.8 1.5 3 1.6v-2c-1.1-.1-2-.8-2.5-1.7l-.9-1.5c-.4-.7-1.1-1.1-1.9-1.1z"/><path d="M8.8 14.3L6.4 19.5h2.2l1.9-4.1-1.7-1.1z"/></svg></div>',
         iconSize: [32, 32],
         iconAnchor: [16, 16]
       });
 
+      var finishFlagIcon = L.divIcon({
+        className: 'finish-flag-marker',
+        html: '<div style="width:32px;height:34px;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.3));"><svg width="26" height="28" viewBox="0 0 24 26" fill="none"><rect x="4" y="2" width="2.4" height="22" rx="1.2" fill="#0F172A"/><path d="M6.4 3.2h12.5c.6 0 1 .6.7 1.2L17.4 8l2.2 3.6c.3.6-.1 1.2-.7 1.2H6.4V3.2z" fill="#FFFFFF" stroke="#0F172A" stroke-width="1.3"/><rect x="6.4" y="3.2" width="3.5" height="3.2" fill="#0F172A"/><rect x="13.4" y="3.2" width="3.5" height="3.2" fill="#0F172A"/><rect x="9.9" y="6.4" width="3.5" height="3.2" fill="#0F172A"/><rect x="6.4" y="9.6" width="3.5" height="3.2" fill="#0F172A"/><rect x="13.4" y="9.6" width="3.5" height="3.2" fill="#0F172A"/></svg></div>',
+        iconSize: [32, 34],
+        iconAnchor: [8, 30]
+      });
+
       var userEmojiMarker = L.marker([DEFAULT_LAT, DEFAULT_LNG], {
         icon: walkerIcon
-      }).addTo(map).bindPopup('Walking / Running Hero');
+      }).addTo(map).bindPopup('Active Walker');
 
       var routePolyline = L.polyline([], {
         color: '#16A34A',
         weight: 6,
-        opacity: 0.95,
+        opacity: 0.96,
         lineJoin: 'round',
         lineCap: 'round'
       }).addTo(map);
@@ -434,8 +441,7 @@ private fun buildLeafletHtml(
       var plannedRoutePolyline = L.polyline([], {
         color: '#2563EB',
         weight: 5,
-        opacity: 0.9,
-        dashArray: '10, 8',
+        opacity: 0.92,
         lineJoin: 'round',
         lineCap: 'round'
       }).addTo(map);
@@ -455,12 +461,12 @@ private fun buildLeafletHtml(
             routePolyline.setLatLngs(routeCoords);
             if (!startMarker && routeCoords.length >= 1) {
               startMarker = L.circleMarker(routeCoords[0], {
-                radius: 6,
+                radius: 8,
                 color: '#FFFFFF',
-                weight: 2,
-                fillColor: '#16A34A',
+                weight: 3,
+                fillColor: '#2563EB',
                 fillOpacity: 1.0
-              }).addTo(map).bindPopup('Start');
+              }).addTo(map).bindPopup('Start Point');
             }
           }
         }
@@ -491,15 +497,16 @@ private fun buildLeafletHtml(
           lastLatLng = [lastPt[0], lastPt[1]];
           userHalo.setLatLng(lastLatLng);
           userBlueDot.setLatLng(lastLatLng);
+          userEmojiMarker.setLatLng(lastLatLng);
           if (points.length >= 1) {
             if (!startMarker) {
               startMarker = L.circleMarker(points[0], {
-                radius: 6,
+                radius: 8,
                 color: '#FFFFFF',
-                weight: 2,
-                fillColor: '#16A34A',
+                weight: 3,
+                fillColor: '#2563EB',
                 fillOpacity: 1.0
-              }).addTo(map).bindPopup('Start');
+              }).addTo(map).bindPopup('Start Point');
             } else {
               startMarker.setLatLng(points[0]);
             }
@@ -555,15 +562,12 @@ private fun buildLeafletHtml(
         if (Array.isArray(points) && points.length >= 2) {
           plannedRoutePolyline.setLatLngs(points);
           var dest = points[points.length - 1];
-          plannedDestMarker = L.circleMarker(dest, {
-            radius: 9,
-            color: '#FFFFFF',
-            weight: 3,
-            fillColor: '#EA580C',
-            fillOpacity: 1.0
-          }).addTo(map).bindPopup('Destination');
+          plannedDestMarker = L.marker(dest, {
+            icon: finishFlagIcon
+          }).addTo(map).bindPopup('Finish Point');
           followUser = false;
-          map.fitBounds(plannedRoutePolyline.getBounds(), { padding: [36, 36] });
+          var allPts = routeCoords.length > 0 ? routeCoords.concat(points) : points;
+          map.fitBounds(L.polyline(allPts).getBounds(), { padding: [36, 36] });
         } else {
           plannedRoutePolyline.setLatLngs([]);
         }

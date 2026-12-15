@@ -160,6 +160,22 @@ data class DailyFitnessMetric(
 )
 
 @Immutable
+data class WaterIntakeEntry(
+    val id: String,
+    val amountMl: Int,
+    val timeLabel: String,
+    val noteLabel: String
+)
+
+@Immutable
+data class WaterDayHistoryItem(
+    val dayLabel: String,
+    val intakeMl: Int,
+    val goalMl: Int = 2000,
+    val isToday: Boolean = false
+)
+
+@Immutable
 data class BreathingExercise(
     val id: String,
     val title: String,
@@ -454,11 +470,17 @@ data class WalkSurakshaUiState(
     val coins: Int = 250,
     val healthScore: Int = 78,
     val streakDays: Int = 5,
-    val waterGlasses: Int = 2,
+    val waterGlasses: Int = 6,
     val waterGoal: Int = 8,
+    val waterIntakeMl: Int = 1500,
+    val waterGoalMl: Int = 2000,
+    val waterCoinsEarnedToday: Int = 10,
     val waterRewardClaimed: Boolean = false,
-    val sleepHours: Float = 7.0f,
-    val sleepTimeRange: String = "10 PM - 6 AM",
+    val waterReminderEnabled: Boolean = true,
+    val waterIntakeLogs: List<WaterIntakeEntry> = emptyList(),
+    val water7DayHistory: List<WaterDayHistoryItem> = emptyList(),
+    val sleepHours: Float = 7.5333f,
+    val sleepTimeRange: String = "10:30 PM - 6:02 AM",
     val sleepGoalHours: Float = 8.0f,
     val sleepRewardClaimed: Boolean = false,
     val emergencyContacts: List<EmergencyContact> = listOf(
@@ -595,14 +617,14 @@ object WalkSurakshaCatalog {
             questionEnglish = "Walking for at least 30 minutes daily can help:",
             questionTelugu = "రోజు కనీసం 30 నిమిషాలు నడవడం వల్ల ఏ లాభం కలుగుతుంది?",
             options = listOf(
-                "A) Improve heart health",
-                "B) Increase unhealthy weight",
-                "C) Reduce sleep quality",
-                "D) Increase daily stress"
+                "Improve heart health",
+                "Increase weight",
+                "Reduce sleep",
+                "Increase stress"
             ),
             correctIndex = 0,
             explanationBilingual = "Super! Roju 30 nimishalu nadavadam valla heart strong ga untundi & BP, stress taggutayi!",
-            rewardCoins = 5
+            rewardCoins = 10
         ),
         QuizQuestion(
             id = 2,
@@ -610,14 +632,14 @@ object WalkSurakshaCatalog {
             questionEnglish = "How many glasses of water are recommended daily for good health?",
             questionTelugu = "రోజు మంచి ఆరోగ్యం కోసం ఎన్ని గ్లాసుల నీళ్లు తాగాలి?",
             options = listOf(
-                "A) 2 Glasses",
-                "B) 4 Glasses",
-                "C) 8 Glasses (2 Liters)",
-                "D) 15 Glasses"
+                "2 Glasses",
+                "4 Glasses",
+                "8 Glasses (2 Liters)",
+                "15 Glasses"
             ),
             correctIndex = 2,
             explanationBilingual = "Super! Roju minimum 8 glasses neellu tagadam valla body hydrated ga untundi & immunity peruguthundi!",
-            rewardCoins = 5
+            rewardCoins = 10
         ),
         QuizQuestion(
             id = 3,
@@ -625,14 +647,14 @@ object WalkSurakshaCatalog {
             questionEnglish = "How many hours of quality sleep do adults need every night?",
             questionTelugu = "పెద్దవారికి ప్రతి రాత్రి ఎన్ని గంటల మంచి నిద్ర అవసరం?",
             options = listOf(
-                "A) 3 to 4 Hours",
-                "B) 7 to 8 Hours",
-                "C) 12 to 14 Hours",
-                "D) 2 Hours only"
+                "3 to 4 Hours",
+                "7 to 8 Hours",
+                "12 to 14 Hours",
+                "2 Hours only"
             ),
             correctIndex = 1,
             explanationBilingual = "Correct! Roju 7-8 hours nidra pothe body recovery, memory & heart health chala baguntayi!",
-            rewardCoins = 5
+            rewardCoins = 10
         ),
         QuizQuestion(
             id = 4,
@@ -640,14 +662,14 @@ object WalkSurakshaCatalog {
             questionEnglish = "Which simple habit after dinner helps keep blood sugar balanced?",
             questionTelugu = "రాత్రి భోజనం తర్వాత బ్లడ్ షుగర్ బ్యాలెన్స్ కావడానికి ఏ అలవాటు మంచిది?",
             options = listOf(
-                "A) Sleeping immediately",
-                "B) Eating extra sweets",
-                "C) Drinking sugary soda",
-                "D) A 10-minute gentle walk"
+                "Sleeping immediately",
+                "Eating extra sweets",
+                "Drinking sugary soda",
+                "A 10-minute gentle walk"
             ),
             correctIndex = 3,
             explanationBilingual = "Awesome! Ratri tinnaka 10 nimishalu slow ga nadisthe digestion & blood sugar control lo untayi!",
-            rewardCoins = 5
+            rewardCoins = 10
         ),
         QuizQuestion(
             id = 5,
@@ -655,14 +677,14 @@ object WalkSurakshaCatalog {
             questionEnglish = "Why are Emergency SOS & Family Insurance important for every household?",
             questionTelugu = "ప్రతి కుటుంబానికి ఎమర్జెన్సీ SOS మరియు లైఫ్ ఇన్సూరెన్స్ ఎందుకు ముఖ్యం?",
             options = listOf(
-                "A) Instant safety help & financial protection",
-                "B) To increase phone battery drain",
-                "C) Only for long vacations",
-                "D) Not useful for families"
+                "Instant safety help & financial protection",
+                "To increase phone battery drain",
+                "Only for long vacations",
+                "Not useful for families"
             ),
             correctIndex = 0,
             explanationBilingual = "Great answer! Emergency SOS immediate help istundi, Life Suraksha mee family ki full protection istundi!",
-            rewardCoins = 5
+            rewardCoins = 10
         )
     )
 

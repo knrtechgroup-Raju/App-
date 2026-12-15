@@ -214,7 +214,13 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
             streakDays = 5,
             waterGlasses = stored.waterGlasses,
             waterGoal = 8,
+            waterIntakeMl = stored.waterIntakeMl,
+            waterGoalMl = 2000,
+            waterCoinsEarnedToday = stored.waterCoinsEarnedToday,
             waterRewardClaimed = stored.waterRewardClaimed,
+            waterReminderEnabled = stored.waterReminderEnabled,
+            waterIntakeLogs = stored.waterIntakeLogs,
+            water7DayHistory = stored.water7DayHistory,
             sleepHours = stored.sleepHours,
             sleepTimeRange = stored.sleepTimeRange,
             sleepGoalHours = 8.0f,
@@ -611,19 +617,55 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
         viewModelScope.launch {
             val awarded = repository.updateWaterGlasses(delta)
             if (awarded > 0) {
-                val badge = if (awarded > 5) " (2x Premium!)" else ""
-                setStatusMessage("Super! 8 Glasses Water Complete = +$awarded Coins$badge 🎉")
+                val badge = if (awarded > 10) " (2x Premium!)" else ""
+                setStatusMessage("Super! 8/8 Glasses Water Complete = +$awarded Coins$badge")
+            } else if (delta > 0) {
+                setStatusMessage("+1 Glass (250 ml) water logged!")
             }
+        }
+    }
+
+    fun addWaterIntakeMl(amountMl: Int, noteLabel: String = "Quick Add") {
+        if (amountMl <= 0) return
+        viewModelScope.launch {
+            val awarded = repository.addWaterMl(amountMl, noteLabel)
+            if (awarded > 0) {
+                val badge = if (awarded > 10) " (2x Premium!)" else ""
+                setStatusMessage("Daily Hydration Goal Complete! +$awarded Coins$badge")
+            } else {
+                setStatusMessage("+${amountMl} ml water logged!")
+            }
+        }
+    }
+
+    fun removeWaterIntakeLog(entryId: String, amountMl: Int) {
+        viewModelScope.launch {
+            repository.removeWaterLog(entryId, amountMl)
+            setStatusMessage("Removed ${amountMl} ml intake entry.")
+        }
+    }
+
+    fun setWaterReminderEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            repository.setWaterReminderEnabled(enabled)
+            setStatusMessage(
+                if (enabled) "Water Reminder ON: Every 2 hours (9 AM - 9 PM)"
+                else "Water Reminder turned OFF."
+            )
         }
     }
 
     fun logSleep(hours: Float, timeRange: String) {
         viewModelScope.launch {
             val awarded = repository.logSleep(hours, timeRange)
+            val totalMins = kotlin.math.round(hours * 60f).toInt()
+            val hrsPart = totalMins / 60
+            val minsPart = totalMins % 60
+            val durationLabel = "${hrsPart}h ${minsPart}m"
             val msg = if (awarded > 0) {
-                "Manchi Nidra! 7-8 Hours Target Complete = +$awarded Coins 🎉"
+                "Manchi Nidra! $durationLabel Logged = +$awarded Coins"
             } else {
-                "Sleep logged ($hours hrs • $timeRange)!"
+                "Sleep logged ($durationLabel • $timeRange)!"
             }
             setStatusMessage(msg)
         }
