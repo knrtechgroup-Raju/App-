@@ -136,7 +136,7 @@ fun WalkSurakshaDrawerSheet(
     val settingsAdminItems = listOf(
         DrawerNavEntry(AppDestination.VoiceControl, "Gemini AI Agent", "Telugu & English AI", Icons.Rounded.AutoAwesome, "drawer_voice_control"),
         DrawerNavEntry(AppDestination.Settings, strings.navSettings, "Theme, Language & Alerts", Icons.Rounded.Settings, "drawer_settings"),
-        DrawerNavEntry(AppDestination.Closing, "Closing View", "Walk Today • Live Secure", Icons.Rounded.VerifiedUser, "drawer_closing_screen")
+        DrawerNavEntry(AppDestination.Closing, "Closing Screen", "Walk Today • Live Secure", Icons.Rounded.VerifiedUser, "drawer_closing_screen")
     ) + if (isOwner) {
         listOf(
             DrawerNavEntry(AppDestination.AdminCrm, strings.navAdminCrm, "RevInsure Walk CRM", Icons.Rounded.AdminPanelSettings, "drawer_admin_crm"),

@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -77,7 +78,6 @@ import com.example.ui.theme.ForestGreenMid
 import com.example.ui.theme.ForestGreenPrimary
 import com.example.ui.theme.LimeAccent
 import com.example.ui.theme.LimeBright
-import com.example.ui.theme.LimeDeepInk
 import com.example.ui.theme.PureWhite
 import com.example.ui.theme.RefGold
 import com.example.ui.theme.RefOrangeDark
@@ -109,8 +109,8 @@ fun ClosingScreen(
         label = "glowPulse"
     )
     val shimmerAlpha by infiniteTransition.animateFloat(
-        initialValue = 0.25f,
-        targetValue = 0.52f,
+        initialValue = 0.28f,
+        targetValue = 0.56f,
         animationSpec = infiniteRepeatable(
             animation = tween(durationMillis = 2000, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Reverse
@@ -140,11 +140,11 @@ fun ClosingScreen(
             alignment = Alignment.Center,
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = 148.dp, bottom = 84.dp)
+                .padding(top = 158.dp, bottom = 92.dp)
                 .testTag("closing_sunset_family_photo")
         )
 
-        // Seamless dark green top & bottom gradient scrims so the sunset photo blends cleanly into #0A3D2A -> #0F5C3F
+        // Seamless top & bottom dark green scrims so sunset & family silhouettes remain crisp in the center
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -152,17 +152,17 @@ fun ClosingScreen(
                     Brush.verticalGradient(
                         0.0f to ForestGreenDeep,
                         0.23f to ForestGreenDeep,
-                        0.34f to ForestGreenMid.copy(alpha = 0.90f),
-                        0.45f to Color.Transparent,
-                        0.69f to Color.Transparent,
-                        0.80f to ForestGreenPrimary.copy(alpha = 0.78f),
-                        0.90f to ForestGreenDeep.copy(alpha = 0.96f),
+                        0.33f to ForestGreenMid.copy(alpha = 0.88f),
+                        0.43f to Color.Transparent,
+                        0.72f to Color.Transparent,
+                        0.82f to ForestGreenPrimary.copy(alpha = 0.82f),
+                        0.91f to ForestGreenDeep.copy(alpha = 0.97f),
                         1.0f to ForestGreenDeep
                     )
                 )
         )
 
-        // Ambient emerald + warm gold radial glow behind the top shield crest
+        // Ambient golden-lime radial glow behind the top Shield + Tick crest
         Canvas(
             modifier = Modifier
                 .fillMaxWidth()
@@ -173,19 +173,19 @@ fun ClosingScreen(
                 brush = Brush.radialGradient(
                     colors = listOf(
                         RefGold.copy(alpha = shimmerAlpha * 0.45f),
-                        LimeBright.copy(alpha = 0.18f),
+                        LimeBright.copy(alpha = 0.20f),
                         ForestGreenPrimary.copy(alpha = 0.08f),
                         Color.Transparent
                     ),
-                    center = Offset(size.width * 0.5f, size.height * 0.36f),
+                    center = Offset(size.width * 0.5f, size.height * 0.34f),
                     radius = size.width * 0.46f * glowPulse
                 ),
                 radius = size.width * 0.46f * glowPulse,
-                center = Offset(size.width * 0.5f, size.height * 0.36f)
+                center = Offset(size.width * 0.5f, size.height * 0.34f)
             )
         }
 
-        // Top-left back button with full 48.dp touch target
+        // Top-left back button with 48.dp touch target
         IconButton(
             onClick = onBack,
             modifier = Modifier
@@ -212,13 +212,13 @@ fun ClosingScreen(
             }
         }
 
-        // Foreground vertical composition: Top Shield + Brand Text, Open Middle Photo, Bottom Quote + CTA
+        // Foreground vertical composition: Top Shield + Brand Text, Clear Middle Photo, Bottom Quote
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
                 .navigationBarsPadding()
-                .padding(horizontal = 24.dp, vertical = 20.dp),
+                .padding(horizontal = 24.dp, vertical = 18.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             // TOP: Shield with tick icon + "Walk & Suraksha RevInsure" + "Healthy Steps... Secure Life..."
@@ -236,17 +236,17 @@ fun ClosingScreen(
                     modifier = Modifier
                         .widthIn(max = 460.dp)
                         .fillMaxWidth()
-                        .padding(top = 12.dp),
+                        .padding(top = 10.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     ClosingShieldTickEmblem(
                         glowPulse = glowPulse,
                         modifier = Modifier
-                            .size(82.dp)
+                            .size(86.dp)
                             .testTag("closing_shield_icon")
                     )
 
-                    Spacer(modifier = Modifier.height(12.dp))
+                    Spacer(modifier = Modifier.height(10.dp))
 
                     Text(
                         text = buildAnnotatedString {
@@ -264,50 +264,42 @@ fun ClosingScreen(
                                 SpanStyle(
                                     color = RefGold,
                                     fontWeight = FontWeight.ExtraBold,
-                                    fontSize = 22.sp,
-                                    letterSpacing = 0.5.sp
+                                    fontSize = 23.sp,
+                                    letterSpacing = 0.6.sp
                                 )
                             ) {
                                 append("RevInsure")
                             }
                         },
                         style = MaterialTheme.typography.headlineMedium.copy(
-                            fontSize = 28.sp,
-                            lineHeight = 32.sp,
+                            fontSize = 29.sp,
+                            lineHeight = 33.sp,
                             letterSpacing = (-0.4).sp
                         ),
                         textAlign = TextAlign.Center,
                         modifier = Modifier.testTag("closing_brand_title")
                     )
 
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(6.dp))
 
-                    Surface(
-                        shape = RoundedCornerShape(50),
-                        color = PureWhite.copy(alpha = 0.11f),
-                        border = BorderStroke(1.dp, RefGold.copy(alpha = 0.42f))
-                    ) {
-                        Text(
-                            text = "Healthy Steps... Secure Life...",
-                            style = MaterialTheme.typography.titleSmall.copy(
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 15.sp,
-                                letterSpacing = 0.3.sp
-                            ),
-                            color = PureWhite.copy(alpha = 0.96f),
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier
-                                .padding(horizontal = 18.dp, vertical = 7.dp)
-                                .testTag("closing_subtitle")
-                        )
-                    }
+                    Text(
+                        text = "Healthy Steps... Secure Life...",
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 15.5.sp,
+                            letterSpacing = 0.35.sp
+                        ),
+                        color = LimeAccent.copy(alpha = 0.96f),
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.testTag("closing_subtitle")
+                    )
                 }
             }
 
-            // MIDDLE: Open space showcasing the father & 2 children walking towards the golden sunset
+            // MIDDLE: Completely clear window for the father & 2 children sunset silhouette photo
             Spacer(modifier = Modifier.weight(1f))
 
-            // BOTTOM: "Walk Today... Live Secure Tomorrow..." + subtle Return Home pill
+            // BOTTOM: "Walk Today... Live Secure Tomorrow..." + subtle Return Home glass pill
             AnimatedVisibility(
                 visible = entranceVisible,
                 enter = fadeIn(tween(480, delayMillis = 120)) + slideInVertically(
@@ -324,10 +316,9 @@ fun ClosingScreen(
                         .fillMaxWidth(),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    // Gold-lime luminous hairline accent
                     Box(
                         modifier = Modifier
-                            .width(88.dp)
+                            .width(96.dp)
                             .height(3.dp)
                             .clip(RoundedCornerShape(50))
                             .background(
@@ -345,59 +336,50 @@ fun ClosingScreen(
                                 append("Walk Today...")
                             }
                             append("\n")
-                            withStyle(SpanStyle(color = LimeAccent, fontWeight = FontWeight.ExtraBold)) {
+                            withStyle(SpanStyle(color = RefGold, fontWeight = FontWeight.ExtraBold)) {
                                 append("Live Secure Tomorrow...")
                             }
                         },
                         style = MaterialTheme.typography.titleLarge.copy(
-                            fontSize = 21.sp,
-                            lineHeight = 28.sp,
-                            letterSpacing = 0.15.sp
+                            fontSize = 22.sp,
+                            lineHeight = 29.sp,
+                            letterSpacing = 0.2.sp
                         ),
                         textAlign = TextAlign.Center,
                         modifier = Modifier.testTag("closing_bottom_quote")
                     )
 
-                    Spacer(modifier = Modifier.height(18.dp))
+                    Spacer(modifier = Modifier.height(14.dp))
 
-                    val pillShape = RoundedCornerShape(50)
                     Surface(
-                        shape = pillShape,
-                        shadowElevation = 10.dp,
-                        color = Color.Transparent,
+                        shape = RoundedCornerShape(50),
+                        color = PureWhite.copy(alpha = 0.14f),
+                        border = BorderStroke(1.dp, LimeBright.copy(alpha = 0.48f)),
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .height(52.dp)
-                            .clip(pillShape)
-                            .background(
-                                Brush.horizontalGradient(
-                                    colors = listOf(LimeBright, LimeAccent)
-                                )
-                            )
+                            .defaultMinSize(minHeight = 48.dp)
+                            .clip(RoundedCornerShape(50))
                             .clickable(onClick = onContinueHome)
                             .testTag("closing_back_home_button")
                     ) {
                         Row(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(horizontal = 24.dp),
+                            modifier = Modifier.padding(horizontal = 22.dp, vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.Center
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Home,
                                 contentDescription = null,
-                                tint = LimeDeepInk,
-                                modifier = Modifier.size(20.dp)
+                                tint = LimeAccent,
+                                modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
                                 text = stringResource(R.string.closing_back_home),
-                                style = MaterialTheme.typography.titleMedium.copy(
-                                    fontWeight = FontWeight.ExtraBold,
-                                    fontSize = 16.sp
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 14.sp
                                 ),
-                                color = LimeDeepInk
+                                color = PureWhite
                             )
                         }
                     }
@@ -422,18 +404,18 @@ private fun ClosingShieldTickEmblem(
         val h = size.height
         val center = Offset(w * 0.5f, h * 0.5f)
 
-        // Outer subtle golden aura ring
+        // Outer luminous gold/lime aura ring
         drawCircle(
             brush = Brush.radialGradient(
                 colors = listOf(
-                    RefGold.copy(alpha = 0.38f),
-                    LimeAccent.copy(alpha = 0.14f),
+                    RefGold.copy(alpha = 0.42f),
+                    LimeAccent.copy(alpha = 0.16f),
                     Color.Transparent
                 ),
                 center = center,
-                radius = w * 0.56f * glowPulse
+                radius = w * 0.58f * glowPulse
             ),
-            radius = w * 0.56f * glowPulse,
+            radius = w * 0.58f * glowPulse,
             center = center
         )
 
@@ -454,7 +436,7 @@ private fun ClosingShieldTickEmblem(
             close()
         }
 
-        // Shield body gradient (rich emerald deep core)
+        // Shield body gradient (rich emerald core)
         drawPath(
             path = shieldPath,
             brush = Brush.verticalGradient(
@@ -500,7 +482,7 @@ private fun ClosingShieldTickEmblem(
         }
         drawPath(
             path = innerShield,
-            color = LimeAccent.copy(alpha = 0.42f),
+            color = LimeAccent.copy(alpha = 0.45f),
             style = Stroke(width = w * 0.02f, join = StrokeJoin.Round)
         )
 
@@ -514,7 +496,7 @@ private fun ClosingShieldTickEmblem(
         // Soft glow behind tick
         drawPath(
             path = tickPath,
-            color = LimeAccent.copy(alpha = 0.38f),
+            color = LimeAccent.copy(alpha = 0.40f),
             style = Stroke(
                 width = w * 0.145f,
                 cap = StrokeCap.Round,

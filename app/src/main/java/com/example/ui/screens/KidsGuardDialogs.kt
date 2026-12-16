@@ -344,7 +344,7 @@ fun PlayStoreAppsControlDialog(
                                 color = PureWhite
                             )
                             Text(
-                                text = "$restrictedCount Apps Restricted • Allow / Block / Time Limit",
+                                text = "$restrictedCount Apps Restricted • Allow / Block",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = LimeBright
                             )
@@ -423,7 +423,7 @@ fun PlayStoreAppsControlDialog(
                             .horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        listOf("All", "Blocked", "Limited", "Allowed").forEach { tab ->
+                        listOf("All", "Allowed", "Blocked").forEach { tab ->
                             FilterChip(
                                 selected = selectedFilter == tab,
                                 onClick = { selectedFilter = tab },
@@ -545,66 +545,44 @@ private fun PlayStoreAppRuleRow(
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 listOf(
                     Triple(AppControlMode.ALLOW, "Allow", Icons.Rounded.CheckCircle),
-                    Triple(AppControlMode.LIMIT, "Time Limit", Icons.Rounded.Timer),
                     Triple(AppControlMode.BLOCK, "Block", Icons.Rounded.Block)
                 ).forEach { (mode, label, icon) ->
+                    val isSelected = if (mode == AppControlMode.ALLOW) {
+                        app.mode != AppControlMode.BLOCK
+                    } else {
+                        app.mode == AppControlMode.BLOCK
+                    }
                     FilterChip(
-                        selected = app.mode == mode,
+                        selected = isSelected,
                         onClick = { onModeChanged(mode) },
                         leadingIcon = {
-                            Icon(icon, contentDescription = null, modifier = Modifier.size(14.dp))
+                            Icon(icon, contentDescription = null, modifier = Modifier.size(16.dp))
                         },
                         label = {
                             Text(
                                 text = label,
-                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                                 maxLines = 1
                             )
                         },
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = when (mode) {
                                 AppControlMode.ALLOW -> LimeSoft
-                                AppControlMode.LIMIT -> RefGoldCardBg
-                                AppControlMode.BLOCK -> AccentSosRedSoft
+                                else -> AccentSosRedSoft
                             },
                             selectedLabelColor = when (mode) {
                                 AppControlMode.ALLOW -> ForestGreenDeep
-                                AppControlMode.LIMIT -> RefGoldInk
-                                AppControlMode.BLOCK -> AccentSosRed
+                                else -> AccentSosRed
                             }
                         ),
                         modifier = Modifier
                             .weight(1f)
                             .heightIn(min = 48.dp)
                     )
-                }
-            }
-
-            AnimatedVisibility(visible = app.mode == AppControlMode.LIMIT) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "Limit:",
-                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                        color = InkSecondary
-                    )
-                    listOf(15, 30, 45, 60).forEach { mins ->
-                        FilterChip(
-                            selected = app.limitMinutes == mins,
-                            onClick = { onLimitChanged(mins) },
-                            label = { Text("${mins}m") },
-                            modifier = Modifier.heightIn(min = 48.dp)
-                        )
-                    }
                 }
             }
         }
@@ -1078,7 +1056,7 @@ fun MessageSafetyAlertDialog(
             ) {
                 Icon(Icons.Rounded.EnhancedEncryption, contentDescription = null, tint = ForestGreenPrimary)
                 Text(
-                    text = "Messages Safety Alert",
+                    text = "WhatsApp Chats & SMS Check",
                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
                     color = ForestGreenDeep
                 )
@@ -1215,7 +1193,7 @@ fun CallScammerBlockDialog(
             ) {
                 Icon(Icons.Rounded.PhoneDisabled, contentDescription = null, tint = ForestGreenPrimary)
                 Text(
-                    text = "Call & Scammer Block",
+                    text = "Phone Number Blocks & Scammer Block",
                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
                     color = ForestGreenDeep
                 )
