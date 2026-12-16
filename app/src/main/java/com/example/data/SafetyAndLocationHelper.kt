@@ -272,6 +272,32 @@ object SafetyLocationHelper {
         return resolveCurrentCoordinates(context)
     }
 
+    fun buildGoogleMapsLocationLink(
+        latitude: Double = KOTHAGUDEM_LAT,
+        longitude: Double = KOTHAGUDEM_LNG
+    ): String {
+        val latStr = String.format(Locale.US, "%.4f", latitude)
+        val lngStr = String.format(Locale.US, "%.4f", longitude)
+        return "https://maps.google.com/?q=$latStr,$lngStr"
+    }
+
+    fun resolveCurrentGoogleMapsLink(context: Context, livePoint: GpsPoint? = null): String {
+        val (lat, lng) = resolveCurrentCoordinatesWithLive(context, livePoint)
+        return buildGoogleMapsLocationLink(lat, lng)
+    }
+
+    fun buildEmergencySosWithGoogleMapsMessage(
+        locationSharingOn: Boolean,
+        googleMapsLink: String,
+        timeText: String = currentFormattedTime()
+    ): String {
+        return if (locationSharingOn) {
+            "🚨 WalkSuraksha Emergency SOS!\nI need urgent help!\n📍 Live Location (Google Maps): $googleMapsLink\n🕒 Time: $timeText"
+        } else {
+            "🚨 WalkSuraksha Emergency SOS!\nI need urgent help! Please call me back immediately.\n🕒 Time: $timeText"
+        }
+    }
+
     fun buildOsmLocationLink(
         latitude: Double = KOTHAGUDEM_LAT,
         longitude: Double = KOTHAGUDEM_LNG

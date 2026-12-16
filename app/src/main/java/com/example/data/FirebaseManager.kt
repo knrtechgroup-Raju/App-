@@ -268,6 +268,39 @@ data class BmiHistoryRecord(
     @ServerTimestamp val createdAt: Timestamp? = null
 )
 
+@Keep
+@IgnoreExtraProperties
+data class FamilySafeZoneDoc(
+    @DocumentId val id: String = "",
+    val groupCode: String = "",
+    val updatedByUid: String = "",
+    val zones: List<Map<String, Any>> = emptyList(),
+    @ServerTimestamp val updatedAt: Timestamp? = null
+)
+
+@Keep
+@IgnoreExtraProperties
+data class FamilyZoneAlertRecord(
+    @DocumentId val id: String = "",
+    val groupCode: String = "",
+    val triggeredByUid: String = "",
+    val memberName: String = "",
+    val zoneName: String = "",
+    val eventType: String = "ENTERED",
+    val timeLabel: String = "Just now",
+    @ServerTimestamp val createdAt: Timestamp? = null
+)
+
+@Keep
+@IgnoreExtraProperties
+data class EmergencyContactsDoc(
+    @DocumentId val id: String = "",
+    val userId: String = "",
+    val locationSharingEnabled: Boolean = true,
+    val contacts: List<Map<String, Any>> = emptyList(),
+    @ServerTimestamp val updatedAt: Timestamp? = null
+)
+
 class FirebaseManager(context: Context) {
 
     private val appContext = context.applicationContext
@@ -1089,6 +1122,236 @@ class FirebaseManager(context: Context) {
                         BmiHistoryRecord::class.java,
                         DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
                     ).sortedByDescending { it.createdAt?.seconds ?: 0L }
+                }
+                .catch { error ->
+                    val firestoreError = generateSequence(error) { it.cause }
+                        .filterIsInstance<FirebaseFirestoreException>()
+                        .firstOrNull()
+                    if (firestoreError == null && error is CancellationException) throw error
+                    val exceptionToLog = firestoreError ?: (error as? Exception)
+                    if (exceptionToLog != null && auth.currentUser?.uid == uid) {
+                        handleFirestoreError(exceptionToLog, OperationType.LIST, path)
+                    }
+                    emit(emptyList())
+                }
+        )
+    }
+
+    suspend fun saveFamilySafeZones(
+        groupCode: String,
+        zones: List<FamilySafeZone>
+    ): Result<Unit> {
+        val uid = auth.currentUser?.uid?.takeIf { it.isNotBlank() }
+            ?: return Result.failure(IllegalStateException("Please sign in with Google to sync Safe Zones."))
+        val cleanCode = groupCode.uppercase().filter { it.isLetterOrDigit() || it == '_' || it == '-' }.take(16)
+        if (cleanCode.length !in 4..16) {
+            return Result.failure(IllegalArgumentException("Group code must be 4-16 chars"))
+        }
+        val docRef = db.collection("family_safe_zones").document(cleanCode)
+        return try {
+            val serialized = zones.take(10).map { z ->
+                mapOf(
+                    "id" to z.id.take(40),
+                    "name" to z.name.trim().take(40),
+                    "radiusMeters" to z.radiusMeters.coerceIn(100, 5000),
+                    "active" to z.active,
+                    "zoneType" to z.zoneType.take(20),
+                    "latitude" to z.latitude,
+                    "longitude" to z.longitude
+                )
+            }
+            docRef.set(
+                mapOf(
+                    "groupCode" to cleanCode,
+                    "updatedByUid" to uid,
+                    "zones" to serialized,
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+            ).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.WRITE, docRef.path)
+            Result.failure(e)
+        }
+    }
+
+    fun observeFamilySafeZones(groupCode: String): Flow<List<FamilySafeZone>> = flow {
+        val uid = auth.currentUser?.uid
+        val cleanCode = groupCode.uppercase().filter { it.isLetterOrDigit() || it == '_' || it == '-' }.take(16)
+        if (uid.isNullOrBlank() || cleanCode.length !in 4..16) {
+            emit(emptyList())
+            return@flow
+        }
+        val path = "family_safe_zones/$cleanCode"
+        emitAll(
+            db.collection("family_safe_zones")
+                .document(cleanCode)
+                .snapshots()
+                .map { snapshot ->
+                    if (!snapshot.exists()) return@map emptyList()
+                    val doc = snapshot.toObject(
+                        FamilySafeZoneDoc::class.java,
+                        DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+                    ) ?: return@map emptyList()
+                    doc.zones.mapIndexed { idx, map ->
+                        FamilySafeZone(
+                            id = (map["id"] as? String).orEmpty().ifBlank { "zone_$idx" },
+                            name = (map["name"] as? String).orEmpty().ifBlank { "Safe Zone" },
+                            radiusMeters = ((map["radiusMeters"] as? Number)?.toInt() ?: 400).coerceIn(100, 5000),
+                            active = (map["active"] as? Boolean) ?: true,
+                            zoneType = (map["zoneType"] as? String).orEmpty().ifBlank { "HOME" },
+                            latitude = (map["latitude"] as? Number)?.toDouble() ?: 17.4401,
+                            longitude = (map["longitude"] as? Number)?.toDouble() ?: 78.3489
+                        )
+                    }
+                }
+                .catch { error ->
+                    val firestoreError = generateSequence(error) { it.cause }
+                        .filterIsInstance<FirebaseFirestoreException>()
+                        .firstOrNull()
+                    if (firestoreError == null && error is CancellationException) throw error
+                    val exceptionToLog = firestoreError ?: (error as? Exception)
+                    if (exceptionToLog != null && auth.currentUser?.uid == uid) {
+                        handleFirestoreError(exceptionToLog, OperationType.GET, path)
+                    }
+                    emit(emptyList())
+                }
+        )
+    }
+
+    suspend fun saveEmergencyContacts(
+        contacts: List<EmergencyContact>,
+        locationSharingEnabled: Boolean = true
+    ): Result<Unit> {
+        val uid = auth.currentUser?.uid?.takeIf { it.isNotBlank() }
+            ?: return Result.failure(IllegalStateException("Please sign in with Google to sync contacts."))
+        val docRef = db.collection("emergency_contacts").document(uid)
+        return try {
+            val serialized = contacts.take(5).mapIndexed { idx, c ->
+                mapOf(
+                    "slotIndex" to (idx + 1),
+                    "name" to c.name.trim().take(60),
+                    "phone" to c.phone.trim().take(20),
+                    "relation" to c.relation.trim().take(40),
+                    "isPrimary" to c.isPrimary,
+                    "avatarKey" to c.avatarKey.trim().take(24)
+                )
+            }
+            docRef.set(
+                mapOf(
+                    "userId" to uid,
+                    "locationSharingEnabled" to locationSharingEnabled,
+                    "contacts" to serialized,
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+            ).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.WRITE, docRef.path)
+            Result.failure(e)
+        }
+    }
+
+    fun observeEmergencyContacts(): Flow<Pair<List<EmergencyContact>, Boolean>?> = flow {
+        val uid = auth.currentUser?.uid
+        if (uid.isNullOrBlank()) {
+            emit(null)
+            return@flow
+        }
+        val path = "emergency_contacts/$uid"
+        emitAll(
+            db.collection("emergency_contacts")
+                .document(uid)
+                .snapshots()
+                .map { snapshot ->
+                    if (!snapshot.exists()) return@map null
+                    val doc = snapshot.toObject(
+                        EmergencyContactsDoc::class.java,
+                        DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+                    ) ?: return@map null
+                    val mappedContacts = doc.contacts.mapIndexed { idx, m ->
+                        EmergencyContact(
+                            slotIndex = ((m["slotIndex"] as? Number)?.toInt() ?: (idx + 1)),
+                            name = (m["name"] as? String).orEmpty(),
+                            phone = (m["phone"] as? String).orEmpty(),
+                            relation = (m["relation"] as? String).orEmpty(),
+                            isPrimary = (m["isPrimary"] as? Boolean) ?: false,
+                            avatarKey = (m["avatarKey"] as? String).orEmpty()
+                        )
+                    }
+                    mappedContacts to doc.locationSharingEnabled
+                }
+                .catch { error ->
+                    val firestoreError = generateSequence(error) { it.cause }
+                        .filterIsInstance<FirebaseFirestoreException>()
+                        .firstOrNull()
+                    if (firestoreError == null && error is CancellationException) throw error
+                    val exceptionToLog = firestoreError ?: (error as? Exception)
+                    if (exceptionToLog != null && auth.currentUser?.uid == uid) {
+                        handleFirestoreError(exceptionToLog, OperationType.GET, path)
+                    }
+                    emit(null)
+                }
+        )
+    }
+
+    suspend fun sendSafeZoneAlert(
+        groupCode: String,
+        memberName: String,
+        zoneName: String,
+        eventType: String,
+        timeLabel: String
+    ): Result<String> {
+        val uid = auth.currentUser?.uid?.takeIf { it.isNotBlank() }
+            ?: return Result.failure(IllegalStateException("Not signed in"))
+        val cleanCode = groupCode.uppercase().filter { it.isLetterOrDigit() || it == '_' || it == '-' }.take(16)
+        if (cleanCode.length !in 4..16) {
+            return Result.failure(IllegalArgumentException("Group code must be 4-16 chars"))
+        }
+        val cleanEvent = if (eventType.equals("LEFT", ignoreCase = true)) "LEFT" else "ENTERED"
+        val docRef = db.collection("family_zone_alerts").document()
+        return try {
+            docRef.set(
+                mapOf(
+                    "groupCode" to cleanCode,
+                    "triggeredByUid" to uid,
+                    "memberName" to memberName.trim().take(60),
+                    "zoneName" to zoneName.trim().take(60),
+                    "eventType" to cleanEvent,
+                    "timeLabel" to timeLabel.trim().take(40),
+                    "createdAt" to FieldValue.serverTimestamp()
+                )
+            ).await()
+            Result.success(docRef.id)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.CREATE, docRef.path)
+            Result.failure(e)
+        }
+    }
+
+    fun observeSafeZoneAlerts(groupCode: String): Flow<List<FamilyZoneAlertRecord>> = flow {
+        val uid = auth.currentUser?.uid
+        val cleanCode = groupCode.uppercase().filter { it.isLetterOrDigit() || it == '_' || it == '-' }.take(16)
+        if (uid.isNullOrBlank() || cleanCode.length !in 4..16) {
+            emit(emptyList())
+            return@flow
+        }
+        val path = "family_zone_alerts"
+        emitAll(
+            db.collection(path)
+                .whereEqualTo("groupCode", cleanCode)
+                .snapshots()
+                .map { snapshot ->
+                    snapshot.toObjects(
+                        FamilyZoneAlertRecord::class.java,
+                        DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+                    ).sortedByDescending { it.createdAt?.seconds ?: 0L }.take(15)
                 }
                 .catch { error ->
                     val firestoreError = generateSequence(error) { it.cause }

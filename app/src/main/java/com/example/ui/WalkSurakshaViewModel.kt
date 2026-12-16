@@ -23,7 +23,10 @@ import com.example.data.EmergencySirenPlayer
 import com.example.data.FallAlertState
 import com.example.data.FallDetectorManager
 import com.example.data.FamilyMemberUi
+import com.example.data.FamilySafeZone
 import com.example.data.FamilySafetyStatus
+import com.example.data.FamilyZoneAlert
+import com.example.data.defaultFamilySafeZones
 import com.example.data.FirebaseManager
 import com.example.data.FullScreenEmergencyAlertState
 import com.example.data.GeminiAutomationService
@@ -199,6 +202,36 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
         }
     }
 
+    private val familySafeZonesFlow = combine(
+        authUidFlow,
+        repository.progressFlow.map { it.familyGroupCode }.distinctUntilChanged()
+    ) { uid, code -> uid to code }.flatMapLatest { (uid, code) ->
+        if (uid.isNullOrBlank()) {
+            flowOf(emptyList())
+        } else {
+            firebaseManager.observeFamilySafeZones(code).catch { emit(emptyList()) }
+        }
+    }
+
+    private val familyZoneAlertsFlow = combine(
+        authUidFlow,
+        repository.progressFlow.map { it.familyGroupCode }.distinctUntilChanged()
+    ) { uid, code -> uid to code }.flatMapLatest { (uid, code) ->
+        if (uid.isNullOrBlank()) {
+            flowOf(emptyList())
+        } else {
+            firebaseManager.observeSafeZoneAlerts(code).catch { emit(emptyList()) }
+        }
+    }
+
+    private val emergencyContactsFlow = authUidFlow.flatMapLatest { uid ->
+        if (uid.isNullOrBlank()) {
+            flowOf(null)
+        } else {
+            firebaseManager.observeEmergencyContacts().catch { emit(null) }
+        }
+    }
+
     private val localControls = MutableStateFlow(LocalUiControls())
 
     private val baseStateFlow = combine(
@@ -287,6 +320,9 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
             parentalPolicy = stored.parentalPolicy,
             deviceUsageInspection = local.deviceUsageInspection,
             bmiHistory = local.localBmiHistory,
+            safeZones = local.localSafeZones,
+            zoneAlerts = local.localZoneAlerts,
+            locationSharingDuringSos = local.locationSharingDuringSos,
             statusBannerMessage = local.statusMessage
         )
     }
@@ -300,13 +336,33 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
         listOf(isLocalMirror, localFrame, remoteMirror, remotePolicy)
     }
 
+    private data class ExtraCloudBundle(
+        val bmiHistory: List<com.example.data.BmiHistoryRecord>,
+        val safeZones: List<FamilySafeZone>,
+        val zoneAlerts: List<com.example.data.FamilyZoneAlertRecord>,
+        val emergencyContactsPair: Pair<List<EmergencyContact>, Boolean>?
+    )
+
+    private val extraHealthAndZoneFlow = combine(
+        bmiHistoryFlow,
+        familySafeZonesFlow,
+        familyZoneAlertsFlow,
+        emergencyContactsFlow
+    ) { fbBmiHistory, fbSafeZones, fbZoneAlerts, fbEmergencyContacts ->
+        ExtraCloudBundle(fbBmiHistory, fbSafeZones, fbZoneAlerts, fbEmergencyContacts)
+    }
+
     val uiState: StateFlow<WalkSurakshaUiState> = combine(
         baseStateFlow,
         gpsTrackerManager.session,
         firebaseHealthTipsFlow,
         localMirrorCombinedFlow,
-        bmiHistoryFlow
-    ) { state, gpsSession, fbTips, mirrorBundle, fbBmiHistory ->
+        extraHealthAndZoneFlow
+    ) { state, gpsSession, fbTips, mirrorBundle, cloudBundle ->
+        val fbBmiHistory = cloudBundle.bmiHistory
+        val fbSafeZones = cloudBundle.safeZones
+        val fbZoneAlerts = cloudBundle.zoneAlerts
+        val fbEmergencyContactsPair = cloudBundle.emergencyContactsPair
         val isLocalMirror = mirrorBundle[0] as Boolean
         val localFrame = mirrorBundle[1] as? com.example.safety.CapturedMirrorFrame
         val remoteMirror = mirrorBundle[2] as? ChildScreenMirrorRecord
@@ -441,13 +497,36 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
             state.bmiHistory
         }
 
+        val resolvedSafeZones = if (fbSafeZones.isNotEmpty()) fbSafeZones else state.safeZones
+        val mappedZoneAlerts = fbZoneAlerts.map { a ->
+            FamilyZoneAlert(
+                id = a.id,
+                memberName = a.memberName,
+                zoneName = a.zoneName,
+                eventType = a.eventType,
+                timeLabel = a.timeLabel.ifBlank { "Just now" }
+            )
+        }
+        val mergedZoneAlerts = (state.zoneAlerts + mappedZoneAlerts).distinctBy { "${it.memberName}_${it.zoneName}_${it.eventType}_${it.timeLabel}" }.take(15)
+
+        val resolvedEmergencyContacts = if (fbEmergencyContactsPair != null && fbEmergencyContactsPair.first.isNotEmpty()) {
+            fbEmergencyContactsPair.first
+        } else {
+            state.emergencyContacts
+        }
+        val resolvedLocationSharing = fbEmergencyContactsPair?.second ?: state.locationSharingDuringSos
+
         state.copy(
             liveGpsSession = gpsSession,
             todayHealthTip = todayTip,
             previous7DaysTips = previous7Days,
             parentalPolicy = resolvedPolicy,
             screenMirrorState = resolvedMirrorState,
-            bmiHistory = mergedBmiHistory
+            bmiHistory = mergedBmiHistory,
+            safeZones = resolvedSafeZones,
+            zoneAlerts = mergedZoneAlerts,
+            emergencyContacts = resolvedEmergencyContacts,
+            locationSharingDuringSos = resolvedLocationSharing
         )
     }.stateIn(
         scope = viewModelScope,
@@ -788,11 +867,94 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
         }
     }
 
-    fun saveEmergencyContacts(contacts: List<EmergencyContact>) {
+    fun saveEmergencyContacts(
+        contacts: List<EmergencyContact>,
+        locationSharingEnabled: Boolean = uiState.value.locationSharingDuringSos
+    ) {
         viewModelScope.launch {
             repository.saveEmergencyContacts(contacts)
-            setStatusMessage("Emergency Contacts saved! SOS & Shake alert ready.")
+            if (uiState.value.isSignedIn) {
+                firebaseManager.saveEmergencyContacts(
+                    contacts = contacts,
+                    locationSharingEnabled = locationSharingEnabled
+                ).onSuccess {
+                    setStatusMessage("Emergency Contacts saved & synced to Firebase!")
+                }.onFailure {
+                    setStatusMessage("Emergency Contacts saved on device! Cloud sync retry pending.")
+                }
+            } else {
+                setStatusMessage("Emergency Contacts saved! Sign in to sync to Firebase.")
+            }
         }
+    }
+
+    fun setLocationSharingDuringSos(enabled: Boolean) {
+        localControls.update { it.copy(locationSharingDuringSos = enabled) }
+        val currentContacts = uiState.value.emergencyContacts
+        viewModelScope.launch {
+            if (uiState.value.isSignedIn) {
+                firebaseManager.saveEmergencyContacts(
+                    contacts = currentContacts,
+                    locationSharingEnabled = enabled
+                )
+            }
+            setStatusMessage(
+                if (enabled) "Live location sharing during SOS turned ON."
+                else "Live location sharing during SOS turned OFF."
+            )
+        }
+    }
+
+    fun triggerEmergencyContactsSosHold3Sec(locationSharingEnabled: Boolean = uiState.value.locationSharingDuringSos) {
+        val livePoint = uiState.value.liveGpsSession.routePoints.lastOrNull()
+        val googleMapsLink = SafetyLocationHelper.resolveCurrentGoogleMapsLink(appContext, livePoint)
+        val timeText = SafetyLocationHelper.currentFormattedTime()
+        val sosMessage = SafetyLocationHelper.buildEmergencySosWithGoogleMapsMessage(
+            locationSharingOn = locationSharingEnabled,
+            googleMapsLink = googleMapsLink,
+            timeText = timeText
+        )
+        val activeContacts = uiState.value.emergencyContacts.filter { it.phone.isNotBlank() }
+        val primaryContact = activeContacts.firstOrNull { it.isPrimary } ?: activeContacts.firstOrNull()
+        val primaryPhone = primaryContact?.phone ?: "112"
+        val recipientNames = activeContacts.map { it.name.ifBlank { "Contact" } }.ifEmpty { listOf("Emergency Contact") }
+
+        // 1. Send SMS to all emergency contacts with Google Maps Live Location Link
+        if (activeContacts.isNotEmpty()) {
+            SafetyLocationHelper.launchSmsIntent(appContext, activeContacts, sosMessage)
+        }
+        // 2. Send WhatsApp alert with Google Maps Live Location Link
+        SafetyLocationHelper.launchDirectWhatsApp(
+            context = appContext,
+            message = sosMessage,
+            phoneNumber = primaryPhone,
+            chooserTitle = "Send SOS via WhatsApp"
+        )
+        // 3. Automatically launch Call to Primary Contact
+        SafetyLocationHelper.launchDialIntent(appContext, primaryPhone)
+
+        // 4. Record SOS in Firebase & Family Signal
+        val alertId = "sos_${System.currentTimeMillis()}"
+        if (uiState.value.isSignedIn) {
+            viewModelScope.launch {
+                firebaseManager.recordSosAlert(
+                    userName = uiState.value.userName,
+                    locationMapLink = googleMapsLink,
+                    timeLabel = timeText,
+                    source = "Emergency Contacts 3s SOS Hold -> ${recipientNames.joinToString(", ")}"
+                )
+                firebaseManager.broadcastFamilySosSignal(
+                    groupCode = uiState.value.familyGroupCode,
+                    alertId = alertId,
+                    userName = uiState.value.userName,
+                    userPhone = uiState.value.userMobile,
+                    locationMapLink = googleMapsLink,
+                    timeLabel = timeText,
+                    source = "3s SOS Hold"
+                )
+            }
+        }
+        setStatusMessage("SOS Triggered! SMS + WhatsApp prepared with Google Maps link & calling ${primaryContact?.name ?: "Primary"}...")
     }
 
     // --- Family Group & Safety Monitors ---
@@ -818,6 +980,53 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
                 )
             }
             setStatusMessage("Family Group $cleanCode ready! Code family ki share cheyandi.")
+        }
+    }
+
+    fun saveFamilySafeZones(zones: List<FamilySafeZone>) {
+        localControls.update { it.copy(localSafeZones = zones) }
+        val groupCode = uiState.value.familyGroupCode
+        viewModelScope.launch {
+            if (uiState.value.isSignedIn) {
+                firebaseManager.saveFamilySafeZones(groupCode, zones)
+                    .onSuccess {
+                        setStatusMessage("Safe Zones saved to Firebase (${zones.count { it.active }} Active)!")
+                    }
+                    .onFailure {
+                        setStatusMessage("Safe Zones updated locally. Cloud sync retry pending.")
+                    }
+            } else {
+                setStatusMessage("Safe Zones updated! Sign in with Google to save in Firebase.")
+            }
+        }
+    }
+
+    fun triggerSafeZoneAlert(memberName: String, zoneName: String, eventType: String) {
+        val cleanEvent = if (eventType.equals("LEFT", ignoreCase = true)) "LEFT" else "ENTERED"
+        val timeLabel = SimpleDateFormat("hh:mm a", Locale.US).format(Date())
+        val alert = FamilyZoneAlert(
+            id = "zone_alert_${System.currentTimeMillis()}",
+            memberName = memberName,
+            zoneName = zoneName,
+            eventType = cleanEvent,
+            timeLabel = timeLabel
+        )
+        localControls.update {
+            it.copy(localZoneAlerts = (listOf(alert) + it.localZoneAlerts).take(15))
+        }
+        val groupCode = uiState.value.familyGroupCode
+        val verb = if (cleanEvent == "LEFT") "left" else "entered"
+        viewModelScope.launch {
+            if (uiState.value.isSignedIn) {
+                firebaseManager.sendSafeZoneAlert(
+                    groupCode = groupCode,
+                    memberName = memberName,
+                    zoneName = zoneName,
+                    eventType = cleanEvent,
+                    timeLabel = timeLabel
+                )
+            }
+            setStatusMessage("Safe Zone Alert: $memberName $verb $zoneName Safe Zone ($timeLabel)")
         }
     }
 
@@ -2680,6 +2889,9 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
         val aiAgent: AiAgentUiState = AiAgentUiState(),
         val deviceUsageInspection: DeviceUsageInspection = DeviceUsageInspection(),
         val localBmiHistory: List<BmiRecord> = emptyList(),
+        val localSafeZones: List<FamilySafeZone> = defaultFamilySafeZones(),
+        val localZoneAlerts: List<FamilyZoneAlert> = emptyList(),
+        val locationSharingDuringSos: Boolean = true,
         val statusMessage: String? = null
     )
 }

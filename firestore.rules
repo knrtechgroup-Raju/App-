@@ -122,5 +122,41 @@ service cloud.firestore {
                        request.resource.data.createdAt <= request.time;
       allow delete: if request.auth != null && resource.data.userId == request.auth.uid;
     }
+
+    match /family_safe_zones/{groupCode} {
+      allow get: if request.auth != null && groupCode.size() >= 4;
+      allow write: if request.auth != null && groupCode.size() >= 4 && request.resource != null &&
+                      request.resource.data.groupCode == groupCode &&
+                      request.resource.data.updatedByUid == request.auth.uid &&
+                      request.resource.data.zones is list &&
+                      request.resource.data.zones.size() <= 10 &&
+                      request.resource.data.updatedAt is timestamp &&
+                      request.resource.data.updatedAt <= request.time;
+    }
+
+    match /family_zone_alerts/{alertId} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null && request.resource != null &&
+                       request.resource.data.triggeredByUid == request.auth.uid &&
+                       request.resource.data.groupCode is string &&
+                       request.resource.data.groupCode.size() >= 4 &&
+                       request.resource.data.memberName is string &&
+                       request.resource.data.zoneName is string &&
+                       request.resource.data.eventType in ['ENTERED', 'LEFT'] &&
+                       request.resource.data.createdAt is timestamp &&
+                       request.resource.data.createdAt <= request.time;
+    }
+
+    match /emergency_contacts/{userId} {
+      allow read: if request.auth != null && (request.auth.uid == userId || request.auth.token.email == 'knrtechgroup@gmail.com');
+      allow write: if request.auth != null && request.auth.uid == userId &&
+                      request.resource != null &&
+                      request.resource.data.userId == userId &&
+                      request.resource.data.contacts is list &&
+                      request.resource.data.contacts.size() <= 5 &&
+                      request.resource.data.locationSharingEnabled is bool &&
+                      request.resource.data.updatedAt is timestamp &&
+                      request.resource.data.updatedAt <= request.time;
+    }
   }
 }

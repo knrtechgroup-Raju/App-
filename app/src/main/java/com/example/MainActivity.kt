@@ -83,6 +83,7 @@ import com.example.ui.screens.SettingsScreen
 import com.example.ui.screens.SleepTrackerScreen
 import com.example.ui.screens.SosAlertDialog
 import com.example.ui.screens.SplashScreen
+import com.example.ui.screens.TsApEmergencyScreen
 import com.example.ui.screens.UpgradeScreen
 import com.example.ui.screens.WaterTrackerScreen
 import com.example.ui.screens.WhatsAppVoiceAgentSosScreen
@@ -429,6 +430,10 @@ fun WalkSurakshaApp(
                         },
                         onMarkAllSafe = { viewModel.markAllFamilySafe() },
                         onPreviewBirthday = { viewModel.openBirthdayCelebrationPreview() },
+                        onSaveSafeZones = { zones -> viewModel.saveFamilySafeZones(zones) },
+                        onTriggerZoneAlert = { memberName, zoneName, eventType ->
+                            viewModel.triggerSafeZoneAlert(memberName, zoneName, eventType)
+                        },
                         onDismissBanner = { viewModel.clearStatusMessage() },
                         onOpenDrawer = openDrawer,
                         onBack = { viewModel.navigateHome() },
@@ -626,11 +631,15 @@ fun WalkSurakshaApp(
                 AppDestination.EmergencyContacts -> {
                     EmergencyContactsScreen(
                         contacts = uiState.emergencyContacts,
+                        locationSharingDuringSos = uiState.locationSharingDuringSos,
                         statusBannerMessage = uiState.statusBannerMessage,
                         onSaveContacts = { list -> viewModel.saveEmergencyContacts(list) },
-                        initialTabIndex = 0,
+                        onToggleLocationSharing = { enabled -> viewModel.setLocationSharingDuringSos(enabled) },
+                        onSosHold3SecondsComplete = {
+                            viewModel.triggerEmergencyContactsSosHold3Sec(uiState.locationSharingDuringSos)
+                        },
                         onDismissBanner = { viewModel.clearStatusMessage() },
-                        onOpenDrawer = openDrawer,
+                        onNavigate = { dest -> viewModel.navigateTo(dest) },
                         onBack = { viewModel.navigateHome() }
                     )
                 }
@@ -751,12 +760,7 @@ fun WalkSurakshaApp(
                 }
 
                 AppDestination.TsApEmergencyDirectory -> {
-                    EmergencyContactsScreen(
-                        contacts = uiState.emergencyContacts,
-                        statusBannerMessage = uiState.statusBannerMessage,
-                        onSaveContacts = { list -> viewModel.saveEmergencyContacts(list) },
-                        initialTabIndex = 1,
-                        onDismissBanner = { viewModel.clearStatusMessage() },
+                    TsApEmergencyScreen(
                         onOpenDrawer = openDrawer,
                         onBack = { viewModel.navigateHome() }
                     )

@@ -263,6 +263,45 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["userId", "gender", "age", "heightCm", "weightKg", "bmiValue", "category", "createdAt"]
+    },
+    "FamilySafeZones": {
+      "title": "FamilySafeZones",
+      "description": "Adult consented family Safe Zones saved per family group in Firebase",
+      "type": "object",
+      "properties": {
+        "groupCode": { "type": "string" },
+        "updatedByUid": { "type": "string" },
+        "zones": { "type": "array", "items": { "type": "object" } },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["groupCode", "updatedByUid", "zones", "updatedAt"]
+    },
+    "FamilyZoneAlert": {
+      "title": "FamilyZoneAlert",
+      "description": "Notification record emitted when a family member enters or leaves a Safe Zone",
+      "type": "object",
+      "properties": {
+        "groupCode": { "type": "string" },
+        "triggeredByUid": { "type": "string" },
+        "memberName": { "type": "string" },
+        "zoneName": { "type": "string" },
+        "eventType": { "type": "string", "enum": ["ENTERED", "LEFT"] },
+        "timeLabel": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["groupCode", "triggeredByUid", "memberName", "zoneName", "eventType", "createdAt"]
+    },
+    "EmergencyContactsDoc": {
+      "title": "EmergencyContactsDoc",
+      "description": "User-saved emergency contacts (up to 5) and SOS live location sharing preference",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "locationSharingEnabled": { "type": "boolean" },
+        "contacts": { "type": "array", "items": { "type": "object" } },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "locationSharingEnabled", "contacts", "updatedAt"]
     }
   },
   "firestore": {
@@ -281,6 +320,9 @@
     "/family_sos_signals/{groupCode}": { "schema": { "$ref": "#/entities/FamilySosSignal" }, "description": "Real-time family SOS siren broadcast signals" },
     "/family_parental_controls/{groupCode}": { "schema": { "$ref": "#/entities/ParentalPolicy" }, "description": "Synced parental control rules per family group" },
     "/family_screen_mirrors/{groupCode}": { "schema": { "$ref": "#/entities/ChildScreenMirror" }, "description": "Live child screen mirror frames per family group" },
-    "/bmi_history/{recordId}": { "schema": { "$ref": "#/entities/BmiHistory" }, "description": "User BMI history records synced per userId" }
+    "/bmi_history/{recordId}": { "schema": { "$ref": "#/entities/BmiHistory" }, "description": "User BMI history records synced per userId" },
+    "/family_safe_zones/{groupCode}": { "schema": { "$ref": "#/entities/FamilySafeZones" }, "description": "Family Safe Zones stored per family group" },
+    "/family_zone_alerts/{alertId}": { "schema": { "$ref": "#/entities/FamilyZoneAlert" }, "description": "Entry and exit Safe Zone alerts per family group" },
+    "/emergency_contacts/{userId}": { "schema": { "$ref": "#/entities/EmergencyContactsDoc" }, "description": "Emergency contacts synced per user" }
   }
 }

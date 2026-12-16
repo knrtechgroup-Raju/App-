@@ -474,3 +474,112 @@ test("BmiHistory: owner-scoped read/create/delete, spoofing and out-of-range met
 
   await assertSucceeds(aliceDb.collection("bmi_history").doc("bmi_1").delete());
 });
+
+test("FamilySafeZones & FamilyZoneAlerts: groupCode-scoped safe zone persistence and entry/exit alert validation", async () => {
+  const unauthDb = testEnv.unauthenticatedContext().firestore();
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+  const ts = new Date(Date.now() - 2000);
+
+  await assertFails(unauthDb.collection("family_safe_zones").doc("FAM1234").get());
+  await assertFails(aliceDb.collection("family_safe_zones").get());
+
+  await assertSucceeds(
+    aliceDb.collection("family_safe_zones").doc("FAM1234").set({
+      groupCode: "FAM1234",
+      updatedByUid: ALICE_UID,
+      zones: [
+        { id: "zone_home", name: "Home", radiusMeters: 500, active: true, zoneType: "HOME", latitude: 17.4418, longitude: 78.3472 },
+        { id: "zone_park", name: "Green Park", radiusMeters: 400, active: true, zoneType: "PARK", latitude: 17.4375, longitude: 78.3538 },
+      ],
+      updatedAt: ts,
+    })
+  );
+
+  // Family member Bob can fetch group safe zones
+  await assertSucceeds(bobDb.collection("family_safe_zones").doc("FAM1234").get());
+
+  // Spoofed updatedByUid fails
+  await assertFails(
+    bobDb.collection("family_safe_zones").doc("FAM1234").set({
+      groupCode: "FAM1234",
+      updatedByUid: ALICE_UID,
+      zones: [],
+      updatedAt: ts,
+    })
+  );
+
+  // Safe Zone Entry / Exit alert creation
+  await assertSucceeds(
+    aliceDb.collection("family_zone_alerts").doc("alert_1").set({
+      groupCode: "FAM1234",
+      triggeredByUid: ALICE_UID,
+      memberName: "Priya Sharma",
+      zoneName: "Green Park",
+      eventType: "ENTERED",
+      timeLabel: "07:30 AM",
+      createdAt: ts,
+    })
+  );
+
+  // Invalid eventType fails
+  await assertFails(
+    aliceDb.collection("family_zone_alerts").doc("alert_bad").set({
+      groupCode: "FAM1234",
+      triggeredByUid: ALICE_UID,
+      memberName: "Priya Sharma",
+      zoneName: "Green Park",
+      eventType: "UNKNOWN",
+      createdAt: ts,
+    })
+  );
+});
+
+test("EmergencyContacts: owner-scoped save up to 5 contacts, cross-user & over-cap writes denied", async () => {
+  const unauthDb = testEnv.unauthenticatedContext().firestore();
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+  const ts = new Date(Date.now() - 2000);
+
+  await assertFails(unauthDb.collection("emergency_contacts").doc(ALICE_UID).get());
+
+  await assertSucceeds(
+    aliceDb.collection("emergency_contacts").doc(ALICE_UID).set({
+      userId: ALICE_UID,
+      locationSharingEnabled: true,
+      contacts: [
+        { slotIndex: 1, name: "Priya Sharma", phone: "+919876543210", relation: "Wife", isPrimary: true, avatarKey: "priya" },
+        { slotIndex: 2, name: "Ramesh Kumar", phone: "+919812345678", relation: "Brother", isPrimary: false, avatarKey: "ramesh" },
+      ],
+      updatedAt: ts,
+    })
+  );
+
+  await assertSucceeds(aliceDb.collection("emergency_contacts").doc(ALICE_UID).get());
+  await assertFails(bobDb.collection("emergency_contacts").doc(ALICE_UID).get());
+
+  // Cross-user write spoof fails
+  await assertFails(
+    bobDb.collection("emergency_contacts").doc(ALICE_UID).set({
+      userId: ALICE_UID,
+      locationSharingEnabled: true,
+      contacts: [],
+      updatedAt: ts,
+    })
+  );
+
+  // Over 5 contacts fails
+  await assertFails(
+    aliceDb.collection("emergency_contacts").doc(ALICE_UID).set({
+      userId: ALICE_UID,
+      locationSharingEnabled: true,
+      contacts: [1, 2, 3, 4, 5, 6].map((n) => ({
+        slotIndex: n,
+        name: "Contact " + n,
+        phone: "987654321" + n,
+      })),
+      updatedAt: ts,
+    })
+  );
+});
+

@@ -193,7 +193,45 @@ data class BreathingExercise(
 data class EmergencyContact(
     val slotIndex: Int,
     val name: String = "",
-    val phone: String = ""
+    val phone: String = "",
+    val relation: String = "",
+    val isPrimary: Boolean = false,
+    val avatarKey: String = ""
+)
+
+fun defaultEmergencyContactsRoster(): List<EmergencyContact> = listOf(
+    EmergencyContact(
+        slotIndex = 1,
+        name = "Priya Sharma",
+        phone = "+91 98765 43210",
+        relation = "Wife • Primary Contact",
+        isPrimary = true,
+        avatarKey = "priya"
+    ),
+    EmergencyContact(
+        slotIndex = 2,
+        name = "Ramesh Kumar",
+        phone = "+91 98123 45678",
+        relation = "Brother",
+        isPrimary = false,
+        avatarKey = "ramesh"
+    ),
+    EmergencyContact(
+        slotIndex = 3,
+        name = "Rajesh Kumar",
+        phone = "+91 99887 76655",
+        relation = "Father",
+        isPrimary = false,
+        avatarKey = "rajesh"
+    ),
+    EmergencyContact(
+        slotIndex = 4,
+        name = "Dr. Ananya Mehta",
+        phone = "+91 96543 21098",
+        relation = "Family Doctor",
+        isPrimary = false,
+        avatarKey = "ananya"
+    )
 )
 
 @Immutable
@@ -247,6 +285,56 @@ data class FamilyMemberUi(
     val mapLink: String
         get() = "https://maps.google.com/?q=$latitude,$longitude"
 }
+
+@Immutable
+data class FamilySafeZone(
+    val id: String,
+    val name: String,
+    val radiusMeters: Int = 500,
+    val active: Boolean = true,
+    val zoneType: String = "HOME", // HOME, OFFICE, PARK
+    val latitude: Double = 17.4401,
+    val longitude: Double = 78.3489
+)
+
+@Immutable
+data class FamilyZoneAlert(
+    val id: String = "",
+    val memberName: String = "",
+    val zoneName: String = "",
+    val eventType: String = "ENTERED", // ENTERED or LEFT
+    val timeLabel: String = "Just now"
+)
+
+fun defaultFamilySafeZones(): List<FamilySafeZone> = listOf(
+    FamilySafeZone(
+        id = "zone_home",
+        name = "Home",
+        radiusMeters = 500,
+        active = true,
+        zoneType = "HOME",
+        latitude = 17.4418,
+        longitude = 78.3472
+    ),
+    FamilySafeZone(
+        id = "zone_office_school",
+        name = "Office / School",
+        radiusMeters = 300,
+        active = true,
+        zoneType = "OFFICE",
+        latitude = 17.4452,
+        longitude = 78.3526
+    ),
+    FamilySafeZone(
+        id = "zone_green_park",
+        name = "Green Park",
+        radiusMeters = 400,
+        active = true,
+        zoneType = "PARK",
+        latitude = 17.4375,
+        longitude = 78.3538
+    )
+)
 
 @Immutable
 data class FallAlertState(
@@ -489,11 +577,8 @@ data class WalkSurakshaUiState(
     val sleepTimeRange: String = "10:30 PM - 6:02 AM",
     val sleepGoalHours: Float = 8.0f,
     val sleepRewardClaimed: Boolean = false,
-    val emergencyContacts: List<EmergencyContact> = listOf(
-        EmergencyContact(1, "", ""),
-        EmergencyContact(2, "", ""),
-        EmergencyContact(3, "", "")
-    ),
+    val emergencyContacts: List<EmergencyContact> = defaultEmergencyContactsRoster(),
+    val locationSharingDuringSos: Boolean = true,
     val sosAlertState: SosAlertState = SosAlertState(),
     val familyGroupCode: String = "FAM1234",
     val familyGroupName: String = "WalkSuraksha Circle",
@@ -549,6 +634,8 @@ data class WalkSurakshaUiState(
     val deviceUsageInspection: DeviceUsageInspection = DeviceUsageInspection(),
     val screenMirrorState: ScreenMirrorLiveState = ScreenMirrorLiveState(),
     val bmiHistory: List<BmiRecord> = emptyList(),
+    val safeZones: List<FamilySafeZone> = defaultFamilySafeZones(),
+    val zoneAlerts: List<FamilyZoneAlert> = emptyList(),
     val statusBannerMessage: String? = null
 ) {
     val doubleCoinsActive: Boolean

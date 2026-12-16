@@ -31,11 +31,7 @@ data class StoredProgress(
     val sleepHours: Float = 7.5333f,
     val sleepTimeRange: String = "10:30 PM - 6:02 AM",
     val sleepRewardClaimed: Boolean = false,
-    val emergencyContacts: List<EmergencyContact> = listOf(
-        EmergencyContact(1, "", ""),
-        EmergencyContact(2, "", ""),
-        EmergencyContact(3, "", "")
-    ),
+    val emergencyContacts: List<EmergencyContact> = defaultEmergencyContactsRoster(),
     val familyGroupCode: String = "FAM1234",
     val familyGroupName: String = "WalkSuraksha Circle",
     val familyMembers: List<FamilyMemberUi> = defaultFamilyMembers(),
@@ -498,15 +494,31 @@ class WalkSurakshaRepository(private val context: Context) {
     }
 
     suspend fun saveEmergencyContacts(contacts: List<EmergencyContact>) {
-        val normalized = (1..3).map { slot ->
-            val found = contacts.firstOrNull { it.slotIndex == slot }
-            EmergencyContact(
-                slotIndex = slot,
-                name = sanitize(found?.name.orEmpty()),
-                phone = found?.phone?.filter { it.isDigit() || it == '+' }?.trim().orEmpty()
-            )
+        val cleaned = contacts
+            .filter { it.name.isNotBlank() || it.phone.isNotBlank() }
+            .take(5)
+            .mapIndexed { idx, found ->
+                EmergencyContact(
+                    slotIndex = idx + 1,
+                    name = sanitize(found.name),
+                    phone = found.phone.filter { it.isDigit() || it == '+' || it == ' ' }.trim().take(18),
+                    relation = sanitize(found.relation),
+                    isPrimary = found.isPrimary,
+                    avatarKey = sanitize(found.avatarKey)
+                )
+            }
+        val withPrimary = if (cleaned.isNotEmpty() && cleaned.none { it.isPrimary }) {
+            cleaned.mapIndexed { idx, item -> if (idx == 0) item.copy(isPrimary = true) else item }
+        } else {
+            cleaned
         }
-        val serialized = normalized.joinToString(";") { "${it.slotIndex}|${it.name}|${it.phone}" }
+        val serialized = if (withPrimary.isEmpty()) {
+            "EMPTY"
+        } else {
+            withPrimary.joinToString(";") {
+                "${it.slotIndex}|${it.name}|${it.phone}|${it.relation}|${it.isPrimary}|${it.avatarKey}"
+            }
+        }
         context.walkSurakshaDataStore.edit { prefs ->
             prefs[Keys.EMERGENCY_CONTACTS] = serialized
         }
@@ -751,22 +763,31 @@ class WalkSurakshaRepository(private val context: Context) {
         value.replace("|", "").replace(";", "").trim()
 
     private fun parseContacts(raw: String?): List<EmergencyContact> {
-        val defaults = listOf(
-            EmergencyContact(1, "", ""),
-            EmergencyContact(2, "", ""),
-            EmergencyContact(3, "", "")
-        )
-        if (raw.isNullOrBlank()) return defaults
-        val map = raw.split(";").mapNotNull { entry ->
+        if (raw == "EMPTY") return emptyList()
+        if (raw.isNullOrBlank()) return defaultEmergencyContactsRoster()
+        val parsed = raw.split(";").mapNotNull { entry ->
             val parts = entry.split("|")
-            if (parts.size == 3) {
-                val idx = parts[0].toIntOrNull() ?: return@mapNotNull null
-                idx to EmergencyContact(idx, parts[1], parts[2])
-            } else {
-                null
+            when {
+                parts.size >= 6 -> {
+                    val idx = parts[0].toIntOrNull() ?: return@mapNotNull null
+                    EmergencyContact(
+                        slotIndex = idx,
+                        name = parts[1],
+                        phone = parts[2],
+                        relation = parts[3],
+                        isPrimary = parts[4].toBooleanStrictOrNull() ?: false,
+                        avatarKey = parts[5]
+                    )
+                }
+                parts.size == 3 -> {
+                    val idx = parts[0].toIntOrNull() ?: return@mapNotNull null
+                    if (parts[1].isBlank() && parts[2].isBlank()) return@mapNotNull null
+                    EmergencyContact(slotIndex = idx, name = parts[1], phone = parts[2])
+                }
+                else -> null
             }
-        }.toMap()
-        return (1..3).map { slot -> map[slot] ?: EmergencyContact(slot, "", "") }
+        }.take(5)
+        return if (parsed.isEmpty()) defaultEmergencyContactsRoster() else parsed
     }
 
     private fun serializeFamilyMembers(members: List<FamilyMemberUi>): String {
