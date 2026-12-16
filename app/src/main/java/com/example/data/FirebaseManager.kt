@@ -250,6 +250,24 @@ data class FamilySosSignalRecord(
     @ServerTimestamp val updatedAt: Timestamp? = null
 )
 
+@Keep
+@IgnoreExtraProperties
+data class BmiHistoryRecord(
+    @DocumentId val id: String = "",
+    val userId: String = "",
+    val gender: String = "Male",
+    val age: Int = 28,
+    val heightCm: Double = 172.0,
+    val weightKg: Double = 68.0,
+    val bmiValue: Double = 23.0,
+    val category: String = "Normal",
+    val advice: String = "",
+    val goalMin: Double = 22.0,
+    val goalMax: Double = 24.9,
+    val dateLabel: String = "",
+    @ServerTimestamp val createdAt: Timestamp? = null
+)
+
 class FirebaseManager(context: Context) {
 
     private val appContext = context.applicationContext
@@ -1005,6 +1023,83 @@ class FirebaseManager(context: Context) {
                         handleFirestoreError(exceptionToLog, OperationType.LIST, path)
                     }
                     throw error
+                }
+        )
+    }
+
+    suspend fun saveBmiHistory(
+        gender: String,
+        age: Int,
+        heightCm: Float,
+        weightKg: Float,
+        bmiValue: Float,
+        category: String,
+        advice: String,
+        goalMin: Float,
+        goalMax: Float,
+        dateLabel: String
+    ): Result<String> {
+        val docRef = db.collection("bmi_history").document()
+        val docPath = docRef.path
+        return try {
+            val uid = requireUserId()
+            val cleanGender = if (gender.equals("Female", ignoreCase = true)) "Female" else "Male"
+            val cleanAge = age.coerceIn(5, 120)
+            val cleanHeight = heightCm.toDouble().coerceIn(50.0, 260.0)
+            val cleanWeight = weightKg.toDouble().coerceIn(10.0, 350.0)
+            val cleanBmi = bmiValue.toDouble().coerceIn(5.0, 100.0)
+            docRef.set(
+                mapOf(
+                    "userId" to uid,
+                    "gender" to cleanGender,
+                    "age" to cleanAge,
+                    "heightCm" to cleanHeight,
+                    "weightKg" to cleanWeight,
+                    "bmiValue" to cleanBmi,
+                    "category" to category.trim().ifBlank { "Normal" }.take(60),
+                    "advice" to advice.trim().take(240),
+                    "goalMin" to goalMin.toDouble().coerceIn(12.0, 45.0),
+                    "goalMax" to goalMax.toDouble().coerceIn(12.0, 45.0),
+                    "dateLabel" to dateLabel.trim().take(40),
+                    "createdAt" to FieldValue.serverTimestamp()
+                )
+            ).await()
+            Result.success(docRef.id)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.CREATE, docPath)
+            Result.failure(e)
+        }
+    }
+
+    fun observeBmiHistory(): Flow<List<BmiHistoryRecord>> = flow {
+        val uid = auth.currentUser?.uid
+        if (uid.isNullOrBlank()) {
+            emit(emptyList())
+            return@flow
+        }
+        val path = "bmi_history"
+        emitAll(
+            db.collection(path)
+                .whereEqualTo("userId", uid)
+                .snapshots()
+                .map { snapshot ->
+                    snapshot.toObjects(
+                        BmiHistoryRecord::class.java,
+                        DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+                    ).sortedByDescending { it.createdAt?.seconds ?: 0L }
+                }
+                .catch { error ->
+                    val firestoreError = generateSequence(error) { it.cause }
+                        .filterIsInstance<FirebaseFirestoreException>()
+                        .firstOrNull()
+                    if (firestoreError == null && error is CancellationException) throw error
+                    val exceptionToLog = firestoreError ?: (error as? Exception)
+                    if (exceptionToLog != null && auth.currentUser?.uid == uid) {
+                        handleFirestoreError(exceptionToLog, OperationType.LIST, path)
+                    }
+                    emit(emptyList())
                 }
         )
     }

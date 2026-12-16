@@ -202,9 +202,14 @@ data class BmiRecord(
     val heightCm: Float = 170f,
     val weightKg: Float = 70f,
     val bmiValue: Float = 24.2f,
-    val category: String = "Normal Weight",
-    val adviceTenglish: String = "Arogyamga unnaru!",
-    val date: String = ""
+    val category: String = "Normal",
+    val adviceTenglish: String = "Maintain this with daily walking and balanced diet.",
+    val date: String = "",
+    val gender: String = "Male",
+    val age: Int = 28,
+    val goalMin: Float = 22.0f,
+    val goalMax: Float = 24.9f,
+    val isFromFirebase: Boolean = false
 )
 
 @Immutable
@@ -543,6 +548,7 @@ data class WalkSurakshaUiState(
     val parentalPolicy: ParentalPolicyState = ParentalPolicyState(),
     val deviceUsageInspection: DeviceUsageInspection = DeviceUsageInspection(),
     val screenMirrorState: ScreenMirrorLiveState = ScreenMirrorLiveState(),
+    val bmiHistory: List<BmiRecord> = emptyList(),
     val statusBannerMessage: String? = null
 ) {
     val doubleCoinsActive: Boolean

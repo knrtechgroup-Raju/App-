@@ -638,9 +638,15 @@ fun WalkSurakshaApp(
                 AppDestination.BmiCalculator -> {
                     BmiCalculatorScreen(
                         statusBannerMessage = uiState.statusBannerMessage,
-                        onSaveBmiRecord = { h, w, bmi, cat, adv -> viewModel.saveBmiRecord(h, w, bmi, cat, adv) },
+                        bmiHistory = uiState.bmiHistory,
+                        isSignedIn = uiState.isSignedIn,
+                        onSaveBmiRecord = { h, w, bmi, cat, adv, gender, age, goalMin, goalMax ->
+                            viewModel.saveBmiRecord(h, w, bmi, cat, adv, gender, age, goalMin, goalMax)
+                        },
+                        onAuthUpdated = { viewModel.refreshAuthState() },
                         onDismissBanner = { viewModel.clearStatusMessage() },
                         onOpenDrawer = openDrawer,
+                        onNavigate = { dest -> viewModel.navigateTo(dest) },
                         onBack = { viewModel.navigateHome() }
                     )
                 }

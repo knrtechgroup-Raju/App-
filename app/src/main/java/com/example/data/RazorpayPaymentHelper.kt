@@ -25,7 +25,7 @@ enum class UpgradePlanOption(
         id = "free_trial",
         title = "3 Days Free Trial",
         priceInr = 0,
-        originalPriceInr = 199,
+        originalPriceInr = 99,
         durationLabel = "3 Days FREE",
         badgeText = "FREE TRIAL",
         subtitle = "Try all Pro benefits (0 Ads + 2x Coins) free for 3 days",
@@ -33,29 +33,39 @@ enum class UpgradePlanOption(
     ),
     MONTHLY(
         id = "monthly",
-        title = "Monthly Pro",
-        priceInr = 199,
-        originalPriceInr = 299,
-        durationLabel = "Rs 199 / month",
-        badgeText = "POPULAR",
-        subtitle = "0 Ads + 2x Walk Coins + Priority Support"
+        title = "Monthly",
+        priceInr = 99,
+        originalPriceInr = 149,
+        durationLabel = "₹99 / month",
+        badgeText = "",
+        subtitle = "per month"
+    ),
+    QUARTERLY(
+        id = "quarterly",
+        title = "Quarterly",
+        priceInr = 249,
+        originalPriceInr = 297,
+        durationLabel = "₹249 / 3 months",
+        badgeText = "BEST VALUE",
+        subtitle = "₹83/month"
     ),
     YEARLY(
         id = "yearly",
-        title = "Yearly Offer",
-        priceInr = 999,
-        originalPriceInr = 2388,
-        durationLabel = "Rs 999 / year",
-        badgeText = "BEST OFFER • 58% OFF",
-        subtitle = "Just Rs 83/month • Save Rs 1,389 on annual plan"
+        title = "Yearly",
+        priceInr = 799,
+        originalPriceInr = 1188,
+        durationLabel = "₹799 / year",
+        badgeText = "Save 33%",
+        subtitle = "₹67/month"
     )
 }
 
 enum class PaymentMethodOption(val title: String, val subtitle: String, val razorpayMethod: String) {
     UPI("UPI", "Google Pay / PhonePe / Paytm", "upi"),
-    QR_CODE("QR Code", "Scan UPI QR with Any App", "upi"),
     CARD("Card", "Debit / Credit Card", "card"),
-    NET_BANKING("Net Banking", "HDFC, SBI, ICICI, Axis", "netbanking")
+    PAYTM_WALLET("Paytm", "Wallet", "wallet"),
+    NET_BANKING("More", "Net Banking / QR / Apps", "netbanking"),
+    QR_CODE("QR Code", "Scan UPI QR with Any App", "upi")
 }
 
 enum class RazorpayKeyMode(val label: String) {
@@ -72,7 +82,7 @@ enum class NetBankingBank(val displayName: String, val razorpayCode: String) {
 
 data class PaymentUiState(
     val isProcessing: Boolean = false,
-    val selectedPlan: UpgradePlanOption = UpgradePlanOption.YEARLY,
+    val selectedPlan: UpgradePlanOption = UpgradePlanOption.QUARTERLY,
     val selectedMode: RazorpayKeyMode = RazorpayKeyMode.TEST,
     val selectedMethod: PaymentMethodOption = PaymentMethodOption.UPI,
     val showSuccessCelebration: Boolean = false,

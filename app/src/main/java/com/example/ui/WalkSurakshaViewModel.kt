@@ -13,6 +13,7 @@ import com.example.data.AppDestination
 import com.example.data.AppLanguage
 import com.example.data.AppThemeMode
 import com.example.data.BirthdayCelebrationState
+import com.example.data.BmiRecord
 import com.example.data.BreathingExercise
 import com.example.data.ChildScreenMirrorRecord
 import com.example.data.CrmDashboardState
@@ -157,6 +158,14 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
         }
     }
 
+    private val bmiHistoryFlow = authUidFlow.flatMapLatest { uid ->
+        if (uid.isNullOrBlank()) {
+            flowOf(emptyList())
+        } else {
+            firebaseManager.observeBmiHistory().catch { emit(emptyList()) }
+        }
+    }
+
     private val familySosSignalFlow = combine(
         authUidFlow,
         repository.progressFlow.map { it.familyGroupCode }.distinctUntilChanged()
@@ -277,6 +286,7 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
             showMobileRechargeDialog = local.showMobileRechargeDialog,
             parentalPolicy = stored.parentalPolicy,
             deviceUsageInspection = local.deviceUsageInspection,
+            bmiHistory = local.localBmiHistory,
             statusBannerMessage = local.statusMessage
         )
     }
@@ -294,8 +304,9 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
         baseStateFlow,
         gpsTrackerManager.session,
         firebaseHealthTipsFlow,
-        localMirrorCombinedFlow
-    ) { state, gpsSession, fbTips, mirrorBundle ->
+        localMirrorCombinedFlow,
+        bmiHistoryFlow
+    ) { state, gpsSession, fbTips, mirrorBundle, fbBmiHistory ->
         val isLocalMirror = mirrorBundle[0] as Boolean
         val localFrame = mirrorBundle[1] as? com.example.safety.CapturedMirrorFrame
         val remoteMirror = mirrorBundle[2] as? ChildScreenMirrorRecord
@@ -401,12 +412,42 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
             else -> ScreenMirrorLiveState(isLocalMirrorActive = isLocalMirror)
         }
 
+        val mappedFbBmiHistory = fbBmiHistory.map { doc ->
+            val fallbackDate = doc.createdAt?.toDate()?.let { d ->
+                SimpleDateFormat("dd MMM yyyy", Locale.US).format(d)
+            } ?: "Today"
+            BmiRecord(
+                id = doc.id,
+                heightCm = doc.heightCm.toFloat(),
+                weightKg = doc.weightKg.toFloat(),
+                bmiValue = doc.bmiValue.toFloat(),
+                category = doc.category.ifBlank { "Normal" },
+                adviceTenglish = doc.advice,
+                date = doc.dateLabel.ifBlank { fallbackDate },
+                gender = doc.gender.ifBlank { "Male" },
+                age = doc.age,
+                goalMin = doc.goalMin.toFloat(),
+                goalMax = doc.goalMax.toFloat(),
+                isFromFirebase = true
+            )
+        }
+        val mergedBmiHistory = if (mappedFbBmiHistory.isNotEmpty()) {
+            val remoteSignatures = mappedFbBmiHistory.map { "${it.date}_${String.format(Locale.US, "%.1f", it.bmiValue)}" }.toSet()
+            val pendingLocal = state.bmiHistory.filterNot {
+                "${it.date}_${String.format(Locale.US, "%.1f", it.bmiValue)}" in remoteSignatures
+            }
+            pendingLocal + mappedFbBmiHistory
+        } else {
+            state.bmiHistory
+        }
+
         state.copy(
             liveGpsSession = gpsSession,
             todayHealthTip = todayTip,
             previous7DaysTips = previous7Days,
             parentalPolicy = resolvedPolicy,
-            screenMirrorState = resolvedMirrorState
+            screenMirrorState = resolvedMirrorState,
+            bmiHistory = mergedBmiHistory
         )
     }.stateIn(
         scope = viewModelScope,
@@ -685,10 +726,58 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
         }
     }
 
-    fun saveBmiRecord(heightCm: Float, weightKg: Float, bmiValue: Float, category: String, advice: String) {
+    fun saveBmiRecord(
+        heightCm: Float,
+        weightKg: Float,
+        bmiValue: Float,
+        category: String,
+        advice: String,
+        gender: String = "Male",
+        age: Int = 28,
+        goalMin: Float = 22.0f,
+        goalMax: Float = 24.9f
+    ) {
+        val dateLabel = SimpleDateFormat("dd MMM yyyy", Locale.US).format(Date())
+        val localEntry = BmiRecord(
+            id = "local_${System.currentTimeMillis()}",
+            heightCm = heightCm,
+            weightKg = weightKg,
+            bmiValue = bmiValue,
+            category = category,
+            adviceTenglish = advice,
+            date = dateLabel,
+            gender = gender,
+            age = age,
+            goalMin = goalMin,
+            goalMax = goalMax,
+            isFromFirebase = false
+        )
+        localControls.update {
+            it.copy(localBmiHistory = (listOf(localEntry) + it.localBmiHistory).take(25))
+        }
         viewModelScope.launch {
             val credited = repository.addBonusCoins(5)
-            setStatusMessage("BMI Saved! (${String.format("%.1f", bmiValue)} - $category) +$credited Coins earned 🎉")
+            if (uiState.value.isSignedIn) {
+                val saveRes = firebaseManager.saveBmiHistory(
+                    gender = gender,
+                    age = age,
+                    heightCm = heightCm,
+                    weightKg = weightKg,
+                    bmiValue = bmiValue,
+                    category = category,
+                    advice = advice,
+                    goalMin = goalMin,
+                    goalMax = goalMax,
+                    dateLabel = dateLabel
+                )
+                if (saveRes.isSuccess) {
+                    setStatusMessage("BMI saved to Firebase! (${String.format(Locale.US, "%.1f", bmiValue)} - $category) +$credited Coins")
+                } else {
+                    setStatusMessage("BMI calculated (${String.format(Locale.US, "%.1f", bmiValue)}) +$credited Coins! Cloud sync retry pending.")
+                }
+            } else {
+                setStatusMessage("BMI calculated (${String.format(Locale.US, "%.1f", bmiValue)} - $category) +$credited Coins! Sign in to sync to Firebase.")
+            }
         }
     }
 
@@ -2590,6 +2679,7 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
         val showMobileRechargeDialog: Boolean = false,
         val aiAgent: AiAgentUiState = AiAgentUiState(),
         val deviceUsageInspection: DeviceUsageInspection = DeviceUsageInspection(),
+        val localBmiHistory: List<BmiRecord> = emptyList(),
         val statusMessage: String? = null
     )
 }

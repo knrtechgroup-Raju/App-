@@ -243,6 +243,26 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["groupCode", "updatedByUid", "childName", "activeAppLabel", "isMirroring", "updatedAt"]
+    },
+    "BmiHistory": {
+      "title": "BmiHistory",
+      "description": "User BMI calculation history record with height, weight, age, gender, and goal range",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "gender": { "type": "string", "enum": ["Male", "Female"] },
+        "age": { "type": "integer" },
+        "heightCm": { "type": "number" },
+        "weightKg": { "type": "number" },
+        "bmiValue": { "type": "number" },
+        "category": { "type": "string" },
+        "advice": { "type": "string" },
+        "goalMin": { "type": "number" },
+        "goalMax": { "type": "number" },
+        "dateLabel": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "gender", "age", "heightCm", "weightKg", "bmiValue", "category", "createdAt"]
     }
   },
   "firestore": {
@@ -260,6 +280,7 @@
     "/walk_routes/{routeId}": { "schema": { "$ref": "#/entities/WalkRoute" }, "description": "GPS walk & run routes" },
     "/family_sos_signals/{groupCode}": { "schema": { "$ref": "#/entities/FamilySosSignal" }, "description": "Real-time family SOS siren broadcast signals" },
     "/family_parental_controls/{groupCode}": { "schema": { "$ref": "#/entities/ParentalPolicy" }, "description": "Synced parental control rules per family group" },
-    "/family_screen_mirrors/{groupCode}": { "schema": { "$ref": "#/entities/ChildScreenMirror" }, "description": "Live child screen mirror frames per family group" }
+    "/family_screen_mirrors/{groupCode}": { "schema": { "$ref": "#/entities/ChildScreenMirror" }, "description": "Live child screen mirror frames per family group" },
+    "/bmi_history/{recordId}": { "schema": { "$ref": "#/entities/BmiHistory" }, "description": "User BMI history records synced per userId" }
   }
 }

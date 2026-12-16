@@ -101,5 +101,26 @@ service cloud.firestore {
                       request.resource.data.updatedAt is timestamp &&
                       request.resource.data.updatedAt <= request.time;
     }
+
+    match /bmi_history/{docId} {
+      allow read: if request.auth != null && (resource.data.userId == request.auth.uid || request.auth.token.email == 'knrtechgroup@gmail.com');
+      allow create: if request.auth != null && request.resource != null &&
+                       request.resource.data.userId == request.auth.uid &&
+                       request.resource.data.gender is string &&
+                       request.resource.data.gender in ['Male', 'Female'] &&
+                       request.resource.data.age is int &&
+                       request.resource.data.age >= 5 && request.resource.data.age <= 120 &&
+                       request.resource.data.heightCm is number &&
+                       request.resource.data.heightCm >= 50 && request.resource.data.heightCm <= 260 &&
+                       request.resource.data.weightKg is number &&
+                       request.resource.data.weightKg >= 10 && request.resource.data.weightKg <= 350 &&
+                       request.resource.data.bmiValue is number &&
+                       request.resource.data.bmiValue >= 5 && request.resource.data.bmiValue <= 100 &&
+                       request.resource.data.category is string &&
+                       request.resource.data.category.size() >= 1 && request.resource.data.category.size() <= 60 &&
+                       request.resource.data.createdAt is timestamp &&
+                       request.resource.data.createdAt <= request.time;
+      allow delete: if request.auth != null && resource.data.userId == request.auth.uid;
+    }
   }
 }

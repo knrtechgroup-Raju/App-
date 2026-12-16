@@ -414,3 +414,63 @@ test("FamilyParentalControls & ChildScreenMirrors: groupCode scoped, uid-validat
   // Parent (Alice) can read child's live screen mirror frame
   await assertSucceeds(aliceDb.collection("family_screen_mirrors").doc("FAM1234").get());
 });
+
+test("BmiHistory: owner-scoped read/create/delete, spoofing and out-of-range metrics denied", async () => {
+  const unauthDb = testEnv.unauthenticatedContext().firestore();
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+  const ts = new Date(Date.now() - 2000);
+
+  await assertFails(unauthDb.collection("bmi_history").get());
+
+  // Valid BMI entry by Alice
+  await assertSucceeds(
+    aliceDb.collection("bmi_history").doc("bmi_1").set({
+      userId: ALICE_UID,
+      gender: "Male",
+      age: 28,
+      heightCm: 172,
+      weightKg: 68,
+      bmiValue: 23.0,
+      category: "Normal",
+      advice: "Maintain this with daily walking and balanced diet.",
+      goalMin: 22.0,
+      goalMax: 24.9,
+      dateLabel: "12 Apr 2025",
+      createdAt: ts,
+    })
+  );
+
+  await assertSucceeds(aliceDb.collection("bmi_history").doc("bmi_1").get());
+  await assertFails(bobDb.collection("bmi_history").doc("bmi_1").get());
+
+  // Spoofing userId fails
+  await assertFails(
+    bobDb.collection("bmi_history").doc("bmi_spoof").set({
+      userId: ALICE_UID,
+      gender: "Female",
+      age: 26,
+      heightCm: 165,
+      weightKg: 58,
+      bmiValue: 21.3,
+      category: "Normal",
+      createdAt: ts,
+    })
+  );
+
+  // Out-of-range height fails
+  await assertFails(
+    aliceDb.collection("bmi_history").doc("bmi_bad").set({
+      userId: ALICE_UID,
+      gender: "Male",
+      age: 28,
+      heightCm: 10,
+      weightKg: 68,
+      bmiValue: 23.0,
+      category: "Normal",
+      createdAt: ts,
+    })
+  );
+
+  await assertSucceeds(aliceDb.collection("bmi_history").doc("bmi_1").delete());
+});
