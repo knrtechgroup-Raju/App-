@@ -51,6 +51,7 @@ sealed interface AppDestination {
     data object MedicationReminder : AppDestination
     data object TsApEmergencyDirectory : AppDestination
     data object ParentalControl : AppDestination
+    data object Closing : AppDestination
 }
 
 @Immutable

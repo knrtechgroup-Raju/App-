@@ -64,4 +64,12 @@
     <string name="splash_get_started">Get Started</string>
     <string name="splash_footer">Healthy India • Secure India</string>
     <string name="cd_splash_joggers_photo">Man and woman jogging together on a tree-lined park road</string>
+
+    <!-- Closing Screen -->
+    <string name="closing_brand_title">Walk &amp; Suraksha RevInsure</string>
+    <string name="closing_subtitle">Healthy Steps… Secure Life…</string>
+    <string name="closing_bottom_quote">Walk Today… Live Secure Tomorrow…</string>
+    <string name="closing_back_home">Back to Home</string>
+    <string name="cd_closing_shield_tick">Walk &amp; Suraksha Shield with checkmark icon</string>
+    <string name="cd_closing_family_sunset_photo">Silhouette of a father holding hands and walking with two children towards a golden sunset</string>
 </resources>

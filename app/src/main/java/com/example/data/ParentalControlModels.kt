@@ -209,3 +209,112 @@ data class ChildScreenMirrorRecord(
     val frameHeight: Int = 0,
     @ServerTimestamp val updatedAt: Timestamp? = null
 )
+
+@Immutable
+data class KidsSafeZone(
+    val id: String,
+    val name: String,
+    val address: String,
+    val radiusMeters: Int = 250,
+    val isActive: Boolean = true
+)
+
+@Immutable
+data class PlayStoreAppRule(
+    val packageName: String,
+    val appName: String,
+    val category: String,
+    val mode: AppControlMode,
+    val limitMinutes: Int = 30,
+    val usedTodayMinutes: Int = 0,
+    val linkedCategory: MonitoredAppCategory? = null
+)
+
+@Immutable
+data class BlockedNumberRule(
+    val id: String,
+    val number: String,
+    val label: String,
+    val reason: String,
+    val blockedHits: Int = 1
+)
+
+enum class MessageSafetyAlertKind(
+    val title: String,
+    val description: String
+) {
+    UNKNOWN_NUMBER(
+        title = "Unknown Number Alert",
+        description = "Flags messages or pings from unsaved numbers without reading chat body"
+    ),
+    SCAM_LINK(
+        title = "Scam Link Alert",
+        description = "Detects suspicious phishing/lottery URLs in notification metadata only"
+    ),
+    BAD_WORDS(
+        title = "Bad Words Alert",
+        description = "On-device keyword safety check — zero message text stored or shared"
+    )
+}
+
+@Immutable
+data class MessageSafetyAlertToggle(
+    val kind: MessageSafetyAlertKind,
+    val isEnabled: Boolean = true,
+    val alertsToday: Int = 0
+)
+
+object KidsGuardCatalog {
+    fun defaultSafeZones(): List<KidsSafeZone> = listOf(
+        KidsSafeZone(
+            id = "zone_home",
+            name = "Home",
+            address = "123 Green Valley, Sector 12",
+            radiusMeters = 250,
+            isActive = true
+        ),
+        KidsSafeZone(
+            id = "zone_school",
+            name = "School",
+            address = "Sunrise School",
+            radiusMeters = 300,
+            isActive = true
+        )
+    )
+
+    fun defaultPlayStoreApps(): List<PlayStoreAppRule> = listOf(
+        PlayStoreAppRule("com.google.android.youtube", "YouTube", "Video", AppControlMode.LIMIT, 45, 22, MonitoredAppCategory.YOUTUBE),
+        PlayStoreAppRule("com.google.android.apps.youtube.kids", "YouTube Kids", "Kids Video", AppControlMode.ALLOW, 60, 18, MonitoredAppCategory.YOUTUBE),
+        PlayStoreAppRule("com.instagram.android", "Instagram", "Social", AppControlMode.BLOCK, 0, 0, MonitoredAppCategory.INSTAGRAM),
+        PlayStoreAppRule("com.snapchat.android", "Snapchat", "Social", AppControlMode.BLOCK, 0, 0, null),
+        PlayStoreAppRule("com.whatsapp", "WhatsApp", "Messaging", AppControlMode.ALLOW, 45, 14, MonitoredAppCategory.WHATSAPP),
+        PlayStoreAppRule("com.android.chrome", "Google Chrome", "Browser", AppControlMode.LIMIT, 30, 12, MonitoredAppCategory.BROWSERS),
+        PlayStoreAppRule("com.android.vending", "Google Play Store", "Store", AppControlMode.BLOCK, 0, 0, MonitoredAppCategory.PLAYSTORE),
+        PlayStoreAppRule("com.dts.freefiremax", "Free Fire MAX", "Games", AppControlMode.BLOCK, 0, 0, MonitoredAppCategory.GAMES),
+        PlayStoreAppRule("com.pubg.imobile", "BGMI", "Games", AppControlMode.BLOCK, 0, 0, MonitoredAppCategory.GAMES),
+        PlayStoreAppRule("com.roblox.client", "Roblox", "Games", AppControlMode.BLOCK, 0, 0, MonitoredAppCategory.GAMES),
+        PlayStoreAppRule("com.kiloo.subwaysurf", "Subway Surfers", "Games", AppControlMode.ALLOW, 20, 10, MonitoredAppCategory.GAMES),
+        PlayStoreAppRule("com.ludo.king", "Ludo King", "Games", AppControlMode.ALLOW, 20, 8, MonitoredAppCategory.GAMES),
+        PlayStoreAppRule("com.supercell.clashofclans", "Clash of Clans", "Games", AppControlMode.BLOCK, 0, 0, MonitoredAppCategory.GAMES),
+        PlayStoreAppRule("com.netflix.mediaclient", "Netflix", "Streaming", AppControlMode.BLOCK, 0, 0, null),
+        PlayStoreAppRule("com.spotify.music", "Spotify", "Music", AppControlMode.ALLOW, 30, 11, null),
+        PlayStoreAppRule("com.discord", "Discord", "Chat", AppControlMode.BLOCK, 0, 0, null),
+        PlayStoreAppRule("com.zhiliaoapp.musically", "Short Video Reels", "Social", AppControlMode.BLOCK, 0, 0, null),
+        PlayStoreAppRule("com.duolingo", "Duolingo", "Education", AppControlMode.ALLOW, 60, 16, null),
+        PlayStoreAppRule("org.khanacademy.android", "Khan Academy Kids", "Education", AppControlMode.ALLOW, 60, 24, null)
+    )
+
+    fun defaultBlockedNumbers(): List<BlockedNumberRule> = listOf(
+        BlockedNumberRule("blk_1", "+91 98210 44102", "Suspected Tele-Scam", "Loan & OTP Spam", 9),
+        BlockedNumberRule("blk_2", "+91 70112 88934", "Unknown Prize Caller", "Lottery Scam Flagged", 6),
+        BlockedNumberRule("blk_3", "+91 88400 19271", "Auto-Blocked Robocall", "Unverified Caller ID", 5),
+        BlockedNumberRule("blk_4", "+91 91234 55019", "Parent Blocked Contact", "Manual Parent Rule", 3)
+    )
+
+    fun defaultMessageSafetyAlerts(): List<MessageSafetyAlertToggle> = listOf(
+        MessageSafetyAlertToggle(MessageSafetyAlertKind.UNKNOWN_NUMBER, isEnabled = true, alertsToday = 0),
+        MessageSafetyAlertToggle(MessageSafetyAlertKind.SCAM_LINK, isEnabled = true, alertsToday = 0),
+        MessageSafetyAlertToggle(MessageSafetyAlertKind.BAD_WORDS, isEnabled = true, alertsToday = 0)
+    )
+}
+

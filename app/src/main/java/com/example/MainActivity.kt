@@ -57,8 +57,9 @@ import com.example.ui.screens.AutomationAndWatchScreen
 import com.example.ui.screens.BirthdayCelebrationFullScreen
 import com.example.ui.screens.BmiCalculatorScreen
 import com.example.ui.screens.BpSugarTrackerScreen
-import com.example.ui.screens.BreathingExercisesScreen
+import com.example.ui.screens.BreathingTrackerScreen
 import com.example.ui.screens.ChallengesScreen
+import com.example.ui.screens.ClosingScreen
 import com.example.ui.screens.DailyQuizScreen
 import com.example.ui.screens.EmergencyContactsScreen
 import com.example.ui.screens.FallDetectionCountdownDialog
@@ -464,12 +465,14 @@ fun WalkSurakshaApp(
                 }
 
                 AppDestination.Breathing -> {
-                    BreathingExercisesScreen(
-                        onExerciseCompleted = { exercise ->
-                            viewModel.completeBreathingExercise(exercise)
+                    BreathingTrackerScreen(
+                        statusBannerMessage = uiState.statusBannerMessage,
+                        onSessionCompleted = { coins, calmScore ->
+                            viewModel.completeBreathingSession(coins, calmScore)
                         },
-                        onOpenDrawer = openDrawer,
-                        onBack = { viewModel.navigateHome() }
+                        onDismissBanner = { viewModel.clearStatusMessage() },
+                        onBack = { viewModel.navigateHome() },
+                        onNavigate = { dest -> viewModel.navigateTo(dest) }
                     )
                 }
 
@@ -766,6 +769,13 @@ fun WalkSurakshaApp(
                         onBack = { viewModel.navigateHome() },
                         onNavigate = { dest -> viewModel.navigateTo(dest) },
                         onSosClick = triggerFooterSos
+                    )
+                }
+
+                AppDestination.Closing -> {
+                    ClosingScreen(
+                        onBack = { viewModel.navigateHome() },
+                        onContinueHome = { viewModel.navigateHome() }
                     )
                 }
             }

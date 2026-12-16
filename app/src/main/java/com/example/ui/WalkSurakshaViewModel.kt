@@ -678,6 +678,13 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
         }
     }
 
+    fun completeBreathingSession(rewardCoins: Int = 20, calmScore: Int = 92) {
+        viewModelScope.launch {
+            val credited = repository.addBonusCoins(rewardCoins)
+            setStatusMessage("Great Job! You earned +$credited Coins • Calm Score $calmScore/100")
+        }
+    }
+
     fun saveBmiRecord(heightCm: Float, weightKg: Float, bmiValue: Float, category: String, advice: String) {
         viewModelScope.launch {
             val credited = repository.addBonusCoins(5)
