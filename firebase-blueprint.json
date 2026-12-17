@@ -379,6 +379,56 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["userId", "autoProtectionOn", "privacyProtected", "onDeviceAiOnly", "blockedAlertIds", "reportedAlertIds", "allowedAlertIds", "updatedAt"]
+    },
+    "FallCrashEventDoc": {
+      "title": "FallCrashEventDoc",
+      "description": "Fall or crash detection SOS event saved with timestamp, live GPS coordinates, Google Maps link, and event type (Fall / Crash / Manual SOS)",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "eventType": { "type": "string" },
+        "outcome": { "type": "string" },
+        "sensitivity": { "type": "string" },
+        "latitude": { "type": "number" },
+        "longitude": { "type": "number" },
+        "locationLabel": { "type": "string" },
+        "googleMapsLink": { "type": "string" },
+        "timeLabel": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "eventType", "outcome", "sensitivity", "latitude", "longitude", "locationLabel", "googleMapsLink", "timeLabel", "createdAt"]
+    },
+    "FallCrashSettingsDoc": {
+      "title": "FallCrashSettingsDoc",
+      "description": "User sensor protection, Fall/Crash toggles, and sensitivity setting",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "protectionActive": { "type": "boolean" },
+        "fallDetectionEnabled": { "type": "boolean" },
+        "crashDetectionEnabled": { "type": "boolean" },
+        "sensitivity": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "protectionActive", "fallDetectionEnabled", "crashDetectionEnabled", "sensitivity", "updatedAt"]
+    },
+    "ChallengeEventJoinDoc": {
+      "title": "ChallengeEventJoinDoc",
+      "description": "Joined walking challenge event with 1-hour reminder preference and live event-day readiness",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "eventId": { "type": "string" },
+        "title": { "type": "string" },
+        "category": { "type": "string" },
+        "eventDateLabel": { "type": "string" },
+        "location": { "type": "string" },
+        "prizeCoins": { "type": "integer" },
+        "reminder1HrBefore": { "type": "boolean" },
+        "liveTrackReady": { "type": "boolean" },
+        "joinedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "eventId", "title", "category", "eventDateLabel", "location", "prizeCoins", "reminder1HrBefore", "liveTrackReady", "joinedAt"]
     }
   },
   "firestore": {
@@ -404,6 +454,9 @@
     "/smart_watch_sync/{userId}": { "schema": { "$ref": "#/entities/SmartWatchSyncDoc" }, "description": "Smart watch pairing & 10-minute synced health telemetry per user" },
     "/leaderboard_entries/{userId}": { "schema": { "$ref": "#/entities/LeaderboardEntryDoc" }, "description": "User leaderboard rank, weekly steps, and earned coins" },
     "/food_diet_logs/{userId}": { "schema": { "$ref": "#/entities/FoodDietDailyDoc" }, "description": "User daily diet intake, macros, Indian food logs, and water sync" },
-    "/kids_guard_alerts/{userId}": { "schema": { "$ref": "#/entities/KidsGuardSafetySignalsDoc" }, "description": "Privacy-first Kids Guard WhatsApp/SMS safety signal actions without chat text" }
+    "/kids_guard_alerts/{userId}": { "schema": { "$ref": "#/entities/KidsGuardSafetySignalsDoc" }, "description": "Privacy-first Kids Guard WhatsApp/SMS safety signal actions without chat text" },
+    "/fall_crash_events/{eventId}": { "schema": { "$ref": "#/entities/FallCrashEventDoc" }, "description": "Fall and crash emergency events with time, location, and type" },
+    "/fall_crash_settings/{userId}": { "schema": { "$ref": "#/entities/FallCrashSettingsDoc" }, "description": "Fall and crash sensor toggles and sensitivity per user" },
+    "/challenge_event_joins/{joinDocId}": { "schema": { "$ref": "#/entities/ChallengeEventJoinDoc" }, "description": "Joined upcoming challenge events and 1-hour reminder records per user" }
   }
 }

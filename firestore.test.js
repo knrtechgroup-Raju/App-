@@ -843,6 +843,135 @@ test("KidsGuardAlerts: owner-scoped safety signals allowed, cross-user & private
   );
 });
 
+test("FallCrashEvents & FallCrashSettings: owner-scoped Time, Location, Type persistence; spoofing & invalid types denied", async () => {
+  const unauthDb = testEnv.unauthenticatedContext().firestore();
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+  const ts = new Date(Date.now() - 2000);
 
+  await assertFails(unauthDb.collection("fall_crash_events").get());
+  await assertFails(unauthDb.collection("fall_crash_settings").doc(ALICE_UID).get());
 
+  await assertSucceeds(
+    aliceDb.collection("fall_crash_settings").doc(ALICE_UID).set({
+      userId: ALICE_UID,
+      protectionActive: true,
+      fallDetectionEnabled: true,
+      crashDetectionEnabled: true,
+      sensitivity: "Medium",
+      updatedAt: ts,
+    })
+  );
+  await assertSucceeds(aliceDb.collection("fall_crash_settings").doc(ALICE_UID).get());
+  await assertFails(bobDb.collection("fall_crash_settings").doc(ALICE_UID).get());
+
+  await assertSucceeds(
+    aliceDb.collection("fall_crash_events").doc("evt_1").set({
+      userId: ALICE_UID,
+      eventType: "Fall",
+      outcome: "Auto SOS Sent",
+      sensitivity: "Medium",
+      latitude: 17.4156,
+      longitude: 78.4347,
+      locationLabel: "Banjara Hills, Hyderabad",
+      googleMapsLink: "https://maps.google.com/?q=17.4156,78.4347",
+      timeLabel: "05:10 PM, 17 Dec 2026",
+      createdAt: ts,
+    })
+  );
+  await assertSucceeds(aliceDb.collection("fall_crash_events").doc("evt_1").get());
+  await assertFails(bobDb.collection("fall_crash_events").doc("evt_1").get());
+
+  // Cross-user spoof denied
+  await assertFails(
+    bobDb.collection("fall_crash_events").doc("evt_spoof").set({
+      userId: ALICE_UID,
+      eventType: "Crash",
+      outcome: "Auto SOS Sent",
+      sensitivity: "High",
+      latitude: 17.4156,
+      longitude: 78.4347,
+      locationLabel: "Banjara Hills, Hyderabad",
+      googleMapsLink: "https://maps.google.com/?q=17.4156,78.4347",
+      timeLabel: "05:10 PM, 17 Dec 2026",
+      createdAt: ts,
+    })
+  );
+
+  // Invalid eventType denied
+  await assertFails(
+    aliceDb.collection("fall_crash_events").doc("evt_bad").set({
+      userId: ALICE_UID,
+      eventType: "UnknownEvent",
+      outcome: "Auto SOS Sent",
+      sensitivity: "Medium",
+      latitude: 17.4156,
+      longitude: 78.4347,
+      locationLabel: "Banjara Hills, Hyderabad",
+      googleMapsLink: "https://maps.google.com/?q=17.4156,78.4347",
+      timeLabel: "05:10 PM, 17 Dec 2026",
+      createdAt: ts,
+    })
+  );
+});
+
+test("ChallengeEventJoins: owner-scoped challenge join + 1h reminder persistence, spoofing & invalid fields denied", async () => {
+  const unauthDb = testEnv.unauthenticatedContext().firestore();
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+  const ts = new Date(Date.now() - 2000);
+
+  await assertFails(unauthDb.collection("challenge_event_joins").get());
+
+  const joinDocId = `${ALICE_UID}_hyderabad_morning_walk_2026`;
+  await assertSucceeds(
+    aliceDb.collection("challenge_event_joins").doc(joinDocId).set({
+      userId: ALICE_UID,
+      eventId: "hyderabad_morning_walk_2026",
+      title: "Hyderabad Morning Walk Marathon",
+      category: "FEATURED",
+      eventDateLabel: "APR 20 SUN • 6:00 AM Onwards",
+      location: "Hussain Sagar, Hyderabad",
+      prizeCoins: 500,
+      reminder1HrBefore: true,
+      liveTrackReady: true,
+      joinedAt: ts,
+    })
+  );
+
+  await assertSucceeds(aliceDb.collection("challenge_event_joins").doc(joinDocId).get());
+  await assertFails(bobDb.collection("challenge_event_joins").doc(joinDocId).get());
+
+  // Cross-user spoof denied
+  await assertFails(
+    bobDb.collection("challenge_event_joins").doc("spoof_join").set({
+      userId: ALICE_UID,
+      eventId: "hyderabad_morning_walk_2026",
+      title: "Hyderabad Morning Walk Marathon",
+      category: "FEATURED",
+      eventDateLabel: "APR 20 SUN • 6:00 AM Onwards",
+      location: "Hussain Sagar, Hyderabad",
+      prizeCoins: 500,
+      reminder1HrBefore: true,
+      liveTrackReady: true,
+      joinedAt: ts,
+    })
+  );
+
+  // Negative prizeCoins denied
+  await assertFails(
+    aliceDb.collection("challenge_event_joins").doc("bad_join").set({
+      userId: ALICE_UID,
+      eventId: "weekend_family_walk_2026",
+      title: "Weekend Family Walk Fest",
+      category: "FAMILY",
+      eventDateLabel: "APR 27",
+      location: "PVNR Marg, Hyderabad",
+      prizeCoins: -100,
+      reminder1HrBefore: true,
+      liveTrackReady: true,
+      joinedAt: ts,
+    })
+  );
+});
 

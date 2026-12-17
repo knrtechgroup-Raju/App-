@@ -370,6 +370,50 @@ data class KidsGuardSafetyRecord(
     @ServerTimestamp val updatedAt: Timestamp? = null
 )
 
+@Keep
+@IgnoreExtraProperties
+data class FallCrashEventFirestoreDoc(
+    @DocumentId val id: String = "",
+    val userId: String = "",
+    val eventType: String = "Fall",
+    val outcome: String = "Auto SOS Sent",
+    val sensitivity: String = "Medium",
+    val latitude: Double = 17.4156,
+    val longitude: Double = 78.4347,
+    val locationLabel: String = "Banjara Hills, Hyderabad",
+    val googleMapsLink: String = "",
+    val timeLabel: String = "",
+    @ServerTimestamp val createdAt: Timestamp? = null
+)
+
+@Keep
+@IgnoreExtraProperties
+data class FallCrashSettingsRecord(
+    @DocumentId val id: String = "",
+    val userId: String = "",
+    val protectionActive: Boolean = true,
+    val fallDetectionEnabled: Boolean = true,
+    val crashDetectionEnabled: Boolean = true,
+    val sensitivity: String = "Medium",
+    @ServerTimestamp val updatedAt: Timestamp? = null
+)
+
+@Keep
+@IgnoreExtraProperties
+data class ChallengeEventJoinRecord(
+    @DocumentId val id: String = "",
+    val userId: String = "",
+    val eventId: String = "",
+    val title: String = "",
+    val category: String = "FEATURED",
+    val eventDateLabel: String = "",
+    val location: String = "",
+    val prizeCoins: Int = 0,
+    val reminder1HrBefore: Boolean = true,
+    val liveTrackReady: Boolean = true,
+    @ServerTimestamp val joinedAt: Timestamp? = null
+)
+
 class FirebaseManager(context: Context) {
 
     private val appContext = context.applicationContext
@@ -1650,6 +1694,195 @@ class FirebaseManager(context: Context) {
                         handleFirestoreError(exceptionToLog, OperationType.GET, path)
                     }
                     emit(null)
+                }
+        )
+    }
+
+    suspend fun saveFallCrashEvent(
+        eventType: FallCrashEventType,
+        outcome: FallCrashOutcome,
+        sensitivity: FallCrashSensitivity,
+        latitude: Double,
+        longitude: Double,
+        locationLabel: String,
+        googleMapsLink: String,
+        timeLabel: String
+    ): Result<String> {
+        val uid = auth.currentUser?.uid?.takeIf { it.isNotBlank() }
+            ?: return Result.failure(IllegalStateException("Please sign in with Google to sync fall/crash events."))
+        val docRef = db.collection("fall_crash_events").document()
+        return try {
+            docRef.set(
+                mapOf(
+                    "userId" to uid,
+                    "eventType" to eventType.firebaseValue,
+                    "outcome" to outcome.label,
+                    "sensitivity" to sensitivity.label,
+                    "latitude" to latitude.coerceIn(-90.0, 90.0),
+                    "longitude" to longitude.coerceIn(-180.0, 180.0),
+                    "locationLabel" to locationLabel.trim().ifBlank { "Banjara Hills, Hyderabad" }.take(160),
+                    "googleMapsLink" to googleMapsLink.trim().ifBlank { "https://maps.google.com/?q=17.4156,78.4347" }.take(240),
+                    "timeLabel" to timeLabel.trim().ifBlank { "Just now" }.take(80),
+                    "createdAt" to FieldValue.serverTimestamp()
+                )
+            ).await()
+            Result.success(docRef.id)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.CREATE, "fall_crash_events")
+            Result.failure(e)
+        }
+    }
+
+    fun observeFallCrashEvents(): Flow<List<FallCrashEventFirestoreDoc>> = flow {
+        val uid = auth.currentUser?.uid
+        if (uid.isNullOrBlank()) {
+            emit(emptyList())
+            return@flow
+        }
+        emitAll(
+            db.collection("fall_crash_events")
+                .whereEqualTo("userId", uid)
+                .snapshots()
+                .map { snap ->
+                    snap.toObjects(
+                        FallCrashEventFirestoreDoc::class.java,
+                        DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+                    ).sortedByDescending { it.createdAt?.seconds ?: 0L }.take(20)
+                }
+                .catch { error ->
+                    val firestoreError = generateSequence(error) { it.cause }
+                        .filterIsInstance<FirebaseFirestoreException>()
+                        .firstOrNull()
+                    if (firestoreError == null && error is CancellationException) throw error
+                    val exceptionToLog = firestoreError ?: (error as? Exception)
+                    if (exceptionToLog != null && auth.currentUser?.uid == uid) {
+                        handleFirestoreError(exceptionToLog, OperationType.LIST, "fall_crash_events")
+                    }
+                    emit(emptyList())
+                }
+        )
+    }
+
+    suspend fun saveFallCrashSettings(state: FallCrashDetectionUiState): Result<Unit> {
+        val uid = auth.currentUser?.uid?.takeIf { it.isNotBlank() }
+            ?: return Result.failure(IllegalStateException("Please sign in with Google to save sensor settings."))
+        val docRef = db.collection("fall_crash_settings").document(uid)
+        return try {
+            docRef.set(
+                mapOf(
+                    "userId" to uid,
+                    "protectionActive" to state.protectionActive,
+                    "fallDetectionEnabled" to state.fallDetectionEnabled,
+                    "crashDetectionEnabled" to state.crashDetectionEnabled,
+                    "sensitivity" to state.sensitivity.label,
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+            ).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.WRITE, docRef.path)
+            Result.failure(e)
+        }
+    }
+
+    fun observeFallCrashSettings(): Flow<FallCrashSettingsRecord?> = flow {
+        val uid = auth.currentUser?.uid
+        if (uid.isNullOrBlank()) {
+            emit(null)
+            return@flow
+        }
+        val path = "fall_crash_settings/$uid"
+        emitAll(
+            db.collection("fall_crash_settings")
+                .document(uid)
+                .snapshots()
+                .map { snapshot ->
+                    if (!snapshot.exists()) return@map null
+                    snapshot.toObject(
+                        FallCrashSettingsRecord::class.java,
+                        DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+                    )
+                }
+                .catch { error ->
+                    val firestoreError = generateSequence(error) { it.cause }
+                        .filterIsInstance<FirebaseFirestoreException>()
+                        .firstOrNull()
+                    if (firestoreError == null && error is CancellationException) throw error
+                    val exceptionToLog = firestoreError ?: (error as? Exception)
+                    if (exceptionToLog != null && auth.currentUser?.uid == uid) {
+                        handleFirestoreError(exceptionToLog, OperationType.GET, path)
+                    }
+                    emit(null)
+                }
+        )
+    }
+
+    suspend fun saveChallengeEventJoin(event: ChallengeEventItem): Result<String> {
+        val uid = auth.currentUser?.uid?.takeIf { it.isNotBlank() }
+            ?: return Result.failure(IllegalStateException("Please sign in with Google to sync joined challenges."))
+        val safeEventId = event.id.filter { it.isLetterOrDigit() || it == '_' || it == '-' }.take(80)
+        if (safeEventId.isBlank()) {
+            return Result.failure(IllegalArgumentException("Invalid event ID"))
+        }
+        val docId = "${uid}_$safeEventId"
+        val docRef = db.collection("challenge_event_joins").document(docId)
+        val dateSummary = listOf(event.dateMonth, event.dateDay, event.dateWeekday)
+            .filter { it.isNotBlank() }
+            .joinToString(" ") + " • ${event.timeLabel}"
+        return try {
+            docRef.set(
+                mapOf(
+                    "userId" to uid,
+                    "eventId" to safeEventId,
+                    "title" to event.title.trim().take(140),
+                    "category" to event.category.badgeLabel.take(40),
+                    "eventDateLabel" to dateSummary.trim().take(60),
+                    "location" to event.location.trim().take(120),
+                    "prizeCoins" to event.prizeCoins.coerceIn(0, 50000),
+                    "reminder1HrBefore" to true,
+                    "liveTrackReady" to true,
+                    "joinedAt" to FieldValue.serverTimestamp()
+                )
+            ).await()
+            Result.success(docId)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.WRITE, docRef.path)
+            Result.failure(e)
+        }
+    }
+
+    fun observeChallengeEventJoins(): Flow<List<ChallengeEventJoinRecord>> = flow {
+        val uid = auth.currentUser?.uid
+        if (uid.isNullOrBlank()) {
+            emit(emptyList())
+            return@flow
+        }
+        emitAll(
+            db.collection("challenge_event_joins")
+                .whereEqualTo("userId", uid)
+                .snapshots()
+                .map { snap ->
+                    snap.toObjects(
+                        ChallengeEventJoinRecord::class.java,
+                        DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+                    )
+                }
+                .catch { error ->
+                    val firestoreError = generateSequence(error) { it.cause }
+                        .filterIsInstance<FirebaseFirestoreException>()
+                        .firstOrNull()
+                    if (firestoreError == null && error is CancellationException) throw error
+                    val exceptionToLog = firestoreError ?: (error as? Exception)
+                    if (exceptionToLog != null && auth.currentUser?.uid == uid) {
+                        handleFirestoreError(exceptionToLog, OperationType.LIST, "challenge_event_joins")
+                    }
+                    emit(emptyList())
                 }
         )
     }

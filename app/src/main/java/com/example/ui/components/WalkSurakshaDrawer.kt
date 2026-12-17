@@ -100,6 +100,7 @@ fun WalkSurakshaDrawerSheet(
         DrawerNavEntry(AppDestination.WalkAndRun, strings.navWalkRun, "Home & Steps", Icons.AutoMirrored.Rounded.DirectionsRun, "drawer_walk_run"),
         DrawerNavEntry(AppDestination.Account, "My Profile", "Account, Orders & Help", Icons.Rounded.AccountCircle, "drawer_account"),
         DrawerNavEntry(AppDestination.Challenges, "Reports", "Day / Week / Month", Icons.Rounded.EmojiEvents, "drawer_challenges"),
+        DrawerNavEntry(AppDestination.ChallengeEvents, "Upcoming Events", "Marathons • Friends • Bonus Coins", Icons.Rounded.EmojiEvents, "drawer_challenge_events"),
         DrawerNavEntry(AppDestination.Leaderboard, "Leaderboard", "Weekly Top 10", Icons.Rounded.Leaderboard, "drawer_leaderboard"),
         DrawerNavEntry(AppDestination.HealthTips, strings.navTips, "Arogya Chitkalu", Icons.Rounded.Lightbulb, "drawer_tips"),
         DrawerNavEntry(AppDestination.DailyQuiz, strings.navQuiz, "5 Daily Questions • 25 Coins", Icons.Rounded.Quiz, "drawer_quiz")
@@ -129,6 +130,7 @@ fun WalkSurakshaDrawerSheet(
 
     val familySafetyItems = listOf(
         DrawerNavEntry(AppDestination.FamilyGroup, strings.navFamilyGroup, "FAM Code • Fall Guard", Icons.Rounded.FamilyRestroom, "drawer_family_group"),
+        DrawerNavEntry(AppDestination.FallCrashDetection, "Fall & Crash Detection", "Auto 30s SOS • GPS • Sensors", Icons.Rounded.HealthAndSafety, "drawer_fall_crash"),
         DrawerNavEntry(AppDestination.LiveGpsTracker, strings.navLiveGps, "Walking & Running Tracker", Icons.Rounded.MyLocation, "drawer_live_gps"),
         DrawerNavEntry(AppDestination.EmergencyContacts, strings.navContacts, "3 SOS • TS & AP Nearby", Icons.Rounded.ContactEmergency, "drawer_contacts"),
         DrawerNavEntry(AppDestination.SmartWatchConnect, "Smart Watch Connect", "Sync. Track. Stay Healthy.", Icons.Rounded.Watch, "drawer_smart_watch_connect")

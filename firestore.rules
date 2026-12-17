@@ -236,5 +236,63 @@ service cloud.firestore {
                       request.resource.data.updatedAt is timestamp &&
                       request.resource.data.updatedAt <= request.time;
     }
+
+    match /fall_crash_events/{eventId} {
+      allow read: if request.auth != null && (resource.data.userId == request.auth.uid || request.auth.token.email == 'knrtechgroup@gmail.com');
+      allow create: if request.auth != null &&
+                        request.resource != null &&
+                        request.resource.data.userId == request.auth.uid &&
+                        request.resource.data.eventType in ['Fall', 'Crash', 'Manual SOS'] &&
+                        request.resource.data.outcome in ['Auto SOS Sent', 'Manual SOS Sent', 'Cancelled (I am OK)'] &&
+                        request.resource.data.sensitivity in ['Low', 'Medium', 'High'] &&
+                        request.resource.data.latitude is number &&
+                        request.resource.data.latitude >= -90 && request.resource.data.latitude <= 90 &&
+                        request.resource.data.longitude is number &&
+                        request.resource.data.longitude >= -180 && request.resource.data.longitude <= 180 &&
+                        request.resource.data.locationLabel is string &&
+                        request.resource.data.locationLabel.size() >= 1 && request.resource.data.locationLabel.size() <= 160 &&
+                        request.resource.data.googleMapsLink is string &&
+                        request.resource.data.googleMapsLink.size() >= 1 && request.resource.data.googleMapsLink.size() <= 240 &&
+                        request.resource.data.timeLabel is string &&
+                        request.resource.data.timeLabel.size() >= 1 && request.resource.data.timeLabel.size() <= 80 &&
+                        request.resource.data.createdAt is timestamp &&
+                        request.resource.data.createdAt <= request.time;
+    }
+
+    match /fall_crash_settings/{userId} {
+      allow read: if request.auth != null && (request.auth.uid == userId || request.auth.token.email == 'knrtechgroup@gmail.com');
+      allow write: if request.auth != null && request.auth.uid == userId &&
+                      request.resource != null &&
+                      request.resource.data.userId == userId &&
+                      request.resource.data.protectionActive is bool &&
+                      request.resource.data.fallDetectionEnabled is bool &&
+                      request.resource.data.crashDetectionEnabled is bool &&
+                      request.resource.data.sensitivity in ['Low', 'Medium', 'High'] &&
+                      request.resource.data.updatedAt is timestamp &&
+                      request.resource.data.updatedAt <= request.time;
+    }
+
+    match /challenge_event_joins/{joinDocId} {
+      allow read: if request.auth != null && (resource.data.userId == request.auth.uid || request.auth.token.email == 'knrtechgroup@gmail.com');
+      allow write: if request.auth != null &&
+                      request.resource != null &&
+                      request.resource.data.userId == request.auth.uid &&
+                      request.resource.data.eventId is string &&
+                      request.resource.data.eventId.size() >= 1 && request.resource.data.eventId.size() <= 80 &&
+                      request.resource.data.title is string &&
+                      request.resource.data.title.size() >= 1 && request.resource.data.title.size() <= 140 &&
+                      request.resource.data.category is string &&
+                      request.resource.data.category.size() >= 1 && request.resource.data.category.size() <= 40 &&
+                      request.resource.data.eventDateLabel is string &&
+                      request.resource.data.eventDateLabel.size() >= 1 && request.resource.data.eventDateLabel.size() <= 60 &&
+                      request.resource.data.location is string &&
+                      request.resource.data.location.size() >= 1 && request.resource.data.location.size() <= 120 &&
+                      request.resource.data.prizeCoins is int &&
+                      request.resource.data.prizeCoins >= 0 && request.resource.data.prizeCoins <= 50000 &&
+                      request.resource.data.reminder1HrBefore is bool &&
+                      request.resource.data.liveTrackReady is bool &&
+                      request.resource.data.joinedAt is timestamp &&
+                      request.resource.data.joinedAt <= request.time;
+    }
   }
 }

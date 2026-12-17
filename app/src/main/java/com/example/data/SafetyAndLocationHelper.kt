@@ -353,6 +353,38 @@ object SafetyLocationHelper {
         runCatching { context.startActivity(intent) }
     }
 
+    @Suppress("DEPRECATION")
+    fun vibrateEmergencySosPattern(context: Context) {
+        runCatching {
+            val pattern = longArrayOf(0L, 500L, 250L, 500L, 250L, 600L)
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+                val vm = context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? android.os.VibratorManager
+                val vibrator = vm?.defaultVibrator
+                vibrator?.vibrate(android.os.VibrationEffect.createWaveform(pattern, 0))
+            } else {
+                val vibrator = context.getSystemService(Context.VIBRATOR_SERVICE) as? android.os.Vibrator
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+                    vibrator?.vibrate(android.os.VibrationEffect.createWaveform(pattern, 0))
+                } else {
+                    vibrator?.vibrate(pattern, 0)
+                }
+            }
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    fun cancelEmergencyVibration(context: Context) {
+        runCatching {
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+                val vm = context.getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? android.os.VibratorManager
+                vm?.defaultVibrator?.cancel()
+            } else {
+                val vibrator = context.getSystemService(Context.VIBRATOR_SERVICE) as? android.os.Vibrator
+                vibrator?.cancel()
+            }
+        }
+    }
+
     fun openOpenStreetMap(
         context: Context,
         latitude: Double,

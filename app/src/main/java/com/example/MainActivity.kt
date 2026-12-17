@@ -45,6 +45,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import com.example.data.AppDestination
 import com.example.data.AppStringsProvider
 import com.example.data.AppThemeMode
+import com.example.data.FallCrashEventType
 import com.example.data.FirebaseManager
 import com.example.data.GpsWalkMode
 import com.example.data.SafetyLocationHelper
@@ -58,10 +59,12 @@ import com.example.ui.screens.BirthdayCelebrationFullScreen
 import com.example.ui.screens.BmiCalculatorScreen
 import com.example.ui.screens.BpSugarTrackerScreen
 import com.example.ui.screens.BreathingTrackerScreen
+import com.example.ui.screens.ChallengeEventsScreen
 import com.example.ui.screens.ChallengesScreen
 import com.example.ui.screens.ClosingScreen
 import com.example.ui.screens.DailyQuizScreen
 import com.example.ui.screens.EmergencyContactsScreen
+import com.example.ui.screens.FallCrashDetectionScreen
 import com.example.ui.screens.FallDetectionCountdownDialog
 import com.example.ui.screens.FamilyGroupScreen
 import com.example.ui.screens.FoodDietScreen
@@ -255,10 +258,7 @@ fun WalkSurakshaApp(
         FallDetectionCountdownDialog(
             state = uiState.fallAlertState,
             onConfirmSafe = { viewModel.confirmSafeFromFall() },
-            onTriggerNow = {
-                viewModel.confirmSafeFromFall()
-                viewModel.triggerFullScreenEmergencyAlert("EMERGENCY! Nanna Padipoyaru!")
-            }
+            onTriggerNow = { viewModel.sendFallCrashSosNow() }
         )
 
         MissingCheckDialog(
@@ -862,6 +862,63 @@ fun WalkSurakshaApp(
                         onRunOnDeviceScan = { viewModel.runOnDeviceSafetyCheckScan() },
                         onDismissBanner = { viewModel.clearStatusMessage() },
                         onBack = { viewModel.navigateTo(AppDestination.ParentalControl) },
+                        onNavigate = { dest -> viewModel.navigateTo(dest) }
+                    )
+                }
+
+                AppDestination.FallCrashDetection -> {
+                    FallCrashDetectionScreen(
+                        state = uiState.fallCrashDetection,
+                        fallAlertState = uiState.fallAlertState,
+                        statusBannerMessage = uiState.statusBannerMessage,
+                        onToggleProtection = { enabled ->
+                            viewModel.toggleFallCrashProtectionActive(enabled)
+                        },
+                        onToggleFallDetection = { enabled ->
+                            viewModel.toggleFallDetectionSubSwitch(enabled)
+                        },
+                        onToggleCrashDetection = { enabled ->
+                            viewModel.toggleCrashDetectionSubSwitch(enabled)
+                        },
+                        onSelectSensitivity = { level ->
+                            viewModel.selectFallCrashSensitivity(level)
+                        },
+                        onRefreshLocation = {
+                            runWithLocationPermission {
+                                viewModel.refreshFallCrashLiveLocation()
+                            }
+                        },
+                        onAddContact = { name, relation, phone, isPrimary ->
+                            viewModel.addFallCrashEmergencyContact(name, relation, phone, isPrimary)
+                        },
+                        onTestFallDetection = {
+                            viewModel.startFallOrCrashCountdown(FallCrashEventType.FALL)
+                        },
+                        onTestCrashDetection = {
+                            viewModel.startFallOrCrashCountdown(FallCrashEventType.CRASH)
+                        },
+                        onHoldSos3Sec = { viewModel.sendFallCrashSosNow() },
+                        onDismissBanner = { viewModel.clearStatusMessage() },
+                        onBack = { viewModel.navigateHome() },
+                        onNavigate = { dest -> viewModel.navigateTo(dest) }
+                    )
+                }
+
+                AppDestination.ChallengeEvents -> {
+                    ChallengeEventsScreen(
+                        state = uiState.challengeEvents,
+                        statusBannerMessage = uiState.statusBannerMessage,
+                        onSelectFilter = { filter -> viewModel.selectChallengeEventFilter(filter) },
+                        onToggleSeeAll = { viewModel.toggleChallengeSeeAllExpanded() },
+                        onJoinEvent = { eventId -> viewModel.joinChallengeEvent(eventId) },
+                        onStartEventDayLiveTracking = { evt ->
+                            runWithLocationPermission {
+                                viewModel.startChallengeEventDayLiveTracking(evt)
+                            }
+                        },
+                        onInviteFriends = { viewModel.recordChallengeInviteSent() },
+                        onDismissBanner = { viewModel.clearStatusMessage() },
+                        onBack = { viewModel.navigateHome() },
                         onNavigate = { dest -> viewModel.navigateTo(dest) }
                     )
                 }

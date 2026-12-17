@@ -23,33 +23,59 @@ import kotlin.math.sqrt
 import java.util.Locale
 
 /**
- * Monitors accelerometer for sudden fall signature (free-fall dip < 0.45g followed by
- * high-impact spike > 2.65g within 900ms) and notifies movement heartbeats for Missing Detection.
+ * Monitors Accelerometer + Gyroscope for sudden Fall signatures (free-fall dip + hard impact + tumble)
+ * and Crash signatures (extreme vehicle-grade impact spike + rapid rotational spin), adjustable by sensitivity.
  */
 class FallDetectorManager(
     context: Context,
     private val onFallDetected: () -> Unit,
-    private val onMovementHeartbeat: (Long) -> Unit
+    private val onMovementHeartbeat: (Long) -> Unit,
+    private val onImpactDetected: (FallCrashEventType) -> Unit = { onFallDetected() }
 ) : SensorEventListener {
 
     private val sensorManager = context.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
     private val accelerometer: Sensor? = sensorManager?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
+    private val gyroscope: Sensor? = sensorManager?.getDefaultSensor(Sensor.TYPE_GYROSCOPE)
 
     private var isListening = false
     private var isEnabled = true
+    private var isCrashEnabled = true
+    private var sensitivity: FallCrashSensitivity = FallCrashSensitivity.MEDIUM
+
     private var freeFallDetectedAtMs = 0L
+    private var lastGyroSpinAtMs = 0L
+    private var lastAngularSpeedRad = 0f
     private var lastFallTriggerMs = 0L
     private var lastHeartbeatReportMs = 0L
+
+    fun hasAccelerometerSensor(): Boolean = accelerometer != null
+    fun hasGyroscopeSensor(): Boolean = gyroscope != null
 
     fun setFallDetectionEnabled(enabled: Boolean) {
         isEnabled = enabled
     }
 
+    fun setCrashDetectionEnabled(enabled: Boolean) {
+        isCrashEnabled = enabled
+    }
+
+    fun setSensitivity(level: FallCrashSensitivity) {
+        sensitivity = level
+    }
+
     fun startListening() {
         val manager = sensorManager ?: return
-        val sensor = accelerometer ?: return
         if (isListening) return
-        isListening = manager.registerListener(this, sensor, SensorManager.SENSOR_DELAY_NORMAL)
+        var registeredAny = false
+        accelerometer?.let {
+            if (manager.registerListener(this, it, SensorManager.SENSOR_DELAY_GAME)) {
+                registeredAny = true
+            }
+        }
+        gyroscope?.let {
+            manager.registerListener(this, it, SensorManager.SENSOR_DELAY_GAME)
+        }
+        isListening = registeredAny
     }
 
     fun stopListening() {
@@ -59,31 +85,59 @@ class FallDetectorManager(
     }
 
     override fun onSensorChanged(event: SensorEvent?) {
-        val values = event?.values ?: return
+        val sensorEvent = event ?: return
+        val values = sensorEvent.values ?: return
         if (values.size < 3) return
-
-        val gX = values[0] / SensorManager.GRAVITY_EARTH
-        val gY = values[1] / SensorManager.GRAVITY_EARTH
-        val gZ = values[2] / SensorManager.GRAVITY_EARTH
-        val gForce = sqrt((gX * gX + gY * gY + gZ * gZ).toDouble()).toFloat()
         val now = System.currentTimeMillis()
 
-        // Report periodic movement heartbeat when phone moves meaningfully (Missing Detection guard)
-        if (abs(gForce - 1.0f) > 0.16f && now - lastHeartbeatReportMs > 30_000L) {
-            lastHeartbeatReportMs = now
-            onMovementHeartbeat(now)
-        }
+        when (sensorEvent.sensor.type) {
+            Sensor.TYPE_GYROSCOPE -> {
+                val wx = values[0]
+                val wy = values[1]
+                val wz = values[2]
+                val angularSpeed = sqrt((wx * wx + wy * wy + wz * wz).toDouble()).toFloat()
+                lastAngularSpeedRad = angularSpeed
+                if (angularSpeed >= sensitivity.gyroRotationThresholdRad) {
+                    lastGyroSpinAtMs = now
+                }
+            }
 
-        if (!isEnabled) return
+            Sensor.TYPE_ACCELEROMETER -> {
+                val gX = values[0] / SensorManager.GRAVITY_EARTH
+                val gY = values[1] / SensorManager.GRAVITY_EARTH
+                val gZ = values[2] / SensorManager.GRAVITY_EARTH
+                val gForce = sqrt((gX * gX + gY * gY + gZ * gZ).toDouble()).toFloat()
 
-        if (gForce < 0.45f) {
-            freeFallDetectedAtMs = now
-        } else if (gForce > 2.65f && freeFallDetectedAtMs > 0L) {
-            val delta = now - freeFallDetectedAtMs
-            if (delta in 80L..1000L && now - lastFallTriggerMs > 15_000L) {
-                freeFallDetectedAtMs = 0L
-                lastFallTriggerMs = now
-                onFallDetected()
+                // Report periodic movement heartbeat when phone moves meaningfully (Missing Detection guard)
+                if (abs(gForce - 1.0f) > 0.16f && now - lastHeartbeatReportMs > 30_000L) {
+                    lastHeartbeatReportMs = now
+                    onMovementHeartbeat(now)
+                }
+
+                if (now - lastFallTriggerMs < 15_000L) return
+
+                // Crash Detection: extreme impact G-force + rotational jolt (or pure severe G-spike)
+                val hasRecentGyroJolt = gyroscope == null || (now - lastGyroSpinAtMs) <= 1200L
+                if (isCrashEnabled && gForce >= sensitivity.crashImpactThresholdG && hasRecentGyroJolt) {
+                    freeFallDetectedAtMs = 0L
+                    lastFallTriggerMs = now
+                    onImpactDetected(FallCrashEventType.CRASH)
+                    return
+                }
+
+                // Fall Detection: free-fall dip followed by hard impact spike (+ tumble confirmation if gyro present)
+                if (!isEnabled) return
+                if (gForce < sensitivity.freeFallThresholdG) {
+                    freeFallDetectedAtMs = now
+                } else if (gForce > sensitivity.fallImpactThresholdG && freeFallDetectedAtMs > 0L) {
+                    val delta = now - freeFallDetectedAtMs
+                    val gyroConfirmed = gyroscope == null || (now - lastGyroSpinAtMs) <= 1500L || lastAngularSpeedRad >= 2.2f
+                    if (delta in 80L..1200L && gyroConfirmed) {
+                        freeFallDetectedAtMs = 0L
+                        lastFallTriggerMs = now
+                        onImpactDetected(FallCrashEventType.FALL)
+                    }
+                }
             }
         }
     }

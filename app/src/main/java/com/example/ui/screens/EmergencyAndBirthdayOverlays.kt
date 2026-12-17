@@ -99,6 +99,10 @@ fun FallDetectionCountdownDialog(
 ) {
     if (!state.isVisible) return
 
+    val isCrash = state.eventType == com.example.data.FallCrashEventType.CRASH
+    val titleText = if (isCrash) "Crash / Hard Impact Detected!" else "Sudden Fall Detected!"
+    val progressDenominator = state.totalSeconds.coerceAtLeast(1).toFloat()
+
     AlertDialog(
         onDismissRequest = {},
         properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false),
@@ -110,21 +114,26 @@ fun FallDetectionCountdownDialog(
             ) {
                 Box(
                     modifier = Modifier
-                        .size(44.dp)
+                        .size(46.dp)
                         .clip(CircleShape)
                         .background(Color(0xFFFFEBEE)),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(Icons.Rounded.Warning, contentDescription = null, tint = EmergencyBrightRed)
+                    Icon(
+                        imageVector = Icons.Rounded.Warning,
+                        contentDescription = titleText,
+                        tint = EmergencyBrightRed,
+                        modifier = Modifier.size(26.dp)
+                    )
                 }
                 Column {
                     Text(
-                        text = "Sudden Fall Detected!",
-                        style = MaterialTheme.typography.titleLarge,
+                        text = "Are You OK?",
+                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
                         color = EmergencyCrimson
                     )
                     Text(
-                        text = "Auto SOS in ${state.secondsRemaining} sec",
+                        text = "$titleText • SOS in ${state.secondsRemaining} sec",
                         style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
                         color = SurakshaOrange
                     )
@@ -138,26 +147,33 @@ fun FallDetectionCountdownDialog(
             ) {
                 Box(
                     modifier = Modifier
-                        .size(88.dp)
+                        .size(92.dp)
                         .clip(CircleShape)
                         .background(EmergencyBrightRed),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(
-                        text = "${state.secondsRemaining}",
-                        style = MaterialTheme.typography.displayMedium,
-                        color = PureWhite,
-                        modifier = Modifier.testTag("fall_timer_seconds")
-                    )
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(
+                            text = "${state.secondsRemaining}",
+                            style = MaterialTheme.typography.displaySmall.copy(fontWeight = FontWeight.ExtraBold),
+                            color = PureWhite,
+                            modifier = Modifier.testTag("fall_timer_seconds")
+                        )
+                        Text(
+                            text = "sec",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = PureWhite.copy(alpha = 0.9f)
+                        )
+                    }
                 }
                 Text(
-                    text = "Meeru Safe ga unnara? ${state.secondsRemaining} sec lo 'Nenu Safe' click cheyakapothe Family ki Auto SOS + Loud Alarm velthundi!",
+                    text = "If no response in ${state.secondsRemaining} sec, WalkSuraksha will auto-send SMS, WhatsApp & Call to your emergency contacts with your live Google Maps location (${state.locationLabel}).",
                     style = MaterialTheme.typography.bodyMedium,
                     textAlign = TextAlign.Center,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 LinearProgressIndicator(
-                    progress = { state.secondsRemaining / 10f },
+                    progress = { (state.secondsRemaining / progressDenominator).coerceIn(0f, 1f) },
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(10.dp)
@@ -170,7 +186,7 @@ fun FallDetectionCountdownDialog(
         confirmButton = {
             Button(
                 onClick = onConfirmSafe,
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2E7D32), contentColor = PureWhite),
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF16A34A), contentColor = PureWhite),
                 shape = RoundedCornerShape(14.dp),
                 elevation = ButtonDefaults.buttonElevation(defaultElevation = 6.dp),
                 modifier = Modifier
@@ -180,12 +196,20 @@ fun FallDetectionCountdownDialog(
             ) {
                 Icon(Icons.Rounded.CheckCircle, contentDescription = null, modifier = Modifier.size(22.dp), tint = PureWhite)
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("I am Safe / Nenu Safe", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
+                Text("I am OK", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold))
             }
         },
         dismissButton = {
-            TextButton(onClick = onTriggerNow) {
-                Text("Send SOS Now", color = EmergencyCrimson)
+            Button(
+                onClick = onTriggerNow,
+                colors = ButtonDefaults.buttonColors(containerColor = EmergencyBrightRed, contentColor = PureWhite),
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)
+                    .testTag("fall_send_sos_now_button")
+            ) {
+                Text("Send SOS", style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.ExtraBold))
             }
         }
     )

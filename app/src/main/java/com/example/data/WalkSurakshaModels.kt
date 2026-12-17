@@ -55,6 +55,8 @@ sealed interface AppDestination {
     data object SmartWatchConnect : AppDestination
     data object FoodDiet : AppDestination
     data object KidsGuardChatCheck : AppDestination
+    data object FallCrashDetection : AppDestination
+    data object ChallengeEvents : AppDestination
 }
 
 @Immutable
@@ -342,7 +344,11 @@ fun defaultFamilySafeZones(): List<FamilySafeZone> = listOf(
 @Immutable
 data class FallAlertState(
     val isVisible: Boolean = false,
-    val secondsRemaining: Int = 10
+    val secondsRemaining: Int = 30,
+    val totalSeconds: Int = 30,
+    val eventType: FallCrashEventType = FallCrashEventType.FALL,
+    val locationLabel: String = "Banjara Hills, Hyderabad",
+    val googleMapsLink: String = "https://maps.google.com/?q=17.4156,78.4347"
 )
 
 @Immutable
@@ -699,6 +705,8 @@ data class WalkSurakshaUiState(
     val leaderboard: LeaderboardUiState = LeaderboardUiState(),
     val foodDiet: FoodDietUiState = FoodDietUiState(),
     val kidsGuardChatCheck: KidsGuardChatCheckUiState = KidsGuardChatCheckUiState(),
+    val fallCrashDetection: FallCrashDetectionUiState = FallCrashDetectionUiState(),
+    val challengeEvents: ChallengeEventsUiState = ChallengeEventsUiState(),
     val statusBannerMessage: String? = null
 ) {
     val doubleCoinsActive: Boolean
@@ -2442,6 +2450,279 @@ data class KidsGuardChatCheckUiState(
     val unreviewedSmsCount: Int
         get() = alerts.count { it.source == SafetyAlertSource.SMS && it.actionStatus == SafetyActionStatus.PENDING }
 }
+
+enum class FallCrashEventType(val label: String, val firebaseValue: String) {
+    FALL("Fall", "Fall"),
+    CRASH("Crash", "Crash"),
+    MANUAL_SOS("Manual SOS", "Manual SOS")
+}
+
+enum class FallCrashSensitivity(
+    val label: String,
+    val freeFallThresholdG: Float,
+    val fallImpactThresholdG: Float,
+    val crashImpactThresholdG: Float,
+    val gyroRotationThresholdRad: Float
+) {
+    LOW("Low", 0.35f, 3.10f, 4.80f, 5.2f),
+    MEDIUM("Medium", 0.45f, 2.65f, 4.00f, 4.0f),
+    HIGH("High", 0.56f, 2.20f, 3.30f, 3.1f)
+}
+
+enum class FallCrashOutcome(val label: String) {
+    AUTO_SOS_SENT("Auto SOS Sent"),
+    MANUAL_SOS_SENT("Manual SOS Sent"),
+    CANCELLED_SAFE("Cancelled (I am OK)")
+}
+
+@Immutable
+data class FallCrashEventRecord(
+    val id: String = "",
+    val eventType: String = "Fall",
+    val outcome: String = "Auto SOS Sent",
+    val sensitivity: String = "Medium",
+    val latitude: Double = 17.4156,
+    val longitude: Double = 78.4347,
+    val locationLabel: String = "Banjara Hills, Hyderabad",
+    val googleMapsLink: String = "https://maps.google.com/?q=17.4156,78.4347",
+    val timeLabel: String = ""
+)
+
+fun defaultFallCrashContacts(): List<EmergencyContact> = listOf(
+    EmergencyContact(
+        slotIndex = 1,
+        name = "Priya Sharma",
+        phone = "+91 98765 43210",
+        relation = "Wife • Primary",
+        isPrimary = true,
+        avatarKey = "priya"
+    ),
+    EmergencyContact(
+        slotIndex = 2,
+        name = "Rahul Kumar",
+        phone = "+91 98123 45678",
+        relation = "Son",
+        isPrimary = false,
+        avatarKey = "rahul"
+    ),
+    EmergencyContact(
+        slotIndex = 3,
+        name = "Asha Devi",
+        phone = "+91 99887 76655",
+        relation = "Mother",
+        isPrimary = false,
+        avatarKey = "asha"
+    )
+)
+
+@Immutable
+data class FallCrashDetectionUiState(
+    val protectionActive: Boolean = true,
+    val fallDetectionEnabled: Boolean = true,
+    val crashDetectionEnabled: Boolean = true,
+    val sensitivity: FallCrashSensitivity = FallCrashSensitivity.MEDIUM,
+    val autoAlertSeconds: Int = 30,
+    val liveLatitude: Double = 17.4156,
+    val liveLongitude: Double = 78.4347,
+    val liveLocationLabel: String = "Banjara Hills, Hyderabad",
+    val lastLocationUpdatedLabel: String = "Updated just now",
+    val contacts: List<EmergencyContact> = defaultFallCrashContacts(),
+    val recentEvents: List<FallCrashEventRecord> = emptyList(),
+    val hasAccelerometer: Boolean = true,
+    val hasGyroscope: Boolean = true,
+    val gpsActive: Boolean = true,
+    val savedToFirebase: Boolean = false
+) {
+    val allSensorsOn: Boolean
+        get() = protectionActive && (fallDetectionEnabled || crashDetectionEnabled)
+}
+
+enum class ChallengeEventFilter(val label: String) {
+    ALL("All"),
+    ONGOING("Ongoing"),
+    UPCOMING("Upcoming"),
+    COMPLETED("Completed"),
+    FRIENDS("Friends")
+}
+
+enum class ChallengeEventCategory(
+    val headerLabel: String,
+    val badgeLabel: String
+) {
+    STEP_CHALLENGE("STEP CHALLENGE", "FEATURED"),
+    WEEKEND_CHALLENGE("WEEKEND CHALLENGE", "FAMILY"),
+    CITY_CHALLENGE("CITY CHALLENGE", "CITY")
+}
+
+enum class ChallengeEventLifecycle {
+    ONGOING,
+    UPCOMING,
+    COMPLETED
+}
+
+@Immutable
+data class ChallengeEventItem(
+    val id: String,
+    val title: String,
+    val dateMonth: String,
+    val dateDay: String,
+    val dateWeekday: String = "",
+    val category: ChallengeEventCategory,
+    val lifecycle: ChallengeEventLifecycle,
+    val location: String,
+    val timeLabel: String,
+    val prizeCoins: Int,
+    val joinedCountLabel: String,
+    val friendsGoingLabel: String,
+    val stepsGoalPill: String,
+    val targetSteps: Int,
+    val distanceKm: Float,
+    val hasFriendsJoined: Boolean = true,
+    val isJoined: Boolean = false,
+    val reminderSet1HrBefore: Boolean = false,
+    val reminderTimeLabel: String = "",
+    val isPrimaryFillButton: Boolean = false,
+    val isEventDayToday: Boolean = false,
+    val photoKey: String = "marathon"
+)
+
+fun defaultChallengeEvents(): List<ChallengeEventItem> = listOf(
+    ChallengeEventItem(
+        id = "hyderabad_morning_walk_2026",
+        title = "Hyderabad Morning Walk Marathon",
+        dateMonth = "APR",
+        dateDay = "20",
+        dateWeekday = "SUN",
+        category = ChallengeEventCategory.STEP_CHALLENGE,
+        lifecycle = ChallengeEventLifecycle.UPCOMING,
+        location = "Hussain Sagar, Hyderabad",
+        timeLabel = "6:00 AM Onwards",
+        prizeCoins = 500,
+        joinedCountLabel = "+2.4k Joined",
+        friendsGoingLabel = "Friends Going",
+        stepsGoalPill = "10,000 Steps • 5 KM",
+        targetSteps = 10000,
+        distanceKm = 5.0f,
+        hasFriendsJoined = true,
+        isJoined = false,
+        reminderSet1HrBefore = false,
+        reminderTimeLabel = "Apr 20 • 5:00 AM (1 hr before)",
+        isPrimaryFillButton = true,
+        isEventDayToday = false,
+        photoKey = "marathon"
+    ),
+    ChallengeEventItem(
+        id = "weekend_family_walk_2026",
+        title = "Weekend Family Walk Fest",
+        dateMonth = "APR",
+        dateDay = "27",
+        dateWeekday = "",
+        category = ChallengeEventCategory.WEEKEND_CHALLENGE,
+        lifecycle = ChallengeEventLifecycle.UPCOMING,
+        location = "PVNR Marg, Hyderabad",
+        timeLabel = "7:00 AM • Sat-Sun",
+        prizeCoins = 300,
+        joinedCountLabel = "+1.8k Joined",
+        friendsGoingLabel = "Friends Going",
+        stepsGoalPill = "5,000 Steps • Family Friendly",
+        targetSteps = 5000,
+        distanceKm = 2.8f,
+        hasFriendsJoined = true,
+        isJoined = false,
+        reminderSet1HrBefore = false,
+        reminderTimeLabel = "Apr 27 • 6:00 AM (1 hr before)",
+        isPrimaryFillButton = false,
+        isEventDayToday = false,
+        photoKey = "family"
+    ),
+    ChallengeEventItem(
+        id = "seven_day_step_sprint_2026",
+        title = "7-Day Step Sprint Challenge",
+        dateMonth = "MAY",
+        dateDay = "04",
+        dateWeekday = "",
+        category = ChallengeEventCategory.CITY_CHALLENGE,
+        lifecycle = ChallengeEventLifecycle.UPCOMING,
+        location = "Anywhere • Virtual",
+        timeLabel = "Apr 28 – May 04",
+        prizeCoins = 1000,
+        joinedCountLabel = "+5.1k Joined",
+        friendsGoingLabel = "3 Friends Joined",
+        stepsGoalPill = "50,000 Steps in 7 Days",
+        targetSteps = 50000,
+        distanceKm = 35.0f,
+        hasFriendsJoined = true,
+        isJoined = false,
+        reminderSet1HrBefore = false,
+        reminderTimeLabel = "Apr 28 • 5:00 AM (1 hr before)",
+        isPrimaryFillButton = false,
+        isEventDayToday = false,
+        photoKey = "sprint"
+    ),
+    ChallengeEventItem(
+        id = "necklaceroad_event_day_live_2026",
+        title = "Necklace Road Sunrise Event Walk",
+        dateMonth = "LIVE",
+        dateDay = "NOW",
+        dateWeekday = "TODAY",
+        category = ChallengeEventCategory.STEP_CHALLENGE,
+        lifecycle = ChallengeEventLifecycle.ONGOING,
+        location = "Necklace Road, Hyderabad",
+        timeLabel = "Ongoing • Live GPS Track",
+        prizeCoins = 400,
+        joinedCountLabel = "+1.2k Walking",
+        friendsGoingLabel = "4 Friends Active",
+        stepsGoalPill = "6,000 Steps • 3.2 KM",
+        targetSteps = 6000,
+        distanceKm = 3.2f,
+        hasFriendsJoined = true,
+        isJoined = true,
+        reminderSet1HrBefore = true,
+        reminderTimeLabel = "Event Day Active Now",
+        isPrimaryFillButton = true,
+        isEventDayToday = true,
+        photoKey = "marathon"
+    ),
+    ChallengeEventItem(
+        id = "kbr_park_completed_walk_2026",
+        title = "KBR Park Morning Heritage Walk",
+        dateMonth = "APR",
+        dateDay = "13",
+        dateWeekday = "DONE",
+        category = ChallengeEventCategory.CITY_CHALLENGE,
+        lifecycle = ChallengeEventLifecycle.COMPLETED,
+        location = "KBR Park, Jubilee Hills",
+        timeLabel = "Completed • Apr 13",
+        prizeCoins = 350,
+        joinedCountLabel = "3.0k Finished",
+        friendsGoingLabel = "2 Friends Completed",
+        stepsGoalPill = "8,000 Steps • Completed ✓",
+        targetSteps = 8000,
+        distanceKm = 4.2f,
+        hasFriendsJoined = true,
+        isJoined = true,
+        reminderSet1HrBefore = false,
+        reminderTimeLabel = "Reward Credited",
+        isPrimaryFillButton = false,
+        isEventDayToday = false,
+        photoKey = "sprint"
+    )
+)
+
+@Immutable
+data class ChallengeEventsUiState(
+    val activeFilter: ChallengeEventFilter = ChallengeEventFilter.ALL,
+    val events: List<ChallengeEventItem> = defaultChallengeEvents(),
+    val showAllExpanded: Boolean = false,
+    val showMyChallengesSheet: Boolean = false,
+    val invitesSentCount: Int = 0,
+    val savedToFirebase: Boolean = false
+) {
+    val myJoinedEvents: List<ChallengeEventItem>
+        get() = events.filter { it.isJoined }
+}
+
+
 
 
 

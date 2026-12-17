@@ -29,6 +29,9 @@ object ReminderConstants {
     const val SLOT_MORNING = "morning_tip_quiz"
     const val SLOT_AFTERNOON = "afternoon_walk"
     const val SLOT_EVENING = "evening_coins"
+    const val SLOT_CHALLENGE_1HR = "challenge_event_1hr"
+    const val EXTRA_EVENT_TITLE = "challenge_event_title"
+    const val EXTRA_EVENT_TIME = "challenge_event_time"
     const val PREFS_NAME = "walk_suraksha_notif_prefs"
     const val KEY_DAILY_TIP_TEXT = "cached_daily_tip_text"
     const val KEY_DAILY_TIP_DATE = "cached_daily_tip_date"
@@ -91,6 +94,20 @@ class DailyReminderReceiver : BroadcastReceiver() {
                 title = "8:00 PM • Coins & Goal Reminder",
                 body = "Mee daily Coins check cheyandi! Free Gift Vouchers claim cheyadaniki near ga unnaru!"
             )
+            ReminderConstants.SLOT_CHALLENGE_1HR -> {
+                val eventTitle = intent?.getStringExtra(ReminderConstants.EXTRA_EVENT_TITLE)
+                    ?.takeIf { it.isNotBlank() }
+                    ?: "WalkSuraksha Challenge"
+                val eventTime = intent?.getStringExtra(ReminderConstants.EXTRA_EVENT_TIME)
+                    ?.takeIf { it.isNotBlank() }
+                    ?: "in 1 hour"
+                ReminderScheduler.showNotification(
+                    context = context,
+                    notificationId = 3100 + (eventTitle.hashCode() and 0xFF),
+                    title = "1 Hour to Go: $eventTitle",
+                    body = "Your joined challenge starts $eventTime! Open Event Day Live Tracking map with friends."
+                )
+            }
         }
     }
 }
@@ -231,6 +248,41 @@ object ReminderScheduler {
         runCatching {
             NotificationManagerCompat.from(context).notify(notificationId, notification)
         }
+    }
+
+    fun scheduleChallengeEventReminder(
+        context: Context,
+        eventId: String,
+        eventTitle: String,
+        eventTimeLabel: String,
+        triggerOffsetMs: Long = 24L * 60L * 60L * 1000L
+    ) {
+        ensureChannel(context)
+        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager
+        val intent = Intent(context, DailyReminderReceiver::class.java).apply {
+            putExtra(ReminderConstants.EXTRA_SLOT, ReminderConstants.SLOT_CHALLENGE_1HR)
+            putExtra(ReminderConstants.EXTRA_EVENT_TITLE, eventTitle)
+            putExtra(ReminderConstants.EXTRA_EVENT_TIME, eventTimeLabel)
+        }
+        val reqCode = 4000 + (eventId.hashCode() and 0x0FFF)
+        val pendingIntent = PendingIntent.getBroadcast(
+            context,
+            reqCode,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val triggerAtMs = System.currentTimeMillis() + triggerOffsetMs.coerceAtLeast(60_000L)
+        if (alarmManager != null) {
+            runCatching {
+                alarmManager.set(AlarmManager.RTC_WAKEUP, triggerAtMs, pendingIntent)
+            }
+        }
+        showNotification(
+            context = context,
+            notificationId = reqCode,
+            title = "Joined: $eventTitle",
+            body = "Reminder set 1 hour before start ($eventTimeLabel). Event Day live map unlocked!"
+        )
     }
 
     private fun scheduleDailyAlarm(

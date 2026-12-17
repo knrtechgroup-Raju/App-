@@ -223,7 +223,7 @@ fun HomeScreen(
 
                     // 5. Daily Challenge Gold Trophy Card
                     DailyChallengePromoCard(
-                        onJoinChallenge = { onNavigate(AppDestination.Challenges) }
+                        onJoinChallenge = { onNavigate(AppDestination.ChallengeEvents) }
                     )
 
                     // 6. Prize ₹ 5,000 & 256 Walkers Cards

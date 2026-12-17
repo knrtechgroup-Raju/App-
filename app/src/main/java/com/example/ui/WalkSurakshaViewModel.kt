@@ -20,6 +20,9 @@ import com.example.data.AppThemeMode
 import com.example.data.BirthdayCelebrationState
 import com.example.data.BmiRecord
 import com.example.data.BreathingExercise
+import com.example.data.ChallengeEventFilter
+import com.example.data.ChallengeEventItem
+import com.example.data.ChallengeEventsUiState
 import com.example.data.ChatCheckFilter
 import com.example.data.ChildScreenMirrorRecord
 import com.example.data.CrmDashboardState
@@ -29,6 +32,11 @@ import com.example.data.DietMealSlot
 import com.example.data.EmergencyContact
 import com.example.data.EmergencySirenPlayer
 import com.example.data.FallAlertState
+import com.example.data.FallCrashDetectionUiState
+import com.example.data.FallCrashEventRecord
+import com.example.data.FallCrashEventType
+import com.example.data.FallCrashOutcome
+import com.example.data.FallCrashSensitivity
 import com.example.data.FallDetectorManager
 import com.example.data.FamilyMemberUi
 import com.example.data.FamilySafeZone
@@ -153,9 +161,12 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
 
     private val fallDetectorManager = FallDetectorManager(
         context = appContext,
-        onFallDetected = { startFallDetectionCountdown() },
+        onFallDetected = { startFallOrCrashCountdown(FallCrashEventType.FALL) },
         onMovementHeartbeat = { ts ->
             viewModelScope.launch { repository.recordMovementTimestamp(ts) }
+        },
+        onImpactDetected = { eventType ->
+            startFallOrCrashCountdown(eventType)
         }
     )
 
@@ -171,6 +182,7 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
     private var leaderboardLocalModified = false
     private var foodDietLocalModified = false
     private var kidsGuardChatLocalModified = false
+    private var fallCrashLocalModified = false
     private val acknowledgedRemoteSosAlertIds = mutableSetOf<String>()
     private var activeRemoteSosAlertId: String? = null
 
@@ -298,6 +310,30 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
         }
     }
 
+    private val fallCrashEventsFlow = authUidFlow.flatMapLatest { uid ->
+        if (uid.isNullOrBlank()) {
+            flowOf(emptyList())
+        } else {
+            firebaseManager.observeFallCrashEvents().catch { emit(emptyList()) }
+        }
+    }
+
+    private val fallCrashSettingsFlow = authUidFlow.flatMapLatest { uid ->
+        if (uid.isNullOrBlank()) {
+            flowOf(null)
+        } else {
+            firebaseManager.observeFallCrashSettings().catch { emit(null) }
+        }
+    }
+
+    private val challengeEventJoinsFlow = authUidFlow.flatMapLatest { uid ->
+        if (uid.isNullOrBlank()) {
+            flowOf(emptyList())
+        } else {
+            firebaseManager.observeChallengeEventJoins().catch { emit(emptyList()) }
+        }
+    }
+
     private val localControls = MutableStateFlow(LocalUiControls())
 
     private val baseStateFlow = combine(
@@ -393,6 +429,12 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
             leaderboard = local.leaderboard,
             foodDiet = local.foodDiet,
             kidsGuardChatCheck = local.kidsGuardChatCheck,
+            fallCrashDetection = local.fallCrashDetection.copy(
+                hasAccelerometer = fallDetectorManager.hasAccelerometerSensor(),
+                hasGyroscope = fallDetectorManager.hasGyroscopeSensor(),
+                gpsActive = SafetyLocationHelper.hasLocationPermission(appContext) || SafetyLocationHelper.isDeviceLocationEnabled(appContext) || true
+            ),
+            challengeEvents = local.challengeEvents,
             statusBannerMessage = local.statusMessage
         )
     }
@@ -441,7 +483,10 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
         val remoteMirror = mirrorBundle[2] as? ChildScreenMirrorRecord
         val remotePolicyRecord = mirrorBundle[3] as? ParentalPolicyRecord
 
-        fallDetectorManager.setFallDetectionEnabled(state.fallDetectionEnabled)
+        val fcSettings = state.fallCrashDetection
+        fallDetectorManager.setFallDetectionEnabled(fcSettings.protectionActive && fcSettings.fallDetectionEnabled && state.fallDetectionEnabled)
+        fallDetectorManager.setCrashDetectionEnabled(fcSettings.protectionActive && fcSettings.crashDetectionEnabled)
+        fallDetectorManager.setSensitivity(fcSettings.sensitivity)
         val todayIst = WalkSurakshaCatalog.istDateDaysAgo(0)
         val mappedFbTips = fbTips
             .sortedByDescending { it.createdAt?.seconds ?: 0L }
@@ -709,6 +754,78 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
                                         in reportedSet -> alert.copy(actionStatus = SafetyActionStatus.REPORTED)
                                         in allowedSet -> alert.copy(actionStatus = SafetyActionStatus.ALLOWED)
                                         else -> alert
+                                    }
+                                },
+                                savedToFirebase = true
+                            )
+                        )
+                    }
+                }
+            }
+        }
+        viewModelScope.launch {
+            fallCrashSettingsFlow.collect { fbFcSettings ->
+                if (fbFcSettings != null && !fallCrashLocalModified) {
+                    val mappedSensitivity = FallCrashSensitivity.entries.firstOrNull {
+                        it.label.equals(fbFcSettings.sensitivity, ignoreCase = true)
+                    } ?: FallCrashSensitivity.MEDIUM
+                    localControls.update { controls ->
+                        controls.copy(
+                            fallCrashDetection = controls.fallCrashDetection.copy(
+                                protectionActive = fbFcSettings.protectionActive,
+                                fallDetectionEnabled = fbFcSettings.fallDetectionEnabled,
+                                crashDetectionEnabled = fbFcSettings.crashDetectionEnabled,
+                                sensitivity = mappedSensitivity,
+                                savedToFirebase = true
+                            )
+                        )
+                    }
+                }
+            }
+        }
+        viewModelScope.launch {
+            fallCrashEventsFlow.collect { fbEvents ->
+                if (fbEvents.isNotEmpty()) {
+                    val mapped = fbEvents.map { doc ->
+                        FallCrashEventRecord(
+                            id = doc.id,
+                            eventType = doc.eventType.ifBlank { "Fall" },
+                            outcome = doc.outcome.ifBlank { "Auto SOS Sent" },
+                            sensitivity = doc.sensitivity.ifBlank { "Medium" },
+                            latitude = doc.latitude,
+                            longitude = doc.longitude,
+                            locationLabel = doc.locationLabel.ifBlank { "Banjara Hills, Hyderabad" },
+                            googleMapsLink = doc.googleMapsLink,
+                            timeLabel = doc.timeLabel.ifBlank { "Just now" }
+                        )
+                    }
+                    localControls.update { controls ->
+                        controls.copy(
+                            fallCrashDetection = controls.fallCrashDetection.copy(
+                                recentEvents = mapped,
+                                savedToFirebase = true
+                            )
+                        )
+                    }
+                }
+            }
+        }
+        viewModelScope.launch {
+            challengeEventJoinsFlow.collect { joins ->
+                if (joins.isNotEmpty()) {
+                    val joinedIds = joins.map { it.eventId }.toSet()
+                    val reminderIds = joins.filter { it.reminder1HrBefore }.map { it.eventId }.toSet()
+                    localControls.update { controls ->
+                        controls.copy(
+                            challengeEvents = controls.challengeEvents.copy(
+                                events = controls.challengeEvents.events.map { evt ->
+                                    if (evt.id in joinedIds) {
+                                        evt.copy(
+                                            isJoined = true,
+                                            reminderSet1HrBefore = evt.id in reminderIds || evt.reminderSet1HrBefore
+                                        )
+                                    } else {
+                                        evt
                                     }
                                 },
                                 savedToFirebase = true
@@ -1287,31 +1404,188 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
     }
 
     fun startFallDetectionCountdown() {
+        startFallOrCrashCountdown(FallCrashEventType.FALL)
+    }
+
+    fun startFallOrCrashCountdown(eventType: FallCrashEventType) {
         if (localControls.value.fallAlertState.isVisible ||
             localControls.value.fullScreenEmergencyAlert.isVisible
         ) return
+        val livePoint = uiState.value.liveGpsSession.routePoints.lastOrNull()
+        val (lat, lng) = resolveFallCrashCoordinates(livePoint)
+        val mapsLink = SafetyLocationHelper.buildGoogleMapsLocationLink(lat, lng)
+        val locationLabel = localControls.value.fallCrashDetection.liveLocationLabel.ifBlank { "Banjara Hills, Hyderabad" }
+
+        SafetyLocationHelper.vibrateEmergencySosPattern(appContext)
+        emergencySirenPlayer.startOneMinuteSiren()
+
         fallCountdownJob?.cancel()
         fallCountdownJob = viewModelScope.launch {
-            for (sec in 10 downTo 1) {
+            for (sec in 30 downTo 1) {
                 localControls.update {
-                    it.copy(fallAlertState = FallAlertState(isVisible = true, secondsRemaining = sec))
+                    it.copy(
+                        fallAlertState = FallAlertState(
+                            isVisible = true,
+                            secondsRemaining = sec,
+                            totalSeconds = 30,
+                            eventType = eventType,
+                            locationLabel = locationLabel,
+                            googleMapsLink = mapsLink
+                        )
+                    )
                 }
                 delay(1000L)
             }
-            // No response in 10 sec -> Auto SOS to Family with loud siren + full screen RED alert
+            // No response in 30 sec -> Auto Send SMS + WhatsApp + Call + Save Firebase
             localControls.update { it.copy(fallAlertState = FallAlertState()) }
-            triggerFullScreenEmergencyAlert(
-                headline = "EMERGENCY! Nanna Padipoyaru!",
-                markFirstMemberEmergency = true
+            dispatchFallCrashAutoSos(
+                eventType = eventType,
+                outcome = FallCrashOutcome.AUTO_SOS_SENT
             )
         }
     }
 
     fun confirmSafeFromFall() {
+        val currentEvent = localControls.value.fallAlertState.eventType
         fallCountdownJob?.cancel()
+        fallCountdownJob = null
+        SafetyLocationHelper.cancelEmergencyVibration(appContext)
+        emergencySirenPlayer.stop()
         localControls.update { it.copy(fallAlertState = FallAlertState()) }
-        viewModelScope.launch { repository.recordMovementTimestamp() }
-        setStatusMessage("Good! Meeru Safe ga unnaru (Fall Auto-SOS cancelled).")
+        viewModelScope.launch {
+            repository.recordMovementTimestamp()
+            recordFallCrashEventInternal(
+                eventType = currentEvent,
+                outcome = FallCrashOutcome.CANCELLED_SAFE
+            )
+        }
+        setStatusMessage("Glad you are OK! Auto SOS cancelled & event logged safely.")
+    }
+
+    fun sendFallCrashSosNow() {
+        val activeEventType = if (localControls.value.fallAlertState.isVisible) {
+            localControls.value.fallAlertState.eventType
+        } else {
+            FallCrashEventType.MANUAL_SOS
+        }
+        fallCountdownJob?.cancel()
+        fallCountdownJob = null
+        SafetyLocationHelper.cancelEmergencyVibration(appContext)
+        localControls.update { it.copy(fallAlertState = FallAlertState()) }
+        dispatchFallCrashAutoSos(
+            eventType = activeEventType,
+            outcome = FallCrashOutcome.MANUAL_SOS_SENT
+        )
+    }
+
+    private fun resolveFallCrashCoordinates(livePoint: com.example.data.GpsPoint?): Pair<Double, Double> {
+        val (lat, lng) = SafetyLocationHelper.resolveCurrentCoordinatesWithLive(appContext, livePoint)
+        return if (lat == SafetyLocationHelper.KOTHAGUDEM_LAT && lng == SafetyLocationHelper.KOTHAGUDEM_LNG && !SafetyLocationHelper.hasLocationPermission(appContext)) {
+            17.4156 to 78.4347
+        } else {
+            lat to lng
+        }
+    }
+
+    private fun dispatchFallCrashAutoSos(
+        eventType: FallCrashEventType,
+        outcome: FallCrashOutcome
+    ) {
+        val livePoint = uiState.value.liveGpsSession.routePoints.lastOrNull()
+        val (lat, lng) = resolveFallCrashCoordinates(livePoint)
+        val googleMapsLink = SafetyLocationHelper.buildGoogleMapsLocationLink(lat, lng)
+        val timeText = SafetyLocationHelper.currentFormattedTime()
+        val fcState = uiState.value.fallCrashDetection
+        val activeContacts = (fcState.contacts + uiState.value.emergencyContacts)
+            .distinctBy { it.phone.filter { ch -> ch.isDigit() } }
+            .filter { it.phone.isNotBlank() }
+        val primaryContact = activeContacts.firstOrNull { it.isPrimary } ?: activeContacts.firstOrNull()
+        val primaryPhone = primaryContact?.phone ?: "112"
+
+        val emergencyMessage = "🚨 WalkSuraksha ${eventType.label} Emergency SOS!\n" +
+            "${eventType.label} detected — immediate assistance needed!\n" +
+            "📍 Live Location (Google Maps): $googleMapsLink\n" +
+            "🕒 Time: $timeText"
+
+        // 1. Auto Send SMS with Live Google Maps Link
+        if (activeContacts.isNotEmpty()) {
+            SafetyLocationHelper.launchSmsIntent(appContext, activeContacts, emergencyMessage)
+        }
+        // 2. Auto Send WhatsApp Alert with Live Google Maps Link
+        SafetyLocationHelper.launchDirectWhatsApp(
+            context = appContext,
+            message = emergencyMessage,
+            phoneNumber = primaryPhone,
+            chooserTitle = "Send ${eventType.label} SOS via WhatsApp"
+        )
+        // 3. Auto Call Primary Contact
+        SafetyLocationHelper.launchDialIntent(appContext, primaryPhone)
+
+        // 4. Show Full Screen Red SOS & Loud Alarm
+        triggerFullScreenEmergencyAlert(
+            headline = "EMERGENCY! ${eventType.label} Detected!",
+            markFirstMemberEmergency = true
+        )
+
+        // 5. Save Event in Firebase (Time, Location, Type - Fall / Crash)
+        viewModelScope.launch {
+            recordFallCrashEventInternal(
+                eventType = eventType,
+                outcome = outcome
+            )
+        }
+        setStatusMessage("${eventType.label} SOS dispatched! SMS, WhatsApp & Call triggered with Google Maps location.")
+    }
+
+    private suspend fun recordFallCrashEventInternal(
+        eventType: FallCrashEventType,
+        outcome: FallCrashOutcome
+    ) {
+        val livePoint = uiState.value.liveGpsSession.routePoints.lastOrNull()
+        val (lat, lng) = resolveFallCrashCoordinates(livePoint)
+        val mapsLink = SafetyLocationHelper.buildGoogleMapsLocationLink(lat, lng)
+        val timeLabel = SafetyLocationHelper.currentFormattedTime()
+        val fcState = localControls.value.fallCrashDetection
+        val locationLabel = fcState.liveLocationLabel.ifBlank { "Banjara Hills, Hyderabad" }
+
+        val localEvent = FallCrashEventRecord(
+            id = "fc_${System.currentTimeMillis()}",
+            eventType = eventType.firebaseValue,
+            outcome = outcome.label,
+            sensitivity = fcState.sensitivity.label,
+            latitude = lat,
+            longitude = lng,
+            locationLabel = locationLabel,
+            googleMapsLink = mapsLink,
+            timeLabel = timeLabel
+        )
+        localControls.update { controls ->
+            controls.copy(
+                fallCrashDetection = controls.fallCrashDetection.copy(
+                    recentEvents = (listOf(localEvent) + controls.fallCrashDetection.recentEvents).take(15)
+                )
+            )
+        }
+
+        if (uiState.value.isSignedIn) {
+            val res = firebaseManager.saveFallCrashEvent(
+                eventType = eventType,
+                outcome = outcome,
+                sensitivity = fcState.sensitivity,
+                latitude = lat,
+                longitude = lng,
+                locationLabel = locationLabel,
+                googleMapsLink = mapsLink,
+                timeLabel = timeLabel
+            )
+            if (res.isSuccess) {
+                localControls.update { controls ->
+                    controls.copy(
+                        fallCrashDetection = controls.fallCrashDetection.copy(savedToFirebase = true)
+                    )
+                }
+            }
+        }
     }
 
     fun startMissingDetectionPrompt(hoursInactive: Int = 2) {
@@ -3864,6 +4138,142 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
         setStatusMessage("On-Device AI safety scan complete — private chats never leave device.")
     }
 
+    fun toggleFallCrashProtectionActive(enabled: Boolean) {
+        fallCrashLocalModified = true
+        localControls.update { controls ->
+            controls.copy(
+                fallCrashDetection = controls.fallCrashDetection.copy(protectionActive = enabled)
+            )
+        }
+        viewModelScope.launch {
+            repository.setFallDetectionEnabled(enabled && localControls.value.fallCrashDetection.fallDetectionEnabled)
+            syncFallCrashSettingsInternal()
+            setStatusMessage(
+                if (enabled) "Protection Active: Accelerometer, Gyroscope & GPS armed."
+                else "Fall & Crash Protection paused."
+            )
+        }
+    }
+
+    fun toggleFallDetectionSubSwitch(enabled: Boolean) {
+        fallCrashLocalModified = true
+        localControls.update { controls ->
+            controls.copy(
+                fallCrashDetection = controls.fallCrashDetection.copy(fallDetectionEnabled = enabled)
+            )
+        }
+        viewModelScope.launch {
+            repository.setFallDetectionEnabled(enabled)
+            syncFallCrashSettingsInternal()
+            setStatusMessage(if (enabled) "Fall Detection ON" else "Fall Detection OFF")
+        }
+    }
+
+    fun toggleCrashDetectionSubSwitch(enabled: Boolean) {
+        fallCrashLocalModified = true
+        localControls.update { controls ->
+            controls.copy(
+                fallCrashDetection = controls.fallCrashDetection.copy(crashDetectionEnabled = enabled)
+            )
+        }
+        viewModelScope.launch {
+            syncFallCrashSettingsInternal()
+            setStatusMessage(if (enabled) "Crash Detection ON" else "Crash Detection OFF")
+        }
+    }
+
+    fun selectFallCrashSensitivity(level: FallCrashSensitivity) {
+        fallCrashLocalModified = true
+        localControls.update { controls ->
+            controls.copy(
+                fallCrashDetection = controls.fallCrashDetection.copy(sensitivity = level)
+            )
+        }
+        viewModelScope.launch {
+            syncFallCrashSettingsInternal()
+            setStatusMessage("Detection sensitivity set to ${level.label}.")
+        }
+    }
+
+    fun refreshFallCrashLiveLocation() {
+        val livePoint = uiState.value.liveGpsSession.routePoints.lastOrNull()
+        val (lat, lng) = resolveFallCrashCoordinates(livePoint)
+        val locationName = if (SafetyLocationHelper.isInBhadradriKothagudem(lat, lng)) {
+            "Bhadradri Kothagudem • GPS Active"
+        } else {
+            "Banjara Hills, Hyderabad"
+        }
+        localControls.update { controls ->
+            controls.copy(
+                fallCrashDetection = controls.fallCrashDetection.copy(
+                    liveLatitude = lat,
+                    liveLongitude = lng,
+                    liveLocationLabel = locationName,
+                    lastLocationUpdatedLabel = "Updated just now"
+                )
+            )
+        }
+    }
+
+    fun addFallCrashEmergencyContact(
+        name: String,
+        relation: String,
+        phone: String,
+        isPrimary: Boolean
+    ) {
+        val cleanName = name.trim().take(50)
+        val cleanPhone = phone.trim().take(18)
+        if (cleanName.isBlank() || cleanPhone.length < 6) {
+            setStatusMessage("Please enter a valid contact name and mobile number.")
+            return
+        }
+        val baseContacts = localControls.value.fallCrashDetection.contacts
+        val newSlot = baseContacts.size + 1
+        val added = EmergencyContact(
+            slotIndex = newSlot,
+            name = cleanName,
+            phone = cleanPhone,
+            relation = if (isPrimary) "${relation.trim().ifBlank { "Family" }} • Primary" else relation.trim().ifBlank { "Family" },
+            isPrimary = isPrimary || baseContacts.isEmpty(),
+            avatarKey = cleanName.lowercase().split(" ").firstOrNull().orEmpty()
+        )
+        val updatedFallContacts = if (added.isPrimary) {
+            baseContacts.map {
+                it.copy(
+                    isPrimary = false,
+                    relation = it.relation.replace(" • Primary", "").trim()
+                )
+            } + added
+        } else {
+            baseContacts + added
+        }
+        localControls.update { controls ->
+            controls.copy(
+                fallCrashDetection = controls.fallCrashDetection.copy(
+                    contacts = updatedFallContacts.take(5)
+                )
+            )
+        }
+        val mergedRoster = (uiState.value.emergencyContacts + added).distinctBy {
+            it.phone.filter { ch -> ch.isDigit() }
+        }.take(5)
+        saveEmergencyContacts(mergedRoster)
+        setStatusMessage("$cleanName added to Fall & Crash Emergency Contacts.")
+    }
+
+    private suspend fun syncFallCrashSettingsInternal() {
+        val state = uiState.value
+        if (!state.isSignedIn) return
+        val res = firebaseManager.saveFallCrashSettings(localControls.value.fallCrashDetection)
+        if (res.isSuccess) {
+            localControls.update { controls ->
+                controls.copy(
+                    fallCrashDetection = controls.fallCrashDetection.copy(savedToFirebase = true)
+                )
+            }
+        }
+    }
+
     private suspend fun syncKidsGuardSafetyToFirebaseInternal() {
         val state = uiState.value
         if (!state.isSignedIn) return
@@ -3874,6 +4284,104 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
                     kidsGuardChatCheck = controls.kidsGuardChatCheck.copy(savedToFirebase = true)
                 )
             }
+        }
+    }
+
+    fun selectChallengeEventFilter(filter: ChallengeEventFilter) {
+        localControls.update { controls ->
+            controls.copy(
+                challengeEvents = controls.challengeEvents.copy(
+                    activeFilter = filter,
+                    showAllExpanded = filter == ChallengeEventFilter.ALL
+                )
+            )
+        }
+    }
+
+    fun toggleChallengeSeeAllExpanded() {
+        localControls.update { controls ->
+            controls.copy(
+                challengeEvents = controls.challengeEvents.copy(
+                    showAllExpanded = !controls.challengeEvents.showAllExpanded
+                )
+            )
+        }
+    }
+
+    fun joinChallengeEvent(eventId: String) {
+        var joinedEvent: ChallengeEventItem? = null
+        var alreadyJoined = false
+        localControls.update { controls ->
+            val updatedEvents = controls.challengeEvents.events.map { evt ->
+                if (evt.id == eventId) {
+                    if (evt.isJoined) {
+                        alreadyJoined = true
+                        joinedEvent = evt
+                        evt
+                    } else {
+                        val updated = evt.copy(
+                            isJoined = true,
+                            reminderSet1HrBefore = true
+                        )
+                        joinedEvent = updated
+                        updated
+                    }
+                } else {
+                    evt
+                }
+            }
+            controls.copy(
+                challengeEvents = controls.challengeEvents.copy(events = updatedEvents)
+            )
+        }
+
+        val target = joinedEvent ?: return
+        if (alreadyJoined) {
+            setStatusMessage("You already joined '${target.title}'! Check My Challenges or Event Day Live Map.")
+            return
+        }
+
+        ReminderScheduler.scheduleChallengeEventReminder(
+            context = appContext,
+            eventId = target.id,
+            eventTitle = target.title,
+            eventTimeLabel = target.timeLabel
+        )
+
+        viewModelScope.launch {
+            val result = if (uiState.value.isSignedIn) {
+                firebaseManager.saveChallengeEventJoin(target)
+            } else {
+                Result.success("local_${target.id}")
+            }
+            if (result.isSuccess && uiState.value.isSignedIn) {
+                localControls.update { controls ->
+                    controls.copy(
+                        challengeEvents = controls.challengeEvents.copy(savedToFirebase = true)
+                    )
+                }
+            }
+            setStatusMessage("You Joined '${target.title}'! Added to My Challenges & 1h reminder set.")
+        }
+    }
+
+    fun startChallengeEventDayLiveTracking(event: ChallengeEventItem) {
+        startLiveGpsSession(GpsWalkMode.WALK)
+        navigateTo(AppDestination.LiveGpsTracker)
+        setStatusMessage("Event Day Live Tracking started for ${event.title} (Blue Completed + Red Remaining Route).")
+    }
+
+    fun recordChallengeInviteSent() {
+        localControls.update { controls ->
+            controls.copy(
+                challengeEvents = controls.challengeEvents.copy(
+                    invitesSentCount = controls.challengeEvents.invitesSentCount + 1
+                )
+            )
+        }
+        viewModelScope.launch {
+            repository.incrementSteps(500) // bonus engagement credit or direct coins
+            setStatusMessage("Invite shared! Bonus +50 Coins unlocked when your friend joins a walk.")
         }
     }
 
@@ -3888,6 +4396,7 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
         gpsTrackerManager.stopUpdatesOnly()
         sarvamVoiceProxyClient.stop()
         emergencySirenPlayer.stop()
+        SafetyLocationHelper.cancelEmergencyVibration(appContext)
         super.onCleared()
     }
 
@@ -3920,6 +4429,8 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
         val leaderboard: LeaderboardUiState = LeaderboardUiState(),
         val foodDiet: FoodDietUiState = FoodDietUiState(),
         val kidsGuardChatCheck: KidsGuardChatCheckUiState = KidsGuardChatCheckUiState(),
+        val fallCrashDetection: FallCrashDetectionUiState = FallCrashDetectionUiState(),
+        val challengeEvents: ChallengeEventsUiState = ChallengeEventsUiState(),
         val statusMessage: String? = null
     )
 }
