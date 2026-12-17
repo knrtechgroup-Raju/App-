@@ -158,5 +158,28 @@ service cloud.firestore {
                       request.resource.data.updatedAt is timestamp &&
                       request.resource.data.updatedAt <= request.time;
     }
+
+    match /smart_watch_sync/{userId} {
+      allow read: if request.auth != null && (request.auth.uid == userId || request.auth.token.email == 'knrtechgroup@gmail.com');
+      allow write: if request.auth != null && request.auth.uid == userId &&
+                      request.resource != null &&
+                      request.resource.data.userId == userId &&
+                      request.resource.data.watchId is string &&
+                      request.resource.data.watchId.size() >= 1 && request.resource.data.watchId.size() <= 40 &&
+                      request.resource.data.watchName is string &&
+                      request.resource.data.watchName.size() >= 1 && request.resource.data.watchName.size() <= 60 &&
+                      request.resource.data.bluetoothVersion is string &&
+                      request.resource.data.connectionStatus in ['CONNECTED', 'PAIRING', 'DISCONNECTED'] &&
+                      request.resource.data.bluetoothEnabled is bool &&
+                      request.resource.data.autoSyncEnabled is bool &&
+                      request.resource.data.sleepTrackingEnabled is bool &&
+                      request.resource.data.steps is int && request.resource.data.steps >= 0 && request.resource.data.steps <= 250000 &&
+                      request.resource.data.distanceKm is number && request.resource.data.distanceKm >= 0 && request.resource.data.distanceKm <= 500 &&
+                      request.resource.data.heartRateBpm is int && request.resource.data.heartRateBpm >= 0 && request.resource.data.heartRateBpm <= 250 &&
+                      request.resource.data.sleepHours is number && request.resource.data.sleepHours >= 0 && request.resource.data.sleepHours <= 24 &&
+                      request.resource.data.caloriesKcal is int && request.resource.data.caloriesKcal >= 0 && request.resource.data.caloriesKcal <= 25000 &&
+                      request.resource.data.updatedAt is timestamp &&
+                      request.resource.data.updatedAt <= request.time;
+    }
   }
 }

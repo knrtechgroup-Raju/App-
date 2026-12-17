@@ -127,7 +127,7 @@ fun WalkSurakshaDrawerSheet(
         DrawerNavEntry(AppDestination.FamilyGroup, strings.navFamilyGroup, "FAM Code • Fall Guard", Icons.Rounded.FamilyRestroom, "drawer_family_group"),
         DrawerNavEntry(AppDestination.LiveGpsTracker, strings.navLiveGps, "Walking & Running Tracker", Icons.Rounded.MyLocation, "drawer_live_gps"),
         DrawerNavEntry(AppDestination.EmergencyContacts, strings.navContacts, "3 SOS • TS & AP Nearby", Icons.Rounded.ContactEmergency, "drawer_contacts"),
-        DrawerNavEntry(AppDestination.AutomationAndWatch, "Smart Watch & Bluetooth", "boAt, Noise, Apple & Sync", Icons.Rounded.Watch, "drawer_smart_watch_connect")
+        DrawerNavEntry(AppDestination.SmartWatchConnect, "Smart Watch Connect", "Sync. Track. Stay Healthy.", Icons.Rounded.Watch, "drawer_smart_watch_connect")
     )
 
     val userEmail = Firebase.auth.currentUser?.email.orEmpty()

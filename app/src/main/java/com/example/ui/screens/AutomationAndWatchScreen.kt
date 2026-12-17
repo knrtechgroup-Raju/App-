@@ -269,6 +269,17 @@ fun AutomationAndWatchScreen(
                                 Text("Sync $selectedWatchBrand")
                             }
                         }
+
+                        OutlinedButton(
+                            onClick = { onNavigate(AppDestination.SmartWatchConnect) },
+                            modifier = Modifier.fillMaxWidth().height(48.dp),
+                            border = BorderStroke(1.dp, SurakshaGreenDark),
+                            shape = RoundedCornerShape(14.dp)
+                        ) {
+                            Icon(Icons.Rounded.Watch, contentDescription = null, tint = SurakshaGreenDark, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Open Smart Watch Connect Screen", color = SurakshaGreenDark, fontWeight = FontWeight.Bold)
+                        }
                     }
                 }
 

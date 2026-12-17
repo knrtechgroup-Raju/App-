@@ -1,6 +1,11 @@
 package com.example.ui
 
 import android.app.Application
+import android.bluetooth.BluetoothManager
+import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.AiAgentAction
@@ -50,7 +55,10 @@ import com.example.data.SafetyVoiceHelper
 import com.example.data.SarvamVoiceProxyClient
 import com.example.data.ScreenMirrorLiveState
 import com.example.data.ShakeDetectorManager
+import com.example.data.SmartWatchConnectUiState
+import com.example.data.SmartWatchDeviceItem
 import com.example.data.SmartWatchSnapshot
+import com.example.data.SmartWatchSyncRecord
 import com.example.data.SosAlertState
 import com.example.data.StepCounterManager
 import com.example.data.TataAiaPlan
@@ -60,7 +68,10 @@ import com.example.data.WalkSurakshaCatalog
 import com.example.data.WalkSurakshaRepository
 import com.example.data.WalkSurakshaUiState
 import com.example.data.WalkUserRecord
+import com.example.data.WatchConnectionStatus
+import com.example.data.WatchVisualStyle
 import com.example.data.WhatsAppVoiceAgentState
+import com.example.data.defaultSmartWatchDevices
 import com.example.data.MedicationItem
 import com.example.data.defaultFamilyMembers
 import com.example.notifications.ReminderScheduler
@@ -137,6 +148,9 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
     private var gpsTimerJob: Job? = null
     private var sarvamSosCallJob: Job? = null
     private var aiAgentJob: Job? = null
+    private var smartWatchAutoSyncJob: Job? = null
+    private var smartWatchPairingJob: Job? = null
+    private var smartWatchLocalModified = false
     private val acknowledgedRemoteSosAlertIds = mutableSetOf<String>()
     private var activeRemoteSosAlertId: String? = null
 
@@ -232,6 +246,14 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
         }
     }
 
+    private val smartWatchSyncFlow = authUidFlow.flatMapLatest { uid ->
+        if (uid.isNullOrBlank()) {
+            flowOf(null)
+        } else {
+            firebaseManager.observeSmartWatchSync().catch { emit(null) }
+        }
+    }
+
     private val localControls = MutableStateFlow(LocalUiControls())
 
     private val baseStateFlow = combine(
@@ -304,6 +326,7 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
             isMobileOtpLoggedIn = stored.isMobileOtpLoggedIn,
             pedometer = pedometer,
             smartWatchSnapshot = local.smartWatchSnapshot,
+            smartWatchConnect = local.smartWatchConnect,
             aiDailyGenState = local.aiDailyGenState,
             activeDailyQuiz = local.activeDailyQuiz,
             dailyQuizQuestions = local.dailyQuizQuestions,
@@ -340,16 +363,18 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
         val bmiHistory: List<com.example.data.BmiHistoryRecord>,
         val safeZones: List<FamilySafeZone>,
         val zoneAlerts: List<com.example.data.FamilyZoneAlertRecord>,
-        val emergencyContactsPair: Pair<List<EmergencyContact>, Boolean>?
+        val emergencyContactsPair: Pair<List<EmergencyContact>, Boolean>?,
+        val smartWatchSyncRecord: SmartWatchSyncRecord?
     )
 
     private val extraHealthAndZoneFlow = combine(
         bmiHistoryFlow,
         familySafeZonesFlow,
         familyZoneAlertsFlow,
-        emergencyContactsFlow
-    ) { fbBmiHistory, fbSafeZones, fbZoneAlerts, fbEmergencyContacts ->
-        ExtraCloudBundle(fbBmiHistory, fbSafeZones, fbZoneAlerts, fbEmergencyContacts)
+        emergencyContactsFlow,
+        smartWatchSyncFlow
+    ) { fbBmiHistory, fbSafeZones, fbZoneAlerts, fbEmergencyContacts, fbSmartWatch ->
+        ExtraCloudBundle(fbBmiHistory, fbSafeZones, fbZoneAlerts, fbEmergencyContacts, fbSmartWatch)
     }
 
     val uiState: StateFlow<WalkSurakshaUiState> = combine(
@@ -363,6 +388,7 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
         val fbSafeZones = cloudBundle.safeZones
         val fbZoneAlerts = cloudBundle.zoneAlerts
         val fbEmergencyContactsPair = cloudBundle.emergencyContactsPair
+        val fbSmartWatch = cloudBundle.smartWatchSyncRecord
         val isLocalMirror = mirrorBundle[0] as Boolean
         val localFrame = mirrorBundle[1] as? com.example.safety.CapturedMirrorFrame
         val remoteMirror = mirrorBundle[2] as? ChildScreenMirrorRecord
@@ -516,6 +542,31 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
         }
         val resolvedLocationSharing = fbEmergencyContactsPair?.second ?: state.locationSharingDuringSos
 
+        val resolvedWatchConnect = if (fbSmartWatch != null && !smartWatchLocalModified && state.smartWatchConnect.pairingWatchId == null) {
+            val remoteStatus = when (fbSmartWatch.connectionStatus) {
+                "DISCONNECTED" -> WatchConnectionStatus.DISCONNECTED
+                "PAIRING" -> WatchConnectionStatus.PAIRING
+                else -> WatchConnectionStatus.CONNECTED
+            }
+            state.smartWatchConnect.copy(
+                bluetoothEnabled = fbSmartWatch.bluetoothEnabled,
+                connectionStatus = remoteStatus,
+                selectedWatchId = fbSmartWatch.watchId.ifBlank { state.smartWatchConnect.selectedWatchId },
+                selectedWatchName = fbSmartWatch.watchName.ifBlank { state.smartWatchConnect.selectedWatchName },
+                bluetoothVersion = fbSmartWatch.bluetoothVersion.ifBlank { state.smartWatchConnect.bluetoothVersion },
+                autoSyncEnabled = fbSmartWatch.autoSyncEnabled,
+                sleepTrackingEnabled = fbSmartWatch.sleepTrackingEnabled,
+                stepsSynced = if (fbSmartWatch.steps > 0) fbSmartWatch.steps else state.smartWatchConnect.stepsSynced,
+                distanceKmSynced = if (fbSmartWatch.distanceKm > 0.0) fbSmartWatch.distanceKm.toFloat() else state.smartWatchConnect.distanceKmSynced,
+                heartRateBpm = if (fbSmartWatch.heartRateBpm > 0) fbSmartWatch.heartRateBpm else state.smartWatchConnect.heartRateBpm,
+                sleepHoursSynced = if (fbSmartWatch.sleepHours > 0.0) fbSmartWatch.sleepHours.toFloat() else state.smartWatchConnect.sleepHoursSynced,
+                caloriesSynced = if (fbSmartWatch.caloriesKcal > 0) fbSmartWatch.caloriesKcal else state.smartWatchConnect.caloriesSynced,
+                lastSyncedLabel = fbSmartWatch.lastSyncedLabel.ifBlank { state.smartWatchConnect.lastSyncedLabel }
+            )
+        } else {
+            state.smartWatchConnect
+        }
+
         state.copy(
             liveGpsSession = gpsSession,
             todayHealthTip = todayTip,
@@ -526,7 +577,8 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
             safeZones = resolvedSafeZones,
             zoneAlerts = mergedZoneAlerts,
             emergencyContacts = resolvedEmergencyContacts,
-            locationSharingDuringSos = resolvedLocationSharing
+            locationSharingDuringSos = resolvedLocationSharing,
+            smartWatchConnect = resolvedWatchConnect
         )
     }.stateIn(
         scope = viewModelScope,
@@ -538,6 +590,7 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
         Firebase.auth.addAuthStateListener(authListener)
         stepCounterManager.refreshAndStartIfPermitted()
         checkBirthdayAndInactivityOnLaunch()
+        startSmartWatchAutoSyncLoop()
         viewModelScope.launch {
             uiState.collect { state ->
                 ReminderScheduler.cacheDailyHealthTip(
@@ -2484,21 +2537,309 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
 
     fun syncSmartWatch() {
         viewModelScope.launch {
-            val snapshot = healthConnectManager.readSmartWatchSnapshot()
-            localControls.update { it.copy(smartWatchSnapshot = snapshot) }
-            if (snapshot.hasPermissions) {
-                val stored = repository.progressFlow.first()
-                val stepDelta = snapshot.syncedStepsToday - stored.todaySteps
-                if (stepDelta > 0) {
-                    repository.incrementSteps(stepDelta)
+            performSmartWatchTelemetrySync(fromAutoTicker = false)
+        }
+    }
+
+    private fun startSmartWatchAutoSyncLoop() {
+        smartWatchAutoSyncJob?.cancel()
+        smartWatchAutoSyncJob = viewModelScope.launch {
+            while (isActive) {
+                delay(10L * 60L * 1000L) // Automatic 10-minute watch sync
+                val watch = localControls.value.smartWatchConnect
+                if (watch.bluetoothEnabled &&
+                    watch.autoSyncEnabled &&
+                    watch.connectionStatus == WatchConnectionStatus.CONNECTED
+                ) {
+                    performSmartWatchTelemetrySync(fromAutoTicker = true)
                 }
-                if (snapshot.lastNightSleepHours > 0f) {
-                    repository.logSleep(snapshot.lastNightSleepHours, "Smart Watch Auto")
+            }
+        }
+    }
+
+    private suspend fun performSmartWatchTelemetrySync(fromAutoTicker: Boolean) {
+        val currentWatch = localControls.value.smartWatchConnect
+        if (!currentWatch.bluetoothEnabled || currentWatch.connectionStatus == WatchConnectionStatus.DISCONNECTED) {
+            if (!fromAutoTicker) {
+                setStatusMessage("Watch Disconnected - Tap to Reconnect")
+            }
+            return
+        }
+
+        val snapshot = healthConnectManager.readSmartWatchSnapshot()
+        val stored = repository.progressFlow.first()
+
+        val resolvedSteps = maxOf(
+            snapshot.syncedStepsToday,
+            stored.todaySteps,
+            currentWatch.stepsSynced
+        )
+        val stepDelta = snapshot.syncedStepsToday - stored.todaySteps
+        if (stepDelta > 0) {
+            repository.incrementSteps(stepDelta)
+        }
+        val resolvedHeartRate = if (snapshot.latestHeartRateBpm > 0) {
+            snapshot.latestHeartRateBpm
+        } else {
+            currentWatch.heartRateBpm.coerceAtLeast(72)
+        }
+        val resolvedSleepHours = if (snapshot.lastNightSleepHours > 0f) {
+            snapshot.lastNightSleepHours
+        } else if (stored.sleepHours > 0f) {
+            stored.sleepHours
+        } else {
+            currentWatch.sleepHoursSynced
+        }
+        if (currentWatch.sleepTrackingEnabled && snapshot.lastNightSleepHours > 0f) {
+            repository.logSleep(snapshot.lastNightSleepHours, "${currentWatch.selectedWatchName} Auto")
+        }
+
+        val resolvedDistanceKm = ((resolvedSteps * 0.00072f) * 10f).toInt() / 10f
+        val resolvedCalories = (resolvedSteps * 0.041f).toInt().coerceAtLeast(1)
+        val timeLabel = SimpleDateFormat("hh:mm a", Locale.US).format(Date())
+        val syncTag = if (fromAutoTicker) "Synced $timeLabel (Auto 10m)" else "Synced $timeLabel"
+
+        smartWatchLocalModified = true
+        val updatedWatch = currentWatch.copy(
+            stepsSynced = resolvedSteps,
+            distanceKmSynced = resolvedDistanceKm.coerceAtLeast(0.1f),
+            heartRateBpm = resolvedHeartRate,
+            sleepHoursSynced = resolvedSleepHours,
+            caloriesSynced = resolvedCalories,
+            lastSyncedLabel = syncTag,
+            nextAutoSyncMinutes = 10
+        )
+        localControls.update {
+            it.copy(
+                smartWatchSnapshot = snapshot.copy(
+                    syncedStepsToday = resolvedSteps,
+                    latestHeartRateBpm = resolvedHeartRate,
+                    lastNightSleepHours = resolvedSleepHours,
+                    lastSyncedLabel = syncTag
+                ),
+                smartWatchConnect = updatedWatch
+            )
+        }
+
+        if (uiState.value.isSignedIn) {
+            firebaseManager.saveSmartWatchSync(updatedWatch)
+            syncCurrentUserToCrm(heartRateOverride = resolvedHeartRate)
+        }
+
+        if (!fromAutoTicker) {
+            setStatusMessage(
+                "${updatedWatch.selectedWatchName} Synced: $resolvedSteps steps, $resolvedHeartRate bpm, $resolvedCalories kcal!"
+            )
+        }
+    }
+
+    fun toggleSmartWatchBluetooth(enabled: Boolean) {
+        smartWatchLocalModified = true
+        smartWatchPairingJob?.cancel()
+        val prev = localControls.value.smartWatchConnect
+        val updated = if (!enabled) {
+            prev.copy(
+                bluetoothEnabled = false,
+                isScanning = false,
+                pairingWatchId = null,
+                connectionStatus = WatchConnectionStatus.DISCONNECTED,
+                lastSyncedLabel = "Watch Disconnected - Tap to Reconnect"
+            )
+        } else {
+            prev.copy(
+                bluetoothEnabled = true,
+                lastSyncedLabel = if (prev.connectionStatus == WatchConnectionStatus.DISCONNECTED) {
+                    "Watch Disconnected - Tap to Reconnect"
+                } else {
+                    prev.lastSyncedLabel
                 }
-                if (uiState.value.isSignedIn) {
-                    syncCurrentUserToCrm(heartRateOverride = snapshot.latestHeartRateBpm)
+            )
+        }
+        localControls.update { it.copy(smartWatchConnect = updated) }
+        viewModelScope.launch {
+            if (uiState.value.isSignedIn) {
+                firebaseManager.saveSmartWatchSync(updated)
+            }
+            setStatusMessage(
+                if (enabled) "Bluetooth is ON • Tap Search for Devices or Reconnect."
+                else "Bluetooth turned OFF • Watch Disconnected - Tap to Reconnect"
+            )
+        }
+    }
+
+    fun scanNearbySmartWatches() {
+        smartWatchLocalModified = true
+        val prev = localControls.value.smartWatchConnect
+        if (!prev.bluetoothEnabled) {
+            localControls.update {
+                it.copy(smartWatchConnect = it.smartWatchConnect.copy(bluetoothEnabled = true))
+            }
+        }
+        localControls.update {
+            it.copy(smartWatchConnect = it.smartWatchConnect.copy(isScanning = true))
+        }
+        viewModelScope.launch {
+            val bondedWatches = readBondedBluetoothWatchDevices()
+            delay(1500)
+            val merged = (bondedWatches + defaultSmartWatchDevices())
+                .distinctBy { it.name.lowercase(Locale.US) }
+            localControls.update {
+                it.copy(
+                    smartWatchConnect = it.smartWatchConnect.copy(
+                        isScanning = false,
+                        nearbyDevices = merged
+                    ),
+                    statusMessage = "Found ${merged.size} nearby smart watches ready to pair."
+                )
+            }
+        }
+    }
+
+    private fun readBondedBluetoothWatchDevices(): List<SmartWatchDeviceItem> {
+        return try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                val hasConnect = ContextCompat.checkSelfPermission(
+                    appContext,
+                    android.Manifest.permission.BLUETOOTH_CONNECT
+                ) == PackageManager.PERMISSION_GRANTED
+                if (!hasConnect) return emptyList()
+            }
+            val bm = appContext.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager
+            val adapter = bm?.adapter ?: return emptyList()
+            if (!adapter.isEnabled) return emptyList()
+            adapter.bondedDevices.orEmpty().mapIndexed { idx, device ->
+                val rawName = device.name?.takeIf { it.isNotBlank() } ?: "Bluetooth Watch ${idx + 1}"
+                val lower = rawName.lowercase(Locale.US)
+                val style = when {
+                    "amazfit" in lower || "gts" in lower -> WatchVisualStyle.AMOLED_SQUARE_GTS
+                    "fit" in lower || "garmin" in lower -> WatchVisualStyle.SILVER_SPORT_X2
+                    else -> WatchVisualStyle.GREEN_STRAP_PRO
                 }
-                setStatusMessage("Smart Watch Synced: ${snapshot.syncedStepsToday} Steps, ${snapshot.latestHeartRateBpm} BPM!")
+                SmartWatchDeviceItem(
+                    id = "bt_${device.address.replace(":", "").lowercase(Locale.US)}",
+                    name = rawName.take(36),
+                    bluetoothVersion = "Bluetooth 5.3",
+                    style = style,
+                    signalRssi = -46,
+                    isPairedViaSystemBluetooth = true
+                )
+            }
+        } catch (_: SecurityException) {
+            emptyList()
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
+    fun connectSmartWatch(device: SmartWatchDeviceItem) {
+        smartWatchLocalModified = true
+        smartWatchPairingJob?.cancel()
+        smartWatchPairingJob = viewModelScope.launch {
+            localControls.update {
+                it.copy(
+                    smartWatchConnect = it.smartWatchConnect.copy(
+                        bluetoothEnabled = true,
+                        isScanning = false,
+                        pairingWatchId = device.id,
+                        connectionStatus = WatchConnectionStatus.PAIRING,
+                        selectedWatchId = device.id,
+                        selectedWatchName = device.name,
+                        bluetoothVersion = device.bluetoothVersion
+                    ),
+                    statusMessage = "Pairing with ${device.name}..."
+                )
+            }
+            delay(1100)
+            localControls.update {
+                it.copy(
+                    smartWatchConnect = it.smartWatchConnect.copy(
+                        bluetoothEnabled = true,
+                        pairingWatchId = null,
+                        connectionStatus = WatchConnectionStatus.CONNECTED,
+                        selectedWatchId = device.id,
+                        selectedWatchName = device.name,
+                        bluetoothVersion = device.bluetoothVersion
+                    )
+                )
+            }
+            performSmartWatchTelemetrySync(fromAutoTicker = false)
+            startSmartWatchAutoSyncLoop()
+        }
+    }
+
+    fun disconnectSmartWatch() {
+        smartWatchLocalModified = true
+        smartWatchPairingJob?.cancel()
+        val updated = localControls.value.smartWatchConnect.copy(
+            pairingWatchId = null,
+            connectionStatus = WatchConnectionStatus.DISCONNECTED,
+            lastSyncedLabel = "Watch Disconnected - Tap to Reconnect"
+        )
+        localControls.update {
+            it.copy(
+                smartWatchConnect = updated,
+                statusMessage = "Watch Disconnected - Tap to Reconnect"
+            )
+        }
+        viewModelScope.launch {
+            if (uiState.value.isSignedIn) {
+                firebaseManager.saveSmartWatchSync(updated)
+            }
+        }
+    }
+
+    fun reconnectSelectedSmartWatch() {
+        val current = localControls.value.smartWatchConnect
+        val target = current.nearbyDevices.firstOrNull { it.id == current.selectedWatchId }
+            ?: SmartWatchDeviceItem(
+                id = current.selectedWatchId,
+                name = current.selectedWatchName,
+                bluetoothVersion = current.bluetoothVersion
+            )
+        connectSmartWatch(target)
+    }
+
+    fun toggleWatchAutoSync(enabled: Boolean) {
+        smartWatchLocalModified = true
+        val updated = localControls.value.smartWatchConnect.copy(autoSyncEnabled = enabled)
+        localControls.update {
+            it.copy(
+                smartWatchConnect = updated,
+                statusMessage = if (enabled) {
+                    "Auto Sync ON • Watch syncs every 10 minutes to Firebase."
+                } else {
+                    "Auto Sync paused."
+                }
+            )
+        }
+        viewModelScope.launch {
+            if (enabled && updated.connectionStatus == WatchConnectionStatus.CONNECTED) {
+                performSmartWatchTelemetrySync(fromAutoTicker = false)
+                startSmartWatchAutoSyncLoop()
+            } else if (uiState.value.isSignedIn) {
+                firebaseManager.saveSmartWatchSync(updated)
+            }
+        }
+    }
+
+    fun toggleWatchSleepTracking(enabled: Boolean) {
+        smartWatchLocalModified = true
+        val updated = localControls.value.smartWatchConnect.copy(sleepTrackingEnabled = enabled)
+        localControls.update {
+            it.copy(
+                smartWatchConnect = updated,
+                statusMessage = if (enabled) {
+                    "Sleep Tracking sync enabled (${updated.sleepFormatted})."
+                } else {
+                    "Sleep Tracking sync paused."
+                }
+            )
+        }
+        viewModelScope.launch {
+            if (enabled && updated.connectionStatus == WatchConnectionStatus.CONNECTED) {
+                performSmartWatchTelemetrySync(fromAutoTicker = false)
+            } else if (uiState.value.isSignedIn) {
+                firebaseManager.saveSmartWatchSync(updated)
             }
         }
     }
@@ -2858,6 +3199,8 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
 
     override fun onCleared() {
         Firebase.auth.removeAuthStateListener(authListener)
+        smartWatchAutoSyncJob?.cancel()
+        smartWatchPairingJob?.cancel()
         stepCounterManager.stopListening()
         shakeDetectorManager.stopListening()
         fallDetectorManager.stopListening()
@@ -2879,6 +3222,7 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
         val lastRedeemedVoucher: VoucherItem? = null,
         val showRewardAdDialog: Boolean = false,
         val smartWatchSnapshot: SmartWatchSnapshot = SmartWatchSnapshot(),
+        val smartWatchConnect: SmartWatchConnectUiState = SmartWatchConnectUiState(),
         val aiDailyGenState: AiDailyGenState = AiDailyGenState.Idle,
         val activeDailyQuiz: QuizQuestion = WalkSurakshaCatalog.dayOneQuizQuestion,
         val dailyQuizQuestions: List<QuizQuestion> = WalkSurakshaCatalog.dailyFiveQuizQuestions,

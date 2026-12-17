@@ -52,6 +52,7 @@ sealed interface AppDestination {
     data object TsApEmergencyDirectory : AppDestination
     data object ParentalControl : AppDestination
     data object Closing : AppDestination
+    data object SmartWatchConnect : AppDestination
 }
 
 @Immutable
@@ -615,6 +616,7 @@ data class WalkSurakshaUiState(
     val isMobileOtpLoggedIn: Boolean = false,
     val pedometer: PedometerState = PedometerState(),
     val smartWatchSnapshot: SmartWatchSnapshot = SmartWatchSnapshot(),
+    val smartWatchConnect: SmartWatchConnectUiState = SmartWatchConnectUiState(),
     val aiDailyGenState: AiDailyGenState = AiDailyGenState.Idle,
     val activeDailyQuiz: QuizQuestion = WalkSurakshaCatalog.dayOneQuizQuestion,
     val dailyQuizQuestions: List<QuizQuestion> = WalkSurakshaCatalog.dailyFiveQuizQuestions,
@@ -1556,4 +1558,94 @@ object WalkSurakshaCatalog {
         val quizBonus = if (quizDone) 5 else 0
         return (78 + stepComponent + quizBonus).coerceIn(55, 99)
     }
+}
+
+enum class WatchConnectionStatus {
+    CONNECTED,
+    PAIRING,
+    DISCONNECTED
+}
+
+enum class WatchVisualStyle {
+    GREEN_STRAP_PRO,
+    SILVER_SPORT_X2,
+    AMOLED_SQUARE_GTS,
+    CLASSIC_ROUND
+}
+
+@Immutable
+data class SmartWatchDeviceItem(
+    val id: String,
+    val name: String,
+    val bluetoothVersion: String,
+    val style: WatchVisualStyle = WatchVisualStyle.GREEN_STRAP_PRO,
+    val signalRssi: Int = -54,
+    val isPairedViaSystemBluetooth: Boolean = false
+)
+
+fun defaultSmartWatchDevices(): List<SmartWatchDeviceItem> = listOf(
+    SmartWatchDeviceItem(
+        id = "walkband_pro",
+        name = "WalkBand Pro",
+        bluetoothVersion = "Bluetooth 5.3",
+        style = WatchVisualStyle.GREEN_STRAP_PRO,
+        signalRssi = -48,
+        isPairedViaSystemBluetooth = true
+    ),
+    SmartWatchDeviceItem(
+        id = "fitwatch_x2",
+        name = "FitWatch X2",
+        bluetoothVersion = "Bluetooth 5.2",
+        style = WatchVisualStyle.SILVER_SPORT_X2,
+        signalRssi = -58
+    ),
+    SmartWatchDeviceItem(
+        id = "amazfit_gts",
+        name = "Amazfit GTS",
+        bluetoothVersion = "Bluetooth 5.0",
+        style = WatchVisualStyle.AMOLED_SQUARE_GTS,
+        signalRssi = -63
+    ),
+    SmartWatchDeviceItem(
+        id = "noise_colorfit",
+        name = "Noise ColorFit Ultra",
+        bluetoothVersion = "Bluetooth 5.3",
+        style = WatchVisualStyle.CLASSIC_ROUND,
+        signalRssi = -66
+    ),
+    SmartWatchDeviceItem(
+        id = "boat_wave_call",
+        name = "boAt Wave Call 2",
+        bluetoothVersion = "Bluetooth 5.1",
+        style = WatchVisualStyle.GREEN_STRAP_PRO,
+        signalRssi = -69
+    )
+)
+
+@Immutable
+data class SmartWatchConnectUiState(
+    val bluetoothEnabled: Boolean = true,
+    val connectionStatus: WatchConnectionStatus = WatchConnectionStatus.CONNECTED,
+    val selectedWatchId: String = "walkband_pro",
+    val selectedWatchName: String = "WalkBand Pro",
+    val bluetoothVersion: String = "Bluetooth 5.3",
+    val pairingWatchId: String? = null,
+    val isScanning: Boolean = false,
+    val autoSyncEnabled: Boolean = true,
+    val sleepTrackingEnabled: Boolean = false,
+    val stepsSynced: Int = 4500,
+    val distanceKmSynced: Float = 3.2f,
+    val heartRateBpm: Int = 78,
+    val sleepHoursSynced: Float = 7.4f,
+    val caloriesSynced: Int = 185,
+    val lastSyncedLabel: String = "Synced just now",
+    val nextAutoSyncMinutes: Int = 10,
+    val nearbyDevices: List<SmartWatchDeviceItem> = defaultSmartWatchDevices()
+) {
+    val sleepFormatted: String
+        get() {
+            val h = sleepHoursSynced.toInt().coerceAtLeast(0)
+            val m = ((sleepHoursSynced - h) * 60f).toInt().coerceIn(0, 59)
+            return "${h}h ${m}m"
+        }
 }

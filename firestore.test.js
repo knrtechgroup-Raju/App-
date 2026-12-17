@@ -583,3 +583,75 @@ test("EmergencyContacts: owner-scoped save up to 5 contacts, cross-user & over-c
   );
 });
 
+test("SmartWatchSync: owner-scoped pairing & 10-min metrics sync, cross-user & invalid metrics denied", async () => {
+  const unauthDb = testEnv.unauthenticatedContext().firestore();
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+  const ts = new Date(Date.now() - 2000);
+
+  await assertFails(unauthDb.collection("smart_watch_sync").doc(ALICE_UID).get());
+
+  await assertSucceeds(
+    aliceDb.collection("smart_watch_sync").doc(ALICE_UID).set({
+      userId: ALICE_UID,
+      watchId: "walkband_pro",
+      watchName: "WalkBand Pro",
+      bluetoothVersion: "Bluetooth 5.3",
+      connectionStatus: "CONNECTED",
+      bluetoothEnabled: true,
+      autoSyncEnabled: true,
+      sleepTrackingEnabled: false,
+      steps: 4500,
+      distanceKm: 3.2,
+      heartRateBpm: 78,
+      sleepHours: 7.4,
+      caloriesKcal: 185,
+      lastSyncedLabel: "Synced Just now",
+      updatedAt: ts,
+    })
+  );
+
+  await assertSucceeds(aliceDb.collection("smart_watch_sync").doc(ALICE_UID).get());
+  await assertFails(bobDb.collection("smart_watch_sync").doc(ALICE_UID).get());
+
+  // Cross-user spoof denied
+  await assertFails(
+    bobDb.collection("smart_watch_sync").doc(ALICE_UID).set({
+      userId: ALICE_UID,
+      watchId: "walkband_pro",
+      watchName: "WalkBand Pro",
+      bluetoothVersion: "Bluetooth 5.3",
+      connectionStatus: "CONNECTED",
+      bluetoothEnabled: true,
+      autoSyncEnabled: true,
+      sleepTrackingEnabled: false,
+      steps: 4500,
+      distanceKm: 3.2,
+      heartRateBpm: 78,
+      sleepHours: 7.4,
+      caloriesKcal: 185,
+      updatedAt: ts,
+    })
+  );
+
+  // Invalid connection status / negative steps denied
+  await assertFails(
+    aliceDb.collection("smart_watch_sync").doc(ALICE_UID).set({
+      userId: ALICE_UID,
+      watchId: "walkband_pro",
+      watchName: "WalkBand Pro",
+      bluetoothVersion: "Bluetooth 5.3",
+      connectionStatus: "INVALID_STATE",
+      bluetoothEnabled: true,
+      autoSyncEnabled: true,
+      sleepTrackingEnabled: false,
+      steps: -10,
+      distanceKm: 3.2,
+      heartRateBpm: 78,
+      sleepHours: 7.4,
+      caloriesKcal: 185,
+      updatedAt: ts,
+    })
+  );
+});
+

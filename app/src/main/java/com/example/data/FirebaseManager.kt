@@ -301,6 +301,27 @@ data class EmergencyContactsDoc(
     @ServerTimestamp val updatedAt: Timestamp? = null
 )
 
+@Keep
+@IgnoreExtraProperties
+data class SmartWatchSyncRecord(
+    @DocumentId val id: String = "",
+    val userId: String = "",
+    val watchId: String = "walkband_pro",
+    val watchName: String = "WalkBand Pro",
+    val bluetoothVersion: String = "Bluetooth 5.3",
+    val connectionStatus: String = "CONNECTED",
+    val bluetoothEnabled: Boolean = true,
+    val autoSyncEnabled: Boolean = true,
+    val sleepTrackingEnabled: Boolean = false,
+    val steps: Int = 4500,
+    val distanceKm: Double = 3.2,
+    val heartRateBpm: Int = 78,
+    val sleepHours: Double = 7.4,
+    val caloriesKcal: Int = 185,
+    val lastSyncedLabel: String = "Synced just now",
+    @ServerTimestamp val updatedAt: Timestamp? = null
+)
+
 class FirebaseManager(context: Context) {
 
     private val appContext = context.applicationContext
@@ -1284,6 +1305,78 @@ class FirebaseManager(context: Context) {
                         )
                     }
                     mappedContacts to doc.locationSharingEnabled
+                }
+                .catch { error ->
+                    val firestoreError = generateSequence(error) { it.cause }
+                        .filterIsInstance<FirebaseFirestoreException>()
+                        .firstOrNull()
+                    if (firestoreError == null && error is CancellationException) throw error
+                    val exceptionToLog = firestoreError ?: (error as? Exception)
+                    if (exceptionToLog != null && auth.currentUser?.uid == uid) {
+                        handleFirestoreError(exceptionToLog, OperationType.GET, path)
+                    }
+                    emit(null)
+                }
+        )
+    }
+
+    suspend fun saveSmartWatchSync(watchState: SmartWatchConnectUiState): Result<Unit> {
+        val uid = auth.currentUser?.uid?.takeIf { it.isNotBlank() }
+            ?: return Result.failure(IllegalStateException("Please sign in with Google to sync smart watch data."))
+        val docRef = db.collection("smart_watch_sync").document(uid)
+        return try {
+            val cleanWatchId = watchState.selectedWatchId.trim().ifBlank { "walkband_pro" }.take(40)
+            val cleanWatchName = watchState.selectedWatchName.trim().ifBlank { "WalkBand Pro" }.take(60)
+            val statusStr = when (watchState.connectionStatus) {
+                WatchConnectionStatus.CONNECTED -> "CONNECTED"
+                WatchConnectionStatus.PAIRING -> "PAIRING"
+                WatchConnectionStatus.DISCONNECTED -> "DISCONNECTED"
+            }
+            docRef.set(
+                mapOf(
+                    "userId" to uid,
+                    "watchId" to cleanWatchId,
+                    "watchName" to cleanWatchName,
+                    "bluetoothVersion" to watchState.bluetoothVersion.trim().ifBlank { "Bluetooth 5.3" }.take(30),
+                    "connectionStatus" to statusStr,
+                    "bluetoothEnabled" to watchState.bluetoothEnabled,
+                    "autoSyncEnabled" to watchState.autoSyncEnabled,
+                    "sleepTrackingEnabled" to watchState.sleepTrackingEnabled,
+                    "steps" to watchState.stepsSynced.coerceIn(0, 250000),
+                    "distanceKm" to watchState.distanceKmSynced.toDouble().coerceIn(0.0, 500.0),
+                    "heartRateBpm" to watchState.heartRateBpm.coerceIn(0, 250),
+                    "sleepHours" to watchState.sleepHoursSynced.toDouble().coerceIn(0.0, 24.0),
+                    "caloriesKcal" to watchState.caloriesSynced.coerceIn(0, 25000),
+                    "lastSyncedLabel" to watchState.lastSyncedLabel.trim().take(60),
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+            ).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.WRITE, docRef.path)
+            Result.failure(e)
+        }
+    }
+
+    fun observeSmartWatchSync(): Flow<SmartWatchSyncRecord?> = flow {
+        val uid = auth.currentUser?.uid
+        if (uid.isNullOrBlank()) {
+            emit(null)
+            return@flow
+        }
+        val path = "smart_watch_sync/$uid"
+        emitAll(
+            db.collection("smart_watch_sync")
+                .document(uid)
+                .snapshots()
+                .map { snapshot ->
+                    if (!snapshot.exists()) return@map null
+                    snapshot.toObject(
+                        SmartWatchSyncRecord::class.java,
+                        DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+                    )
                 }
                 .catch { error ->
                     val firestoreError = generateSequence(error) { it.cause }

@@ -302,6 +302,29 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["userId", "locationSharingEnabled", "contacts", "updatedAt"]
+    },
+    "SmartWatchSyncDoc": {
+      "title": "SmartWatchSyncDoc",
+      "description": "Paired smartwatch metadata, auto-sync settings, and latest synced steps, heart rate, sleep, and calories",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "watchId": { "type": "string" },
+        "watchName": { "type": "string" },
+        "bluetoothVersion": { "type": "string" },
+        "connectionStatus": { "type": "string", "enum": ["CONNECTED", "PAIRING", "DISCONNECTED"] },
+        "bluetoothEnabled": { "type": "boolean" },
+        "autoSyncEnabled": { "type": "boolean" },
+        "sleepTrackingEnabled": { "type": "boolean" },
+        "steps": { "type": "integer" },
+        "distanceKm": { "type": "number" },
+        "heartRateBpm": { "type": "integer" },
+        "sleepHours": { "type": "number" },
+        "caloriesKcal": { "type": "integer" },
+        "lastSyncedLabel": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "watchId", "watchName", "bluetoothVersion", "connectionStatus", "bluetoothEnabled", "autoSyncEnabled", "sleepTrackingEnabled", "steps", "distanceKm", "heartRateBpm", "sleepHours", "caloriesKcal", "updatedAt"]
     }
   },
   "firestore": {
@@ -323,6 +346,7 @@
     "/bmi_history/{recordId}": { "schema": { "$ref": "#/entities/BmiHistory" }, "description": "User BMI history records synced per userId" },
     "/family_safe_zones/{groupCode}": { "schema": { "$ref": "#/entities/FamilySafeZones" }, "description": "Family Safe Zones stored per family group" },
     "/family_zone_alerts/{alertId}": { "schema": { "$ref": "#/entities/FamilyZoneAlert" }, "description": "Entry and exit Safe Zone alerts per family group" },
-    "/emergency_contacts/{userId}": { "schema": { "$ref": "#/entities/EmergencyContactsDoc" }, "description": "Emergency contacts synced per user" }
+    "/emergency_contacts/{userId}": { "schema": { "$ref": "#/entities/EmergencyContactsDoc" }, "description": "Emergency contacts synced per user" },
+    "/smart_watch_sync/{userId}": { "schema": { "$ref": "#/entities/SmartWatchSyncDoc" }, "description": "Smart watch pairing & 10-minute synced health telemetry per user" }
   }
 }

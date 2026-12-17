@@ -81,6 +81,7 @@ import com.example.ui.screens.RewardAdWatchDialog
 import com.example.ui.screens.RewardScreen
 import com.example.ui.screens.SettingsScreen
 import com.example.ui.screens.SleepTrackerScreen
+import com.example.ui.screens.SmartWatchConnectScreen
 import com.example.ui.screens.SosAlertDialog
 import com.example.ui.screens.SplashScreen
 import com.example.ui.screens.TsApEmergencyScreen
@@ -786,6 +787,24 @@ fun WalkSurakshaApp(
                     ClosingScreen(
                         onBack = { viewModel.navigateHome() },
                         onContinueHome = { viewModel.navigateHome() }
+                    )
+                }
+
+                AppDestination.SmartWatchConnect -> {
+                    SmartWatchConnectScreen(
+                        watchState = uiState.smartWatchConnect,
+                        statusBannerMessage = uiState.statusBannerMessage,
+                        onToggleBluetooth = { enabled -> viewModel.toggleSmartWatchBluetooth(enabled) },
+                        onSearchDevices = { viewModel.scanNearbySmartWatches() },
+                        onConnectDevice = { dev -> viewModel.connectSmartWatch(dev) },
+                        onDisconnectDevice = { viewModel.disconnectSmartWatch() },
+                        onReconnectDevice = { viewModel.reconnectSelectedSmartWatch() },
+                        onToggleAutoSync = { enabled -> viewModel.toggleWatchAutoSync(enabled) },
+                        onToggleSleepTracking = { enabled -> viewModel.toggleWatchSleepTracking(enabled) },
+                        onSyncNow = { viewModel.syncSmartWatch() },
+                        onDismissBanner = { viewModel.clearStatusMessage() },
+                        onNavigate = { dest -> viewModel.navigateTo(dest) },
+                        onBack = { viewModel.navigateHome() }
                     )
                 }
             }
