@@ -2,6 +2,7 @@ package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,361 +22,415 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.DirectionsWalk
 import androidx.compose.material.icons.rounded.EmojiEvents
-import androidx.compose.material.icons.rounded.Menu
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.NotificationsActive
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.example.R
 import com.example.data.AppDestination
-import com.example.ui.components.HomeBottomNavigationBar
-import com.example.ui.components.WalkForestTopBar
+import com.example.data.LeaderboardFilter
+import com.example.data.LeaderboardPeriod
+import com.example.data.LeaderboardUiState
+import com.example.ui.theme.ForestGreenDeep
+import com.example.ui.theme.ForestGreenMid
+import com.example.ui.theme.ForestGreenPrimary
 import com.example.ui.theme.InkPrimary
 import com.example.ui.theme.InkSecondary
+import com.example.ui.theme.LimeBright
+import com.example.ui.theme.LimeDeepInk
 import com.example.ui.theme.PureWhite
-import com.example.ui.theme.SoftLightYellow
-import com.example.ui.theme.StepWinGreen
-import com.example.ui.theme.StepWinGreenBorder
-import com.example.ui.theme.StepWinGreenDark
-import com.example.ui.theme.StepWinGreenSoft
-import com.example.ui.theme.StepWinOrange
-import com.example.ui.theme.StepWinOrangeBorder
-import com.example.ui.theme.StepWinYellow
-import com.example.ui.theme.SurfaceMuted
-import com.example.ui.theme.WalkTheme
 import java.text.NumberFormat
 import java.util.Locale
-
-private data class LeaderboardEntry(
-    val rank: Int,
-    val name: String,
-    val steps: Int,
-    val rewardCoins: Int,
-    val avatarColor: Color
-)
 
 @Composable
 fun LeaderboardScreen(
     currentUserName: String,
     currentUserWeeklySteps: Int,
     coins: Int,
-    onOpenDrawer: () -> Unit,
+    leaderboardState: LeaderboardUiState = LeaderboardUiState(),
+    statusBannerMessage: String? = null,
+    onSelectPeriod: (LeaderboardPeriod) -> Unit = {},
+    onSelectFilter: (LeaderboardFilter) -> Unit = {},
+    onClimbUp: () -> Unit = {},
+    onRefreshNow: () -> Unit = {},
+    onCheerParticipant: (String) -> Unit = {},
+    onDismissCelebration: () -> Unit = {},
+    onDismissBanner: () -> Unit = {},
+    onOpenDrawer: () -> Unit = {},
     onBack: () -> Unit,
     onNavigate: (AppDestination) -> Unit,
     onSosClick: () -> Unit = {}
 ) {
     BackHandler(onBack = onBack)
-    val formatter = remember { NumberFormat.getIntegerInstance(Locale("en", "IN")) }
-    val userLabel = currentUserName.ifBlank { "Sai" }
-    val firstPlaceSteps = maxOf(14820, currentUserWeeklySteps + 2821)
 
-    val top1 = LeaderboardEntry(1, userLabel, firstPlaceSteps, 100, StepWinGreen)
-    val top2 = LeaderboardEntry(2, "Priya Sharma", 12450, 75, StepWinOrange)
-    val top3 = LeaderboardEntry(3, "Nira Patel", 11210, 50, Color(0xFF2997E8))
+    val formatter = remember { NumberFormat.getIntegerInstance(Locale.US) }
+    val snackbarHostState = remember { SnackbarHostState() }
+    var selectedWalker by remember { mutableStateOf<RankedWalkerDisplay?>(null) }
+    var showAlertsDialog by remember { mutableStateOf(false) }
 
-    val runnersUp = remember {
-        listOf(
-            LeaderboardEntry(4, "Rohan Verma", 10840, 25, Color(0xFF6D4AFF)),
-            LeaderboardEntry(5, "Ananya Reddy", 9920, 20, Color(0xFF0D9488)),
-            LeaderboardEntry(6, "Vikram Rao", 9410, 18, StepWinGreen),
-            LeaderboardEntry(7, "Kavya Nair", 8750, 15, StepWinOrange),
-            LeaderboardEntry(8, "Arjun Mehta", 8120, 12, Color(0xFF2997E8)),
-            LeaderboardEntry(9, "Meera Iyer", 7690, 10, Color(0xFFE91E63)),
-            LeaderboardEntry(10, "Karthik Joshi", 7210, 10, Color(0xFF559922))
-        )
+    LaunchedEffect(statusBannerMessage) {
+        if (!statusBannerMessage.isNullOrBlank()) {
+            snackbarHostState.showSnackbar(statusBannerMessage)
+            onDismissBanner()
+        }
     }
 
-    val walkPalette = WalkTheme.colors
+    val rankedList = remember(
+        leaderboardState.participants,
+        leaderboardState.period,
+        leaderboardState.filter,
+        leaderboardState.userBonusWeeklySteps,
+        leaderboardState.userRankChange,
+        currentUserName
+    ) {
+        val periodMultiplier = when (leaderboardState.period) {
+            LeaderboardPeriod.WEEKLY -> 1
+            LeaderboardPeriod.MONTHLY -> 4
+            LeaderboardPeriod.ALL_TIME -> 12
+        }
+        val filtered = when (leaderboardState.filter) {
+            LeaderboardFilter.GLOBAL -> leaderboardState.participants
+            LeaderboardFilter.FRIENDS -> leaderboardState.participants.filter { it.isFriend || it.isYou }
+            LeaderboardFilter.FAMILY -> leaderboardState.participants.filter { it.isFamily || it.isYou }
+        }
+        filtered.map { participant ->
+            val resolvedName = if (participant.isYou && currentUserName.isNotBlank() && !currentUserName.equals("Sai", ignoreCase = true)) {
+                currentUserName
+            } else {
+                participant.name
+            }
+            val resolvedDelta = if (participant.isYou) leaderboardState.userRankChange else participant.rankDelta
+            val adjustedParticipant = participant.copy(name = resolvedName, rankDelta = resolvedDelta)
+            val bonus = if (participant.isYou) leaderboardState.userBonusWeeklySteps else 0
+            val steps = (participant.weeklySteps + bonus) * periodMultiplier
+            val computedCoins = if (leaderboardState.period == LeaderboardPeriod.WEEKLY && bonus == 0) {
+                participant.baseWeeklyCoins
+            } else {
+                steps / 50
+            }
+            Triple(adjustedParticipant, steps, computedCoins)
+        }.sortedByDescending { it.second }
+            .mapIndexed { index, (participant, steps, computedCoins) ->
+                RankedWalkerDisplay(
+                    rank = index + 1,
+                    participant = participant,
+                    displaySteps = steps,
+                    displayCoins = computedCoins
+                )
+            }
+    }
+
+    val rank1 = rankedList.getOrNull(0)
+    val rank2 = rankedList.getOrNull(1)
+    val rank3 = rankedList.getOrNull(2)
+    val runnersUp = if (rankedList.size > 3) rankedList.drop(3) else emptyList()
+
+    val youIdx = rankedList.indexOfFirst { it.participant.isYou }
+    val youDisplay = if (youIdx >= 0) rankedList[youIdx] else rankedList.lastOrNull()
+    val yourRank = youDisplay?.rank ?: leaderboardState.currentRank
+    val yourSteps = youDisplay?.displaySteps ?: 35260
+    val yourCoins = youDisplay?.displayCoins ?: 720
+    val nextAbove = if (youIdx > 0) rankedList[youIdx - 1] else null
+
+    val stepsToNextText = when {
+        nextAbove == null -> "Rank #1 Champion! Keep leading!"
+        leaderboardState.userBonusWeeklySteps == 0 &&
+            leaderboardState.period == LeaderboardPeriod.WEEKLY &&
+            leaderboardState.filter == LeaderboardFilter.GLOBAL -> "2,140 steps to reach #6"
+        else -> {
+            val delta = (nextAbove.displaySteps - yourSteps + 1).coerceAtLeast(1)
+            "${formatter.format(delta)} steps to reach #${nextAbove.rank}"
+        }
+    }
+
+    val progressToNext = if (nextAbove == null) {
+        1.0f
+    } else {
+        (yourSteps.toFloat() / nextAbove.displaySteps.coerceAtLeast(1)).coerceIn(0.25f, 0.96f)
+    }
 
     Scaffold(
-        containerColor = walkPalette.canvasBg,
+        containerColor = ForestGreenDeep,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        topBar = {
-            WalkForestTopBar(
-                title = "Weekly Leaderboard",
-                subtitle = "Top Walkers • Bonus Coin Prizes",
-                onBack = onBack,
-                onOpenDrawer = onOpenDrawer,
-                coins = coins,
-                titleTestTag = "leaderboard_title"
-            )
-        },
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = {
-            HomeBottomNavigationBar(
-                activeDestination = AppDestination.Leaderboard,
+            LeaderboardBottomNavBar(
                 onHomeClick = { onNavigate(AppDestination.WalkAndRun) },
                 onActivityClick = { onNavigate(AppDestination.LiveGpsTracker) },
                 onRewardsClick = { onNavigate(AppDestination.Reward) },
-                onInsuranceClick = { onNavigate(AppDestination.InsurancePlans) },
                 onProfileClick = { onNavigate(AppDestination.Account) }
             )
         }
     ) { innerPadding ->
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(walkPalette.canvasBg)
+                .background(
+                    Brush.verticalGradient(
+                        colors = listOf(ForestGreenDeep, ForestGreenMid, ForestGreenPrimary, ForestGreenDeep)
+                    )
+                )
                 .padding(innerPadding)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 14.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Column(
                 modifier = Modifier
-                    .widthIn(max = 600.dp)
-                    .fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .statusBarsPadding()
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                // Top 3 Podium Card (1st higher in center, 2nd left, 3rd right)
-                Surface(
-                    shape = RoundedCornerShape(20.dp),
-                    color = SoftLightYellow,
-                    border = BorderStroke(1.dp, StepWinOrangeBorder),
-                    shadowElevation = 2.dp,
+                Column(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("leaderboard_podium_card")
+                        .widthIn(max = 600.dp)
+                        .fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 18.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.Bottom
-                    ) {
-                        PodiumColumn(
-                            entry = top2,
-                            podiumHeight = 76.dp,
-                            podiumColor = StepWinGreenSoft,
-                            badgeColor = StepWinGreen,
-                            isFirst = false,
-                            formatter = formatter,
-                            modifier = Modifier.weight(1f)
-                        )
-                        PodiumColumn(
-                            entry = top1,
-                            podiumHeight = 104.dp,
-                            podiumColor = StepWinYellow.copy(alpha = 0.25f),
-                            badgeColor = StepWinOrange,
-                            isFirst = true,
-                            formatter = formatter,
-                            modifier = Modifier.weight(1.1f)
-                        )
-                        PodiumColumn(
-                            entry = top3,
-                            podiumHeight = 64.dp,
-                            podiumColor = PureWhite,
-                            badgeColor = Color(0xFF2997E8),
-                            isFirst = false,
-                            formatter = formatter,
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                }
-
-                // Rank 4 to 10 List
-                Surface(
-                    shape = RoundedCornerShape(20.dp),
-                    color = PureWhite,
-                    border = BorderStroke(1.dp, Color(0xFFF0F2EE)),
-                    shadowElevation = 1.dp,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        runnersUp.forEach { entry ->
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(14.dp))
-                                    .background(SurfaceMuted)
-                                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                    modifier = Modifier.weight(1f)
-                                ) {
-                                    Text(
-                                        text = "#${entry.rank}",
-                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.ExtraBold),
-                                        color = InkSecondary,
-                                        modifier = Modifier.widthIn(min = 28.dp)
-                                    )
-                                    Box(
-                                        modifier = Modifier
-                                            .size(38.dp)
-                                            .clip(CircleShape)
-                                            .background(entry.avatarColor),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Text(
-                                            text = entry.name.first().uppercaseChar().toString(),
-                                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                            color = PureWhite
-                                        )
-                                    }
-                                    Column {
-                                        Text(
-                                            text = entry.name,
-                                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                            color = InkPrimary,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                        Text(
-                                            text = "${formatter.format(entry.steps)} steps",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = InkSecondary
-                                        )
-                                    }
-                                }
-
-                                Surface(
-                                    shape = RoundedCornerShape(50),
-                                    color = SoftLightYellow,
-                                    border = BorderStroke(1.dp, StepWinOrangeBorder)
-                                ) {
-                                    Row(
-                                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                    ) {
-                                        Box(
-                                            modifier = Modifier
-                                                .size(15.dp)
-                                                .clip(CircleShape)
-                                                .background(StepWinYellow),
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            Text("₹", fontSize = 8.sp, fontWeight = FontWeight.ExtraBold, color = PureWhite)
-                                        }
-                                        Text(
-                                            text = "${entry.rewardCoins}",
-                                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                                            color = InkPrimary
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(8.dp))
-            }
-        }
-    }
-}
-
-@Composable
-private fun PodiumColumn(
-    entry: LeaderboardEntry,
-    podiumHeight: Dp,
-    podiumColor: Color,
-    badgeColor: Color,
-    isFirst: Boolean,
-    formatter: NumberFormat,
-    modifier: Modifier = Modifier
-) {
-    Column(
-        modifier = modifier,
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp)
-    ) {
-        if (isFirst) {
-            Icon(
-                imageVector = Icons.Rounded.EmojiEvents,
-                contentDescription = "1st Place",
-                tint = StepWinYellow,
-                modifier = Modifier.size(26.dp)
-            )
-        }
-
-        Box(contentAlignment = Alignment.BottomEnd) {
-            Surface(
-                shape = CircleShape,
-                color = entry.avatarColor,
-                border = BorderStroke(2.5.dp, if (isFirst) StepWinYellow else PureWhite),
-                shadowElevation = 3.dp,
-                modifier = Modifier.size(if (isFirst) 60.dp else 48.dp)
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Text(
-                        text = entry.name.first().uppercaseChar().toString(),
-                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
-                        color = PureWhite
+                    LeaderboardTopBar(
+                        period = leaderboardState.period,
+                        lastSyncedLabel = leaderboardState.lastSyncedLabel,
+                        onBack = onBack,
+                        onBellClick = { showAlertsDialog = true }
                     )
-                }
-            }
-            Surface(
-                shape = CircleShape,
-                color = badgeColor,
-                border = BorderStroke(1.5.dp, PureWhite),
-                modifier = Modifier.size(22.dp)
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Text(
-                        text = "${entry.rank}",
-                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold, fontSize = 12.sp),
-                        color = PureWhite
+
+                    LeaderboardPeriodTabsRow(
+                        selectedPeriod = leaderboardState.period,
+                        onSelectPeriod = onSelectPeriod
                     )
+
+                    LeaderboardFiltersRow(
+                        selectedFilter = leaderboardState.filter,
+                        onSelectFilter = onSelectFilter
+                    )
+
+                    TopThreePodiumSection(
+                        first = rank1,
+                        second = rank2,
+                        third = rank3,
+                        formatter = formatter,
+                        onParticipantClick = { selectedWalker = it }
+                    )
+
+                    RankListWhiteCard(
+                        rows = runnersUp,
+                        formatter = formatter,
+                        onRowClick = { selectedWalker = it }
+                    )
+
+                    BottomYourRankCard(
+                        yourRank = yourRank,
+                        yourSteps = yourSteps,
+                        yourCoins = yourCoins,
+                        stepsToNextRankText = stepsToNextText,
+                        progressToNext = progressToNext,
+                        formatter = formatter,
+                        onClimbUpClick = onClimbUp
+                    )
+
+                    Spacer(Modifier.height(6.dp))
                 }
             }
-        }
 
-        Text(
-            text = entry.name.substringBefore(" "),
-            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-            color = InkPrimary,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-
-        Text(
-            text = formatter.format(entry.steps),
-            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.ExtraBold),
-            color = StepWinGreenDark,
-            maxLines = 1
-        )
-
-        Surface(
-            shape = RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp, bottomStart = 8.dp, bottomEnd = 8.dp),
-            color = podiumColor,
-            border = BorderStroke(1.dp, if (isFirst) StepWinOrangeBorder else StepWinGreenBorder),
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(podiumHeight)
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Text(
-                    text = "#${entry.rank}",
-                    style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold),
-                    color = if (isFirst) StepWinOrange else InkSecondary
+            if (leaderboardState.showConfettiCelebration) {
+                ConfettiCelebrationOverlay(
+                    bannerText = leaderboardState.climbedBannerText ?: "You climbed to #$yourRank! +50 Bonus Coins",
+                    onDismiss = onDismissCelebration
                 )
             }
         }
+    }
+
+    // Walker Detail Modal when clicking any Podium Card or Rank Row
+    val walker = selectedWalker
+    if (walker != null) {
+        val alreadyCheered = walker.participant.id in leaderboardState.cheeredParticipantIds
+        AlertDialog(
+            onDismissRequest = { selectedWalker = null },
+            containerColor = PureWhite,
+            icon = {
+                Surface(
+                    shape = CircleShape,
+                    border = BorderStroke(2.dp, ForestGreenPrimary),
+                    modifier = Modifier.size(62.dp)
+                ) {
+                    Image(
+                        painter = painterResource(id = leaderboardAvatarRes(walker.participant.avatarKey)),
+                        contentDescription = walker.participant.name,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .clip(CircleShape)
+                    )
+                }
+            },
+            title = {
+                Text(
+                    text = "#${walker.rank} ${walker.participant.name}",
+                    fontWeight = FontWeight.ExtraBold,
+                    color = InkPrimary
+                )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = "${walker.participant.city} \u2022 ${leaderboardState.period.label}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = InkSecondary
+                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.DirectionsWalk,
+                            contentDescription = null,
+                            tint = ForestGreenPrimary,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Text(
+                            text = "${formatter.format(walker.displaySteps)} Total Steps",
+                            fontWeight = FontWeight.Bold,
+                            color = InkPrimary
+                        )
+                    }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        GoldCoinDot(size = 18.dp)
+                        Text(
+                            text = "${formatter.format(walker.displayCoins)} Coins (Steps / 50)",
+                            fontWeight = FontWeight.Bold,
+                            color = ForestGreenDeep
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                if (!walker.participant.isYou) {
+                    Button(
+                        onClick = {
+                            onCheerParticipant(walker.participant.id)
+                            selectedWalker = null
+                        },
+                        enabled = !alreadyCheered,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = LimeBright,
+                            contentColor = LimeDeepInk
+                        )
+                    ) {
+                        Icon(Icons.Rounded.Favorite, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.size(6.dp))
+                        Text(if (alreadyCheered) "Cheered" else "Cheer Walker", fontWeight = FontWeight.Bold)
+                    }
+                } else {
+                    Button(
+                        onClick = {
+                            selectedWalker = null
+                            onClimbUp()
+                        },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = LimeBright,
+                            contentColor = LimeDeepInk
+                        )
+                    ) {
+                        Text("Climb Up (+50 Bonus)", fontWeight = FontWeight.Bold)
+                    }
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { selectedWalker = null }) {
+                    Text("Close", color = ForestGreenPrimary)
+                }
+            }
+        )
+    }
+
+    // Bell Notification & 10-Min Auto-Sync Status Dialog
+    if (showAlertsDialog) {
+        AlertDialog(
+            onDismissRequest = { showAlertsDialog = false },
+            containerColor = PureWhite,
+            icon = {
+                Icon(
+                    imageVector = Icons.Rounded.NotificationsActive,
+                    contentDescription = null,
+                    tint = ForestGreenPrimary
+                )
+            },
+            title = {
+                Text("Leaderboard Live Updates", fontWeight = FontWeight.ExtraBold, color = InkPrimary)
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = "\u2022 Ranked by Total Steps (${leaderboardState.period.label}) \u2022 Coins = Steps / 50.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = InkPrimary
+                    )
+                    Text(
+                        text = "\u2022 Auto-refreshes every 10 minutes & syncs to Firebase (${leaderboardState.lastSyncedLabel}).",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = InkSecondary
+                    )
+                    Text(
+                        text = "\u2022 Rank Up Bonus: Earn +50 Bonus Coins every time you climb a rank!",
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.Bold,
+                        color = ForestGreenPrimary
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        onRefreshNow()
+                        showAlertsDialog = false
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = LimeBright,
+                        contentColor = LimeDeepInk
+                    )
+                ) {
+                    Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.size(4.dp))
+                    Text("Sync Now", fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                OutlinedButton(
+                    onClick = { showAlertsDialog = false },
+                    border = BorderStroke(1.dp, ForestGreenPrimary)
+                ) {
+                    Text("Close", color = ForestGreenPrimary)
+                }
+            }
+        )
     }
 }

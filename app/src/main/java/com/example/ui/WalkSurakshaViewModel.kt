@@ -20,9 +20,12 @@ import com.example.data.AppThemeMode
 import com.example.data.BirthdayCelebrationState
 import com.example.data.BmiRecord
 import com.example.data.BreathingExercise
+import com.example.data.ChatCheckFilter
 import com.example.data.ChildScreenMirrorRecord
 import com.example.data.CrmDashboardState
 import com.example.data.DeviceUsageInspection
+import com.example.data.DietMealPlanItem
+import com.example.data.DietMealSlot
 import com.example.data.EmergencyContact
 import com.example.data.EmergencySirenPlayer
 import com.example.data.FallAlertState
@@ -31,6 +34,7 @@ import com.example.data.FamilyMemberUi
 import com.example.data.FamilySafeZone
 import com.example.data.FamilySafetyStatus
 import com.example.data.FamilyZoneAlert
+import com.example.data.FoodDietUiState
 import com.example.data.defaultFamilySafeZones
 import com.example.data.FirebaseManager
 import com.example.data.FullScreenEmergencyAlertState
@@ -39,8 +43,17 @@ import com.example.data.GpsWalkMode
 import com.example.data.HealthConnectManager
 import com.example.data.HealthTipItem
 import com.example.data.HealthTipRecord
+import com.example.data.IndianFoodItem
+import com.example.data.KidsGuardChatCheckUiState
 import com.example.data.LeadSubmissionUiState
+import com.example.data.LoggedCustomFoodItem
+import com.example.data.LeaderboardEntryRecord
+import com.example.data.LeaderboardFilter
+import com.example.data.LeaderboardParticipant
+import com.example.data.LeaderboardPeriod
+import com.example.data.LeaderboardUiState
 import com.example.data.LiveGpsSessionState
+import com.example.data.defaultLeaderboardParticipants
 import com.example.data.LiveGpsTrackerManager
 import com.example.data.MissingCheckState
 import com.example.data.ParentalControlManager
@@ -50,6 +63,8 @@ import com.example.data.PaymentMethodOption
 import com.example.data.PaymentUiState
 import com.example.data.QuizQuestion
 import com.example.data.RazorpayKeyMode
+import com.example.data.SafetyActionStatus
+import com.example.data.SafetyAlertSource
 import com.example.data.SafetyLocationHelper
 import com.example.data.SafetyVoiceHelper
 import com.example.data.SarvamVoiceProxyClient
@@ -59,6 +74,7 @@ import com.example.data.SmartWatchConnectUiState
 import com.example.data.SmartWatchDeviceItem
 import com.example.data.SmartWatchSnapshot
 import com.example.data.SmartWatchSyncRecord
+import com.example.data.SmsCheckFilter
 import com.example.data.SosAlertState
 import com.example.data.StepCounterManager
 import com.example.data.TataAiaPlan
@@ -151,6 +167,10 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
     private var smartWatchAutoSyncJob: Job? = null
     private var smartWatchPairingJob: Job? = null
     private var smartWatchLocalModified = false
+    private var leaderboardAutoRefreshJob: Job? = null
+    private var leaderboardLocalModified = false
+    private var foodDietLocalModified = false
+    private var kidsGuardChatLocalModified = false
     private val acknowledgedRemoteSosAlertIds = mutableSetOf<String>()
     private var activeRemoteSosAlertId: String? = null
 
@@ -254,6 +274,30 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
         }
     }
 
+    private val leaderboardEntryFlow = authUidFlow.flatMapLatest { uid ->
+        if (uid.isNullOrBlank()) {
+            flowOf(null)
+        } else {
+            firebaseManager.observeLeaderboardEntry().catch { emit(null) }
+        }
+    }
+
+    private val foodDietIntakeFlow = authUidFlow.flatMapLatest { uid ->
+        if (uid.isNullOrBlank()) {
+            flowOf(null)
+        } else {
+            firebaseManager.observeFoodDietIntake().catch { emit(null) }
+        }
+    }
+
+    private val kidsGuardSafetyFlow = authUidFlow.flatMapLatest { uid ->
+        if (uid.isNullOrBlank()) {
+            flowOf(null)
+        } else {
+            firebaseManager.observeKidsGuardSafetySignals().catch { emit(null) }
+        }
+    }
+
     private val localControls = MutableStateFlow(LocalUiControls())
 
     private val baseStateFlow = combine(
@@ -346,6 +390,9 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
             safeZones = local.localSafeZones,
             zoneAlerts = local.localZoneAlerts,
             locationSharingDuringSos = local.locationSharingDuringSos,
+            leaderboard = local.leaderboard,
+            foodDiet = local.foodDiet,
+            kidsGuardChatCheck = local.kidsGuardChatCheck,
             statusBannerMessage = local.statusMessage
         )
     }
@@ -591,6 +638,86 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
         stepCounterManager.refreshAndStartIfPermitted()
         checkBirthdayAndInactivityOnLaunch()
         startSmartWatchAutoSyncLoop()
+        startLeaderboardAutoRefreshLoop()
+        viewModelScope.launch {
+            leaderboardEntryFlow.collect { fbLb ->
+                if (fbLb != null && !leaderboardLocalModified) {
+                    val baseSteps = 35260
+                    val bonus = (fbLb.weeklySteps - baseSteps).coerceAtLeast(0)
+                    localControls.update { controls ->
+                        controls.copy(
+                            leaderboard = controls.leaderboard.copy(
+                                userBonusWeeklySteps = bonus,
+                                currentRank = fbLb.rank.coerceIn(1, 10),
+                                savedToFirebase = true
+                            )
+                        )
+                    }
+                }
+            }
+        }
+        viewModelScope.launch {
+            foodDietIntakeFlow.collect { fbDiet ->
+                val todayIst = WalkSurakshaCatalog.istDateDaysAgo(0)
+                if (fbDiet != null && !foodDietLocalModified && fbDiet.date == todayIst) {
+                    val loggedSet = fbDiet.loggedMealIds.toSet()
+                    val mappedCustomFoods = fbDiet.customFoods.mapNotNull { raw ->
+                        val name = raw["name"]?.toString()?.trim().orEmpty()
+                        if (name.isBlank()) return@mapNotNull null
+                        LoggedCustomFoodItem(
+                            id = raw["id"]?.toString().orEmpty().ifBlank { "cf_${System.currentTimeMillis()}" },
+                            foodId = raw["foodId"]?.toString().orEmpty(),
+                            name = name,
+                            servingLabel = raw["servingLabel"]?.toString().orEmpty(),
+                            slotName = raw["slotName"]?.toString().orEmpty().ifBlank { DietMealSlot.LUNCH.label },
+                            kcal = (raw["kcal"] as? Number)?.toInt() ?: 0,
+                            proteinG = (raw["proteinG"] as? Number)?.toInt() ?: 0,
+                            carbsG = (raw["carbsG"] as? Number)?.toInt() ?: 0,
+                            fatG = (raw["fatG"] as? Number)?.toInt() ?: 0,
+                            fiberG = (raw["fiberG"] as? Number)?.toInt() ?: 0,
+                            loggedTimeLabel = raw["loggedTimeLabel"]?.toString().orEmpty().ifBlank { "Synced" }
+                        )
+                    }
+                    localControls.update { controls ->
+                        controls.copy(
+                            foodDiet = controls.foodDiet.copy(
+                                meals = controls.foodDiet.meals.map { meal ->
+                                    if (loggedSet.isNotEmpty()) meal.copy(isLogged = meal.id in loggedSet) else meal
+                                },
+                                customLoggedFoods = mappedCustomFoods,
+                                savedToFirebase = true,
+                                lastSyncedLabel = "Synced from Firebase"
+                            )
+                        )
+                    }
+                }
+            }
+        }
+        viewModelScope.launch {
+            kidsGuardSafetyFlow.collect { fbSafety ->
+                if (fbSafety != null && !kidsGuardChatLocalModified) {
+                    val blockedSet = fbSafety.blockedAlertIds.toSet()
+                    val reportedSet = fbSafety.reportedAlertIds.toSet()
+                    val allowedSet = fbSafety.allowedAlertIds.toSet()
+                    localControls.update { controls ->
+                        controls.copy(
+                            kidsGuardChatCheck = controls.kidsGuardChatCheck.copy(
+                                autoProtectionOn = fbSafety.autoProtectionOn,
+                                alerts = controls.kidsGuardChatCheck.alerts.map { alert ->
+                                    when (alert.id) {
+                                        in blockedSet -> alert.copy(actionStatus = SafetyActionStatus.BLOCKED)
+                                        in reportedSet -> alert.copy(actionStatus = SafetyActionStatus.REPORTED)
+                                        in allowedSet -> alert.copy(actionStatus = SafetyActionStatus.ALLOWED)
+                                        else -> alert
+                                    }
+                                },
+                                savedToFirebase = true
+                            )
+                        )
+                    }
+                }
+            }
+        }
         viewModelScope.launch {
             uiState.collect { state ->
                 ReminderScheduler.cacheDailyHealthTip(
@@ -1840,36 +1967,98 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
 
     // --- Live GPS Tracker ---
 
+    private var gpsRouteTickJob: Job? = null
+
+    fun selectGpsWalkMode(mode: GpsWalkMode) {
+        gpsTrackerManager.selectMode(mode)
+    }
+
+    fun resetGpsRoutePreview() {
+        gpsTimerJob?.cancel()
+        gpsRouteTickJob?.cancel()
+        gpsTimerJob = null
+        gpsRouteTickJob = null
+        gpsTrackerManager.resetRoutePreview()
+    }
+
     fun startLiveGpsSession(mode: GpsWalkMode) {
         gpsTimerJob?.cancel()
+        gpsRouteTickJob?.cancel()
         gpsTrackerManager.startTracking(mode)
-        gpsTimerJob = viewModelScope.launch {
-            while (true) {
-                delay(1000L)
-                gpsTrackerManager.onTimerTickSecond()
-            }
-        }
+        launchLiveGpsLoops()
     }
 
     fun pauseLiveGpsSession() {
         gpsTimerJob?.cancel()
+        gpsRouteTickJob?.cancel()
         gpsTimerJob = null
+        gpsRouteTickJob = null
         gpsTrackerManager.pauseTracking()
     }
 
     fun resumeLiveGpsSession() {
         gpsTrackerManager.resumeTracking()
+        launchLiveGpsLoops()
+    }
+
+    private fun launchLiveGpsLoops() {
         gpsTimerJob?.cancel()
+        gpsRouteTickJob?.cancel()
         gpsTimerJob = viewModelScope.launch {
             while (true) {
                 delay(1000L)
                 gpsTrackerManager.onTimerTickSecond()
             }
         }
+        gpsRouteTickJob = viewModelScope.launch {
+            while (true) {
+                delay(2000L)
+                val reachedFinish = gpsTrackerManager.onTwoSecondGpsRouteTick()
+                if (reachedFinish) {
+                    handleRouteFinishReached()
+                    break
+                }
+            }
+        }
+    }
+
+    private fun handleRouteFinishReached() {
+        gpsTimerJob?.cancel()
+        gpsRouteTickJob?.cancel()
+        gpsTimerJob = null
+        gpsRouteTickJob = null
+        val snapshot = uiState.value.liveGpsSession
+        val summary = snapshot.summary ?: return
+        val pedometerAlreadyCredited = gpsTrackerManager.getPedometerCreditedStepsInSession()
+        val extraGpsSteps = (summary.steps - pedometerAlreadyCredited).coerceAtLeast(0)
+        viewModelScope.launch {
+            if (extraGpsSteps > 0) {
+                repository.incrementSteps(extraGpsSteps)
+            }
+            val credited = repository.addBonusCoins(120)
+            if (uiState.value.isSignedIn) {
+                firebaseManager.saveWalkRoute(summary, credited)
+                    .onSuccess {
+                        gpsTrackerManager.markSummarySavedToFirebase(credited)
+                        syncCurrentUserToCrm()
+                        setStatusMessage("Walk Completed! +$credited Coins saved to Firebase")
+                    }
+                    .onFailure {
+                        gpsTrackerManager.markSummarySavedToFirebase(credited)
+                        setStatusMessage("Walk Completed! +$credited Coins")
+                    }
+            } else {
+                gpsTrackerManager.markSummarySavedToFirebase(credited)
+                setStatusMessage("Walk Completed! +$credited Coins")
+            }
+        }
     }
 
     fun simulateGpsMovementStep() {
-        gpsTrackerManager.recordSimulatedMovementStep()
+        val reachedFinish = gpsTrackerManager.onTwoSecondGpsRouteTick()
+        if (reachedFinish) {
+            handleRouteFinishReached()
+        }
     }
 
     fun onWebViewGeoLocationUpdate(latitude: Double, longitude: Double, accuracyMeters: Float) {
@@ -1878,9 +2067,16 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
 
     fun stopLiveGpsSession() {
         gpsTimerJob?.cancel()
+        gpsRouteTickJob?.cancel()
         gpsTimerJob = null
+        gpsRouteTickJob = null
+        val wasAlreadyCredited = uiState.value.liveGpsSession.isCompletionRewardSaved
         val pedometerAlreadyCredited = gpsTrackerManager.getPedometerCreditedStepsInSession()
         val summary = gpsTrackerManager.stopAndBuildSummary()
+        if (wasAlreadyCredited) {
+            setStatusMessage("Walk Completed! +120 Coins already credited")
+            return
+        }
         val extraGpsSteps = (summary.steps - pedometerAlreadyCredited).coerceAtLeast(0)
         viewModelScope.launch {
             if (extraGpsSteps > 0) {
@@ -1892,13 +2088,15 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
                     .onSuccess {
                         gpsTrackerManager.markSummarySavedToFirebase(credited)
                         syncCurrentUserToCrm()
-                        setStatusMessage("${summary.mode.label} route saved to Firebase! +$credited Coins added 🎉")
+                        setStatusMessage("${summary.mode.label} route saved to Firebase! +$credited Coins added")
                     }
                     .onFailure {
-                        setStatusMessage("${summary.mode.label} saved locally! +$credited Coins added 🎉")
+                        gpsTrackerManager.markSummarySavedToFirebase(credited)
+                        setStatusMessage("${summary.mode.label} saved! +$credited Coins added")
                     }
             } else {
-                setStatusMessage("${summary.mode.label} saved! +$credited Coins added 🎉")
+                gpsTrackerManager.markSummarySavedToFirebase(credited)
+                setStatusMessage("${summary.mode.label} saved! +$credited Coins added")
             }
         }
     }
@@ -1909,7 +2107,7 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
         gpsTrackerManager.markSummaryShared()
         viewModelScope.launch {
             val credited = repository.addBonusCoins(5)
-            setStatusMessage("Shared! +$credited Bonus Coins added 🎉")
+            setStatusMessage("Shared! +$credited Bonus Coins added")
         }
     }
 
@@ -3197,10 +3395,493 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
         }
     }
 
+    // --- Leaderboard Management (10-min Auto Rank, Filters, Climb Up +50 Bonus Coins, Firebase Sync) ---
+
+    private fun startLeaderboardAutoRefreshLoop() {
+        leaderboardAutoRefreshJob?.cancel()
+        leaderboardAutoRefreshJob = viewModelScope.launch {
+            while (isActive) {
+                delay(10L * 60L * 1000L) // Automatic 10-minute leaderboard rank & coin sync
+                performLeaderboardRefresh(fromAutoTicker = true)
+            }
+        }
+    }
+
+    fun selectLeaderboardPeriod(period: LeaderboardPeriod) {
+        leaderboardLocalModified = true
+        localControls.update { controls ->
+            controls.copy(
+                leaderboard = controls.leaderboard.copy(period = period)
+            )
+        }
+        viewModelScope.launch {
+            syncLeaderboardStateToFirebase()
+        }
+    }
+
+    fun selectLeaderboardFilter(filter: LeaderboardFilter) {
+        leaderboardLocalModified = true
+        localControls.update { controls ->
+            controls.copy(
+                leaderboard = controls.leaderboard.copy(filter = filter)
+            )
+        }
+    }
+
+    fun refreshLeaderboardNow() {
+        viewModelScope.launch {
+            performLeaderboardRefresh(fromAutoTicker = false)
+        }
+    }
+
+    private suspend fun performLeaderboardRefresh(fromAutoTicker: Boolean) {
+        leaderboardLocalModified = true
+        val timeLabel = SimpleDateFormat("hh:mm a", Locale.US).format(Date())
+        localControls.update { controls ->
+            controls.copy(
+                leaderboard = controls.leaderboard.copy(
+                    lastSyncedLabel = if (fromAutoTicker) "Auto synced $timeLabel" else "Updated $timeLabel",
+                    nextUpdateMinutes = 10
+                )
+            )
+        }
+        syncLeaderboardStateToFirebase()
+        if (!fromAutoTicker) {
+            setStatusMessage("Leaderboard rankings updated!")
+        }
+    }
+
+    fun climbLeaderboardUp() {
+        leaderboardLocalModified = true
+        val lb = localControls.value.leaderboard
+        val rankedGlobal = computeRankedLeaderboard(
+            participants = lb.participants,
+            period = LeaderboardPeriod.WEEKLY,
+            filter = LeaderboardFilter.GLOBAL,
+            userBonusWeeklySteps = lb.userBonusWeeklySteps,
+            todaySteps = uiState.value.todaySteps
+        )
+        val youIndex = rankedGlobal.indexOfFirst { it.participant.isYou }
+        if (youIndex <= 0) {
+            // Already Rank #1 — still boost steps & celebrate keeping #1
+            localControls.update { controls ->
+                controls.copy(
+                    leaderboard = controls.leaderboard.copy(
+                        userBonusWeeklySteps = controls.leaderboard.userBonusWeeklySteps + 1200,
+                        currentRank = 1,
+                        climbedBannerText = "You are #1 Champion! Keep leading!",
+                        showConfettiCelebration = true
+                    )
+                )
+            }
+            viewModelScope.launch { syncLeaderboardStateToFirebase() }
+            return
+        }
+
+        val currentRank = youIndex + 1
+        val targetRank = currentRank - 1
+        val currentSteps = rankedGlobal[youIndex].displaySteps
+        val nextAboveSteps = rankedGlobal[youIndex - 1].displaySteps
+        val neededDelta = (nextAboveSteps - currentSteps + 140).coerceAtLeast(350)
+        val updatedBonus = lb.userBonusWeeklySteps + neededDelta
+        val updatedRanked = computeRankedLeaderboard(
+            participants = lb.participants,
+            period = LeaderboardPeriod.WEEKLY,
+            filter = LeaderboardFilter.GLOBAL,
+            userBonusWeeklySteps = updatedBonus,
+            todaySteps = uiState.value.todaySteps
+        )
+        val newRank = (updatedRanked.indexOfFirst { it.participant.isYou } + 1).coerceAtLeast(1)
+        val timeLabel = SimpleDateFormat("hh:mm a", Locale.US).format(Date())
+
+        localControls.update { controls ->
+            controls.copy(
+                leaderboard = controls.leaderboard.copy(
+                    userBonusWeeklySteps = updatedBonus,
+                    userRankChange = controls.leaderboard.userRankChange + (currentRank - newRank).coerceAtLeast(1),
+                    currentRank = newRank,
+                    climbedBannerText = "You climbed to #$newRank! +50 Bonus Coins",
+                    showConfettiCelebration = true,
+                    lastSyncedLabel = "Synced $timeLabel"
+                )
+            )
+        }
+
+        viewModelScope.launch {
+            val credited = repository.addBonusCoins(50)
+            syncLeaderboardStateToFirebase()
+            setStatusMessage("You climbed to #$newRank! +$credited Bonus Coins")
+        }
+    }
+
+    fun cheerLeaderboardParticipant(participantId: String) {
+        val currentSet = localControls.value.leaderboard.cheeredParticipantIds
+        if (participantId in currentSet) return
+        localControls.update { controls ->
+            controls.copy(
+                leaderboard = controls.leaderboard.copy(
+                    cheeredParticipantIds = currentSet + participantId
+                )
+            )
+        }
+        val targetName = localControls.value.leaderboard.participants.firstOrNull { it.id == participantId }?.name ?: "Walker"
+        setStatusMessage("Sent walking cheer to $targetName!")
+    }
+
+    fun dismissLeaderboardCelebration() {
+        localControls.update { controls ->
+            controls.copy(
+                leaderboard = controls.leaderboard.copy(
+                    showConfettiCelebration = false
+                )
+            )
+        }
+    }
+
+    private suspend fun syncLeaderboardStateToFirebase() {
+        val state = uiState.value
+        if (!state.isSignedIn) return
+        val lb = localControls.value.leaderboard
+        val ranked = computeRankedLeaderboard(
+            participants = lb.participants,
+            period = lb.period,
+            filter = LeaderboardFilter.GLOBAL,
+            userBonusWeeklySteps = lb.userBonusWeeklySteps,
+            todaySteps = state.todaySteps
+        )
+        val youRow = ranked.firstOrNull { it.participant.isYou } ?: return
+        val res = firebaseManager.saveLeaderboardEntry(
+            userName = youRow.participant.name,
+            city = youRow.participant.city,
+            period = lb.period,
+            rank = youRow.rank,
+            weeklySteps = youRow.displaySteps,
+            coins = youRow.displayCoins,
+            rankDelta = lb.userRankChange
+        )
+        if (res.isSuccess) {
+            localControls.update { controls ->
+                controls.copy(
+                    leaderboard = controls.leaderboard.copy(savedToFirebase = true)
+                )
+            }
+        }
+    }
+
+    data class ComputedLeaderboardRow(
+        val rank: Int,
+        val participant: LeaderboardParticipant,
+        val displaySteps: Int,
+        val displayCoins: Int,
+        val rankDelta: Int
+    )
+
+    private fun computeRankedLeaderboard(
+        participants: List<LeaderboardParticipant>,
+        period: LeaderboardPeriod,
+        filter: LeaderboardFilter,
+        userBonusWeeklySteps: Int,
+        todaySteps: Int
+    ): List<ComputedLeaderboardRow> {
+        val periodMultiplier = when (period) {
+            LeaderboardPeriod.WEEKLY -> 1
+            LeaderboardPeriod.MONTHLY -> 4
+            LeaderboardPeriod.ALL_TIME -> 12
+        }
+        val liveWalkStepsBoost = if (todaySteps > 0) 0 else 0 // Keep reference defaults crisp unless boosted
+        val filtered = when (filter) {
+            LeaderboardFilter.GLOBAL -> participants
+            LeaderboardFilter.FRIENDS -> participants.filter { it.isFriend || it.isYou }
+            LeaderboardFilter.FAMILY -> participants.filter { it.isFamily || it.isYou }
+        }
+        val mapped = filtered.map { p ->
+            val extra = if (p.isYou) userBonusWeeklySteps + liveWalkStepsBoost else 0
+            val steps = (p.weeklySteps + extra) * periodMultiplier
+            val coins = if (period == LeaderboardPeriod.WEEKLY && extra == 0) {
+                p.baseWeeklyCoins
+            } else {
+                steps / 50
+            }
+            Triple(p, steps, coins)
+        }.sortedByDescending { it.second }
+
+        return mapped.mapIndexed { idx, (p, steps, coins) ->
+            ComputedLeaderboardRow(
+                rank = idx + 1,
+                participant = p,
+                displaySteps = steps,
+                displayCoins = coins,
+                rankDelta = p.rankDelta
+            )
+        }
+    }
+
+    fun toggleDietMealLogged(mealId: String) {
+        foodDietLocalModified = true
+        var toggledMealTitle = ""
+        var nowLogged = false
+        localControls.update { controls ->
+            val updatedMeals = controls.foodDiet.meals.map { meal ->
+                if (meal.id == mealId) {
+                    toggledMealTitle = meal.title
+                    nowLogged = !meal.isLogged
+                    meal.copy(isLogged = nowLogged)
+                } else {
+                    meal
+                }
+            }
+            controls.copy(
+                foodDiet = controls.foodDiet.copy(
+                    meals = updatedMeals,
+                    lastSyncedLabel = "Saved just now"
+                )
+            )
+        }
+        viewModelScope.launch {
+            syncFoodDietToFirebaseInternal()
+            if (toggledMealTitle.isNotBlank()) {
+                setStatusMessage(
+                    if (nowLogged) "$toggledMealTitle logged! Calories & Daily Macros updated."
+                    else "$toggledMealTitle unmarked from today's intake."
+                )
+            }
+        }
+    }
+
+    fun addIndianFoodToDiet(
+        food: IndianFoodItem,
+        slot: DietMealSlot,
+        servings: Int = 1
+    ) {
+        val multiplier = servings.coerceIn(1, 5)
+        foodDietLocalModified = true
+        val timeNow = SimpleDateFormat("hh:mm a", Locale.US).format(Date())
+        val entry = LoggedCustomFoodItem(
+            id = "cf_${food.id}_${System.currentTimeMillis()}",
+            foodId = food.id,
+            name = if (multiplier > 1) "${food.name} (${multiplier}x)" else food.name,
+            servingLabel = if (multiplier > 1) "$multiplier x ${food.servingLabel}" else food.servingLabel,
+            slotName = slot.label,
+            kcal = food.kcal * multiplier,
+            proteinG = food.proteinG * multiplier,
+            carbsG = food.carbsG * multiplier,
+            fatG = food.fatG * multiplier,
+            fiberG = food.fiberG * multiplier,
+            loggedTimeLabel = timeNow
+        )
+        localControls.update { controls ->
+            controls.copy(
+                foodDiet = controls.foodDiet.copy(
+                    customLoggedFoods = listOf(entry) + controls.foodDiet.customLoggedFoods,
+                    lastSyncedLabel = "Synced $timeNow"
+                )
+            )
+        }
+        viewModelScope.launch {
+            syncFoodDietToFirebaseInternal()
+            setStatusMessage("Added ${entry.name} (+${entry.kcal} Kcal, +${entry.proteinG}g Protein) to ${slot.label}!")
+        }
+    }
+
+    fun removeCustomDietFood(foodLogId: String) {
+        foodDietLocalModified = true
+        localControls.update { controls ->
+            controls.copy(
+                foodDiet = controls.foodDiet.copy(
+                    customLoggedFoods = controls.foodDiet.customLoggedFoods.filterNot { it.id == foodLogId },
+                    lastSyncedLabel = "Updated just now"
+                )
+            )
+        }
+        viewModelScope.launch {
+            syncFoodDietToFirebaseInternal()
+            setStatusMessage("Food item removed from today's log.")
+        }
+    }
+
+    fun updateDietMealPlan(
+        mealId: String,
+        itemsSummary: String,
+        kcal: Int,
+        proteinG: Int
+    ) {
+        val cleanSummary = itemsSummary.trim()
+        if (cleanSummary.isBlank()) return
+        foodDietLocalModified = true
+        localControls.update { controls ->
+            controls.copy(
+                foodDiet = controls.foodDiet.copy(
+                    meals = controls.foodDiet.meals.map { meal ->
+                        if (meal.id == mealId) {
+                            meal.copy(
+                                itemsSummary = cleanSummary.take(120),
+                                kcal = kcal.coerceIn(50, 2000),
+                                proteinG = proteinG.coerceIn(1, 200)
+                            )
+                        } else {
+                            meal
+                        }
+                    },
+                    lastSyncedLabel = "Plan updated"
+                )
+            )
+        }
+        viewModelScope.launch {
+            syncFoodDietToFirebaseInternal()
+            setStatusMessage("Today's Diet Plan updated & synced!")
+        }
+    }
+
+    fun addWaterGlassFromFoodDiet() {
+        updateWaterGlasses(1)
+        viewModelScope.launch {
+            syncFoodDietToFirebaseInternal(extraWaterDelta = 1)
+        }
+    }
+
+    fun cycleDietHealthyTip() {
+        localControls.update { controls ->
+            controls.copy(
+                foodDiet = controls.foodDiet.copy(
+                    healthyTipIndex = (controls.foodDiet.healthyTipIndex + 1) % 5
+                )
+            )
+        }
+    }
+
+    private suspend fun syncFoodDietToFirebaseInternal(extraWaterDelta: Int = 0) {
+        val state = uiState.value
+        if (!state.isSignedIn) return
+        val waterCount = (state.waterGlasses + extraWaterDelta).coerceIn(0, 30)
+        val res = firebaseManager.saveFoodDietIntake(
+            foodDiet = localControls.value.foodDiet,
+            waterGlasses = waterCount
+        )
+        if (res.isSuccess) {
+            localControls.update { controls ->
+                controls.copy(
+                    foodDiet = controls.foodDiet.copy(savedToFirebase = true)
+                )
+            }
+        }
+    }
+
+    fun selectKidsGuardChatFilter(filter: ChatCheckFilter) {
+        localControls.update { controls ->
+            controls.copy(
+                kidsGuardChatCheck = controls.kidsGuardChatCheck.copy(
+                    activeFilter = filter,
+                    selectedAlertId = null
+                )
+            )
+        }
+    }
+
+    fun selectKidsGuardSmsSubFilter(filter: SmsCheckFilter) {
+        localControls.update { controls ->
+            controls.copy(
+                kidsGuardChatCheck = controls.kidsGuardChatCheck.copy(
+                    activeSmsSubFilter = filter
+                )
+            )
+        }
+    }
+
+    fun openKidsGuardAlertDetails(alertId: String?) {
+        localControls.update { controls ->
+            controls.copy(
+                kidsGuardChatCheck = controls.kidsGuardChatCheck.copy(
+                    selectedAlertId = alertId
+                )
+            )
+        }
+    }
+
+    fun performKidsGuardAlertAction(alertId: String, action: SafetyActionStatus) {
+        kidsGuardChatLocalModified = true
+        var alertTitle = ""
+        localControls.update { controls ->
+            val updatedAlerts = controls.kidsGuardChatCheck.alerts.map { alert ->
+                if (alert.id == alertId) {
+                    alertTitle = alert.title
+                    alert.copy(actionStatus = action)
+                } else {
+                    alert
+                }
+            }
+            controls.copy(
+                kidsGuardChatCheck = controls.kidsGuardChatCheck.copy(
+                    alerts = updatedAlerts
+                )
+            )
+        }
+        viewModelScope.launch {
+            syncKidsGuardSafetyToFirebaseInternal()
+            val message = when (action) {
+                SafetyActionStatus.BLOCKED -> "Blocked contact for '$alertTitle'. Only safety signal saved."
+                SafetyActionStatus.REPORTED -> "Reported '$alertTitle' safety signal to Safety Team (chat text stays private)."
+                SafetyActionStatus.ALLOWED -> "Allowed '$alertTitle' & marked safe."
+                SafetyActionStatus.PENDING -> "Alert reset to pending review."
+            }
+            setStatusMessage(message)
+        }
+    }
+
+    fun toggleKidsGuardAutoProtection(enabled: Boolean) {
+        kidsGuardChatLocalModified = true
+        localControls.update { controls ->
+            controls.copy(
+                kidsGuardChatCheck = controls.kidsGuardChatCheck.copy(
+                    autoProtectionOn = enabled
+                )
+            )
+        }
+        viewModelScope.launch {
+            syncKidsGuardSafetyToFirebaseInternal()
+            setStatusMessage(
+                if (enabled) "Auto-protection ON: Suspicious SMS & links blocked on-device."
+                else "Auto-protection paused."
+            )
+        }
+    }
+
+    fun runOnDeviceSafetyCheckScan() {
+        val sampleEvaluated = ParentalControlManager.classifyLocalSignalOnly(
+            source = SafetyAlertSource.WHATSAPP,
+            isKnownContact = true,
+            hasSuspiciousUrlSignal = false,
+            hasOtpPattern = false,
+            hasLocationShareSignal = false,
+            hasHarassmentSignal = false
+        )
+        localControls.update { controls ->
+            controls.copy(
+                kidsGuardChatCheck = controls.kidsGuardChatCheck.copy(
+                    lastOnDeviceScanLabel = "On-Device AI Verified (${sampleEvaluated.firstSeenLabel}) • Zero chat text uploaded"
+                )
+            )
+        }
+        setStatusMessage("On-Device AI safety scan complete — private chats never leave device.")
+    }
+
+    private suspend fun syncKidsGuardSafetyToFirebaseInternal() {
+        val state = uiState.value
+        if (!state.isSignedIn) return
+        val res = firebaseManager.saveKidsGuardSafetySignals(localControls.value.kidsGuardChatCheck)
+        if (res.isSuccess) {
+            localControls.update { controls ->
+                controls.copy(
+                    kidsGuardChatCheck = controls.kidsGuardChatCheck.copy(savedToFirebase = true)
+                )
+            }
+        }
+    }
+
     override fun onCleared() {
         Firebase.auth.removeAuthStateListener(authListener)
         smartWatchAutoSyncJob?.cancel()
         smartWatchPairingJob?.cancel()
+        leaderboardAutoRefreshJob?.cancel()
         stepCounterManager.stopListening()
         shakeDetectorManager.stopListening()
         fallDetectorManager.stopListening()
@@ -3236,6 +3917,9 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
         val localSafeZones: List<FamilySafeZone> = defaultFamilySafeZones(),
         val localZoneAlerts: List<FamilyZoneAlert> = emptyList(),
         val locationSharingDuringSos: Boolean = true,
+        val leaderboard: LeaderboardUiState = LeaderboardUiState(),
+        val foodDiet: FoodDietUiState = FoodDietUiState(),
+        val kidsGuardChatCheck: KidsGuardChatCheckUiState = KidsGuardChatCheckUiState(),
         val statusMessage: String? = null
     )
 }

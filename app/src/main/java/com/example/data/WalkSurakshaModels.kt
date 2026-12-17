@@ -53,6 +53,8 @@ sealed interface AppDestination {
     data object ParentalControl : AppDestination
     data object Closing : AppDestination
     data object SmartWatchConnect : AppDestination
+    data object FoodDiet : AppDestination
+    data object KidsGuardChatCheck : AppDestination
 }
 
 @Immutable
@@ -437,16 +439,72 @@ data class LiveGpsSessionState(
     val isTracking: Boolean = false,
     val isPaused: Boolean = false,
     val mode: GpsWalkMode = GpsWalkMode.WALK,
-    val routePoints: List<GpsPoint> = emptyList(),
-    val distanceKm: Float = 0f,
-    val elapsedSeconds: Int = 0,
-    val speedKmHr: Float = 0f,
-    val caloriesKcal: Int = 0,
-    val stepsCount: Int = 0,
-    val hasGpsFix: Boolean = false,
-    val gpsStatusText: String = "Ready for GPS Walk or Run",
+    val routePoints: List<GpsPoint> = HyderabadWalkingRoute.pointsForProgress(1.20f / 2.10f),
+    val distanceKm: Float = 2.10f,
+    val targetDistanceKm: Float = 2.10f,
+    val completedKm: Float = 1.20f,
+    val remainingKm: Float = 0.90f,
+    val elapsedSeconds: Int = 1518, // 00:25:18
+    val speedKmHr: Float = 5.2f,
+    val caloriesKcal: Int = 118,
+    val stepsCount: Int = 2845,
+    val heartRateBpm: Int = 82,
+    val accuracyMeters: Int = 3,
+    val paceLabel: String = "7:30",
+    val paceSamples: List<Float> = listOf(7.8f, 7.2f, 7.0f, 7.4f, 6.8f, 6.5f, 7.0f, 7.2f),
+    val priyaAheadMeters: Int = 120,
+    val routeReachedFinish: Boolean = false,
+    val isCompletionRewardSaved: Boolean = false,
+    val hasGpsFix: Boolean = true,
+    val gpsStatusText: String = "GPS Active • Accuracy ±3 m",
     val summary: GpsWalkSummary? = null
 )
+
+object HyderabadWalkingRoute {
+    // 11-node Hyderabad walking route: MG Road -> KBR Park -> Banjara Hills -> Raj Bhavan Rd -> Necklace Sagar Lake
+    val waypoints: List<Pair<Double, Double>> = listOf(
+        17.4065 to 78.3860, // 0.00 Start - MG Road
+        17.4084 to 78.3935, // 0.10
+        17.4106 to 78.4018, // 0.20 KBR Park Edge
+        17.4125 to 78.4102, // 0.30
+        17.4148 to 78.4190, // 0.40
+        17.4169 to 78.4275, // 0.50
+        17.4188 to 78.4362, // 0.60 Live Junction (~1.20 km)
+        17.4204 to 78.4448, // 0.70 Banjara Hills / Raj Bhavan Rd
+        17.4216 to 78.4535, // 0.80
+        17.4225 to 78.4618, // 0.90 Necklace Rd
+        17.4232 to 78.4695  // 1.00 Finish - Necklace Sagar Lake
+    )
+
+    fun interpolateCoordinate(progress: Float): Pair<Double, Double> {
+        val clamped = progress.coerceIn(0f, 1f)
+        val scaled = clamped * (waypoints.size - 1)
+        val idx = scaled.toInt().coerceIn(0, waypoints.lastIndex - 1)
+        val localT = (scaled - idx).coerceIn(0f, 1f)
+        val a = waypoints[idx]
+        val b = waypoints[idx + 1]
+        val lat = a.first + (b.first - a.first) * localT
+        val lng = a.second + (b.second - a.second) * localT
+        return lat to lng
+    }
+
+    fun pointsForProgress(progress: Float): List<GpsPoint> {
+        val clamped = progress.coerceIn(0f, 1f)
+        val list = mutableListOf<GpsPoint>()
+        val scaled = clamped * (waypoints.size - 1)
+        val fullIdx = scaled.toInt().coerceIn(0, waypoints.lastIndex)
+        for (i in 0..fullIdx) {
+            val pt = waypoints[i]
+            list.add(GpsPoint(pt.first, pt.second))
+        }
+        val interp = interpolateCoordinate(clamped)
+        if (list.lastOrNull()?.latitude != interp.first || list.lastOrNull()?.longitude != interp.second) {
+            list.add(GpsPoint(interp.first, interp.second))
+        }
+        return list
+    }
+}
+
 
 @Immutable
 data class PedometerState(
@@ -638,6 +696,9 @@ data class WalkSurakshaUiState(
     val bmiHistory: List<BmiRecord> = emptyList(),
     val safeZones: List<FamilySafeZone> = defaultFamilySafeZones(),
     val zoneAlerts: List<FamilyZoneAlert> = emptyList(),
+    val leaderboard: LeaderboardUiState = LeaderboardUiState(),
+    val foodDiet: FoodDietUiState = FoodDietUiState(),
+    val kidsGuardChatCheck: KidsGuardChatCheckUiState = KidsGuardChatCheckUiState(),
     val statusBannerMessage: String? = null
 ) {
     val doubleCoinsActive: Boolean
@@ -1649,3 +1710,738 @@ data class SmartWatchConnectUiState(
             return "${h}h ${m}m"
         }
 }
+
+enum class LeaderboardPeriod(val label: String, val badgeDateRange: String) {
+    WEEKLY("Weekly", "14 Apr - 20 Apr"),
+    MONTHLY("Monthly", "April 2026"),
+    ALL_TIME("All Time", "All Seasons")
+}
+
+enum class LeaderboardFilter(val label: String) {
+    GLOBAL("Global"),
+    FRIENDS("Friends"),
+    FAMILY("Family")
+}
+
+@Immutable
+data class LeaderboardParticipant(
+    val id: String,
+    val name: String,
+    val city: String,
+    val weeklySteps: Int,
+    val baseWeeklyCoins: Int,
+    val rankDelta: Int,
+    val avatarKey: String,
+    val isYou: Boolean = false,
+    val isFriend: Boolean = false,
+    val isFamily: Boolean = false
+)
+
+fun defaultLeaderboardParticipants(currentUserName: String = "Ramesh Kumar"): List<LeaderboardParticipant> {
+    val resolvedName = currentUserName.trim().let {
+        if (it.isBlank() || it.equals("Sai", ignoreCase = true)) "Ramesh Kumar" else it
+    }
+    return listOf(
+        LeaderboardParticipant(
+            id = "lb_arjun",
+            name = "Arjun Sharma",
+            city = "Hyderabad",
+            weeklySteps = 52480,
+            baseWeeklyCoins = 1250,
+            rankDelta = 1,
+            avatarKey = "arjun",
+            isFriend = true,
+            isFamily = false
+        ),
+        LeaderboardParticipant(
+            id = "lb_priya",
+            name = "Priya Patel",
+            city = "Bengaluru",
+            weeklySteps = 48320,
+            baseWeeklyCoins = 1100,
+            rankDelta = 1,
+            avatarKey = "priya",
+            isFriend = true,
+            isFamily = true
+        ),
+        LeaderboardParticipant(
+            id = "lb_rahul",
+            name = "Rahul Verma",
+            city = "Chennai",
+            weeklySteps = 45670,
+            baseWeeklyCoins = 980,
+            rankDelta = 2,
+            avatarKey = "rahul",
+            isFriend = true,
+            isFamily = false
+        ),
+        LeaderboardParticipant(
+            id = "lb_sneha",
+            name = "Sneha Reddy",
+            city = "Pune",
+            weeklySteps = 42150,
+            baseWeeklyCoins = 875,
+            rankDelta = 2,
+            avatarKey = "sneha",
+            isFriend = true,
+            isFamily = false
+        ),
+        LeaderboardParticipant(
+            id = "lb_amit",
+            name = "Amit Kumar",
+            city = "Delhi",
+            weeklySteps = 39840,
+            baseWeeklyCoins = 820,
+            rankDelta = 1,
+            avatarKey = "amit",
+            isFriend = true,
+            isFamily = false
+        ),
+        LeaderboardParticipant(
+            id = "lb_kavitha",
+            name = "Kavitha Nair",
+            city = "Kochi",
+            weeklySteps = 37920,
+            baseWeeklyCoins = 760,
+            rankDelta = 1,
+            avatarKey = "kavitha",
+            isFriend = false,
+            isFamily = true
+        ),
+        LeaderboardParticipant(
+            id = "lb_you",
+            name = resolvedName,
+            city = "Hyderabad",
+            weeklySteps = 35260,
+            baseWeeklyCoins = 720,
+            rankDelta = 2,
+            avatarKey = "ramesh",
+            isYou = true,
+            isFriend = true,
+            isFamily = true
+        ),
+        LeaderboardParticipant(
+            id = "lb_vikram",
+            name = "Vikram Singh",
+            city = "Jaipur",
+            weeklySteps = 33410,
+            baseWeeklyCoins = 680,
+            rankDelta = -1,
+            avatarKey = "vikram",
+            isFriend = true,
+            isFamily = false
+        ),
+        LeaderboardParticipant(
+            id = "lb_ananya",
+            name = "Ananya Iyer",
+            city = "Mumbai",
+            weeklySteps = 31780,
+            baseWeeklyCoins = 640,
+            rankDelta = 1,
+            avatarKey = "ananya",
+            isFriend = false,
+            isFamily = true
+        ),
+        LeaderboardParticipant(
+            id = "lb_suresh",
+            name = "Suresh Gupta",
+            city = "Lucknow",
+            weeklySteps = 30120,
+            baseWeeklyCoins = 600,
+            rankDelta = -2,
+            avatarKey = "suresh",
+            isFriend = false,
+            isFamily = true
+        )
+    )
+}
+
+@Immutable
+data class LeaderboardUiState(
+    val period: LeaderboardPeriod = LeaderboardPeriod.WEEKLY,
+    val filter: LeaderboardFilter = LeaderboardFilter.GLOBAL,
+    val participants: List<LeaderboardParticipant> = defaultLeaderboardParticipants(),
+    val userBonusWeeklySteps: Int = 0,
+    val userRankChange: Int = 2,
+    val currentRank: Int = 7,
+    val climbedBannerText: String? = null,
+    val showConfettiCelebration: Boolean = false,
+    val cheeredParticipantIds: Set<String> = emptySet(),
+    val lastSyncedLabel: String = "Updated just now",
+    val nextUpdateMinutes: Int = 10,
+    val savedToFirebase: Boolean = false
+)
+
+enum class DietMealSlot(val label: String, val defaultTime: String) {
+    BREAKFAST("Breakfast", "7:30 AM"),
+    LUNCH("Lunch", "1:00 PM"),
+    EVENING_SNACK("Evening Snack", "5:00 PM"),
+    DINNER("Dinner", "8:00 PM")
+}
+
+enum class DietFoodCategory(val label: String) {
+    ALL("All"),
+    SOUTH_INDIAN("South Indian"),
+    MEALS_DAL("Rice, Roti & Dal"),
+    PROTEIN_SNACKS("Protein & Snacks"),
+    DRINKS_SALAD("Salads & Drinks")
+}
+
+@Immutable
+data class IndianFoodItem(
+    val id: String,
+    val name: String,
+    val category: DietFoodCategory,
+    val servingLabel: String,
+    val kcal: Int,
+    val proteinG: Int,
+    val carbsG: Int,
+    val fatG: Int,
+    val fiberG: Int,
+    val defaultSlot: DietMealSlot
+)
+
+@Immutable
+data class DietMealPlanItem(
+    val id: String,
+    val slot: DietMealSlot,
+    val title: String,
+    val timeLabel: String,
+    val itemsSummary: String,
+    val kcal: Int,
+    val proteinG: Int,
+    val carbsG: Int,
+    val fatG: Int,
+    val fiberG: Int,
+    val isLogged: Boolean
+)
+
+@Immutable
+data class LoggedCustomFoodItem(
+    val id: String = "",
+    val foodId: String = "",
+    val name: String = "",
+    val servingLabel: String = "",
+    val slotName: String = DietMealSlot.LUNCH.label,
+    val kcal: Int = 0,
+    val proteinG: Int = 0,
+    val carbsG: Int = 0,
+    val fatG: Int = 0,
+    val fiberG: Int = 0,
+    val loggedTimeLabel: String = "Just now"
+)
+
+fun defaultDietMeals(): List<DietMealPlanItem> = listOf(
+    DietMealPlanItem(
+        id = "meal_breakfast",
+        slot = DietMealSlot.BREAKFAST,
+        title = "Breakfast",
+        timeLabel = "7:30 AM",
+        itemsSummary = "Idli (2), Sambar, Chutney, Sprouts Salad",
+        kcal = 320,
+        proteinG = 12,
+        carbsG = 48,
+        fatG = 7,
+        fiberG = 6,
+        isLogged = true
+    ),
+    DietMealPlanItem(
+        id = "meal_lunch",
+        slot = DietMealSlot.LUNCH,
+        title = "Lunch",
+        timeLabel = "1:00 PM",
+        itemsSummary = "Brown Rice, Dal, Sabzi, Roti (2), Curd, Salad",
+        kcal = 540,
+        proteinG = 24,
+        carbsG = 74,
+        fatG = 15,
+        fiberG = 9,
+        isLogged = true
+    ),
+    DietMealPlanItem(
+        id = "meal_snack",
+        slot = DietMealSlot.EVENING_SNACK,
+        title = "Evening Snack",
+        timeLabel = "5:00 PM",
+        itemsSummary = "Roasted Makhana, Mixed Nuts, Green Tea",
+        kcal = 150,
+        proteinG = 6,
+        carbsG = 18,
+        fatG = 6,
+        fiberG = 3,
+        isLogged = false
+    ),
+    DietMealPlanItem(
+        id = "meal_dinner",
+        slot = DietMealSlot.DINNER,
+        title = "Dinner",
+        timeLabel = "8:00 PM",
+        itemsSummary = "Veg Khichdi, Paneer Tikka, Salad, Buttermilk",
+        kcal = 380,
+        proteinG = 18,
+        carbsG = 52,
+        fatG = 10,
+        fiberG = 5,
+        isLogged = false
+    )
+)
+
+fun defaultIndianFoodDatabase(): List<IndianFoodItem> = listOf(
+    IndianFoodItem(
+        id = "food_idli",
+        name = "Idli (2 pcs) with Sambar",
+        category = DietFoodCategory.SOUTH_INDIAN,
+        servingLabel = "2 pcs + 1 bowl",
+        kcal = 180,
+        proteinG = 7,
+        carbsG = 32,
+        fatG = 2,
+        fiberG = 4,
+        defaultSlot = DietMealSlot.BREAKFAST
+    ),
+    IndianFoodItem(
+        id = "food_plain_dosa",
+        name = "Plain Dosa with Chutney",
+        category = DietFoodCategory.SOUTH_INDIAN,
+        servingLabel = "1 dosa",
+        kcal = 210,
+        proteinG = 5,
+        carbsG = 36,
+        fatG = 5,
+        fiberG = 2,
+        defaultSlot = DietMealSlot.BREAKFAST
+    ),
+    IndianFoodItem(
+        id = "food_masala_dosa",
+        name = "Masala Dosa",
+        category = DietFoodCategory.SOUTH_INDIAN,
+        servingLabel = "1 crisp dosa",
+        kcal = 340,
+        proteinG = 8,
+        carbsG = 52,
+        fatG = 11,
+        fiberG = 4,
+        defaultSlot = DietMealSlot.BREAKFAST
+    ),
+    IndianFoodItem(
+        id = "food_poha",
+        name = "Kanda Poha with Peanuts",
+        category = DietFoodCategory.SOUTH_INDIAN,
+        servingLabel = "1 bowl (200g)",
+        kcal = 250,
+        proteinG = 6,
+        carbsG = 42,
+        fatG = 6,
+        fiberG = 3,
+        defaultSlot = DietMealSlot.BREAKFAST
+    ),
+    IndianFoodItem(
+        id = "food_upma",
+        name = "Vegetable Rava Upma",
+        category = DietFoodCategory.SOUTH_INDIAN,
+        servingLabel = "1 bowl (200g)",
+        kcal = 230,
+        proteinG = 6,
+        carbsG = 38,
+        fatG = 6,
+        fiberG = 3,
+        defaultSlot = DietMealSlot.BREAKFAST
+    ),
+    IndianFoodItem(
+        id = "food_moong_chilla",
+        name = "Moong Dal Chilla (2 pcs)",
+        category = DietFoodCategory.PROTEIN_SNACKS,
+        servingLabel = "2 chillas",
+        kcal = 240,
+        proteinG = 14,
+        carbsG = 30,
+        fatG = 6,
+        fiberG = 5,
+        defaultSlot = DietMealSlot.BREAKFAST
+    ),
+    IndianFoodItem(
+        id = "food_brown_rice",
+        name = "Brown Rice (Steamed)",
+        category = DietFoodCategory.MEALS_DAL,
+        servingLabel = "1 cup (180g)",
+        kcal = 215,
+        proteinG = 5,
+        carbsG = 44,
+        fatG = 2,
+        fiberG = 4,
+        defaultSlot = DietMealSlot.LUNCH
+    ),
+    IndianFoodItem(
+        id = "food_steamed_rice",
+        name = "Steamed White Rice",
+        category = DietFoodCategory.MEALS_DAL,
+        servingLabel = "1 cup (180g)",
+        kcal = 205,
+        proteinG = 4,
+        carbsG = 45,
+        fatG = 1,
+        fiberG = 1,
+        defaultSlot = DietMealSlot.LUNCH
+    ),
+    IndianFoodItem(
+        id = "food_roti",
+        name = "Whole Wheat Roti / Chapati",
+        category = DietFoodCategory.MEALS_DAL,
+        servingLabel = "2 rotis",
+        kcal = 170,
+        proteinG = 6,
+        carbsG = 34,
+        fatG = 2,
+        fiberG = 4,
+        defaultSlot = DietMealSlot.LUNCH
+    ),
+    IndianFoodItem(
+        id = "food_dal_tadka",
+        name = "Toor Dal Tadka",
+        category = DietFoodCategory.MEALS_DAL,
+        servingLabel = "1 katori (150g)",
+        kcal = 180,
+        proteinG = 9,
+        carbsG = 24,
+        fatG = 5,
+        fiberG = 5,
+        defaultSlot = DietMealSlot.LUNCH
+    ),
+    IndianFoodItem(
+        id = "food_veg_khichdi",
+        name = "Moong Veg Khichdi",
+        category = DietFoodCategory.MEALS_DAL,
+        servingLabel = "1 bowl (250g)",
+        kcal = 290,
+        proteinG = 11,
+        carbsG = 46,
+        fatG = 6,
+        fiberG = 6,
+        defaultSlot = DietMealSlot.DINNER
+    ),
+    IndianFoodItem(
+        id = "food_rajma_chawal",
+        name = "Rajma Masala Bowl",
+        category = DietFoodCategory.MEALS_DAL,
+        servingLabel = "1 katori (180g)",
+        kcal = 220,
+        proteinG = 11,
+        carbsG = 32,
+        fatG = 5,
+        fiberG = 7,
+        defaultSlot = DietMealSlot.LUNCH
+    ),
+    IndianFoodItem(
+        id = "food_paneer_tikka",
+        name = "Grilled Paneer Tikka",
+        category = DietFoodCategory.PROTEIN_SNACKS,
+        servingLabel = "150g (6 cubes)",
+        kcal = 265,
+        proteinG = 18,
+        carbsG = 8,
+        fatG = 17,
+        fiberG = 2,
+        defaultSlot = DietMealSlot.DINNER
+    ),
+    IndianFoodItem(
+        id = "food_sprouts_salad",
+        name = "Moong Sprouts Salad",
+        category = DietFoodCategory.DRINKS_SALAD,
+        servingLabel = "1 bowl (120g)",
+        kcal = 135,
+        proteinG = 9,
+        carbsG = 20,
+        fatG = 2,
+        fiberG = 6,
+        defaultSlot = DietMealSlot.BREAKFAST
+    ),
+    IndianFoodItem(
+        id = "food_roasted_makhana",
+        name = "Roasted Makhana & Almonds",
+        category = DietFoodCategory.PROTEIN_SNACKS,
+        servingLabel = "1 cup (40g)",
+        kcal = 150,
+        proteinG = 6,
+        carbsG = 18,
+        fatG = 6,
+        fiberG = 3,
+        defaultSlot = DietMealSlot.EVENING_SNACK
+    ),
+    IndianFoodItem(
+        id = "food_curd",
+        name = "Fresh Home Curd (Dahi)",
+        category = DietFoodCategory.DRINKS_SALAD,
+        servingLabel = "1 katori (150g)",
+        kcal = 98,
+        proteinG = 6,
+        carbsG = 8,
+        fatG = 4,
+        fiberG = 0,
+        defaultSlot = DietMealSlot.LUNCH
+    ),
+    IndianFoodItem(
+        id = "food_buttermilk",
+        name = "Spiced Buttermilk (Chaas)",
+        category = DietFoodCategory.DRINKS_SALAD,
+        servingLabel = "1 tall glass (250ml)",
+        kcal = 55,
+        proteinG = 3,
+        carbsG = 5,
+        fatG = 2,
+        fiberG = 0,
+        defaultSlot = DietMealSlot.DINNER
+    ),
+    IndianFoodItem(
+        id = "food_fruit_bowl",
+        name = "Seasonal Fruit Bowl (Guava, Apple, Papaya)",
+        category = DietFoodCategory.DRINKS_SALAD,
+        servingLabel = "1 bowl (180g)",
+        kcal = 110,
+        proteinG = 2,
+        carbsG = 26,
+        fatG = 1,
+        fiberG = 5,
+        defaultSlot = DietMealSlot.EVENING_SNACK
+    )
+)
+
+@Immutable
+data class FoodDietUiState(
+    val date: String = WalkSurakshaCatalog.istDateDaysAgo(0),
+    val calorieGoal: Int = 2000,
+    val proteinGoalG: Int = 120,
+    val carbsGoalG: Int = 250,
+    val fatGoalG: Int = 70,
+    val fiberGoalG: Int = 30,
+    // Baseline mid-morning nutrition (protein shake + fruit bowl = 380 Kcal, 42g P, 23g C, 16g F, 3g Fiber)
+    // Combined with default Breakfast (320) + Lunch (540), starts cleanly at 1,240 / 2,000 Kcal (62%),
+    // 78g / 120g Protein (65%), 145g / 250g Carbs (58%), 38g / 70g Fat (54%), 18g / 30g Fiber.
+    val baselineKcal: Int = 380,
+    val baselineProteinG: Int = 42,
+    val baselineCarbsG: Int = 23,
+    val baselineFatG: Int = 16,
+    val baselineFiberG: Int = 3,
+    val meals: List<DietMealPlanItem> = defaultDietMeals(),
+    val customLoggedFoods: List<LoggedCustomFoodItem> = emptyList(),
+    val indianFoodsCatalog: List<IndianFoodItem> = defaultIndianFoodDatabase(),
+    val healthyTipIndex: Int = 0,
+    val savedToFirebase: Boolean = false,
+    val lastSyncedLabel: String = "Synced just now"
+) {
+    val totalKcal: Int
+        get() = baselineKcal + meals.filter { it.isLogged }.sumOf { it.kcal } + customLoggedFoods.sumOf { it.kcal }
+
+    val remainingKcal: Int
+        get() = (calorieGoal - totalKcal).coerceAtLeast(0)
+
+    val caloriePercent: Int
+        get() = ((totalKcal.toFloat() / calorieGoal.coerceAtLeast(1)) * 100f).toInt().coerceIn(0, 100)
+
+    val calorieProgress: Float
+        get() = (totalKcal.toFloat() / calorieGoal.coerceAtLeast(1)).coerceIn(0f, 1f)
+
+    val proteinG: Int
+        get() = baselineProteinG + meals.filter { it.isLogged }.sumOf { it.proteinG } + customLoggedFoods.sumOf { it.proteinG }
+
+    val carbsG: Int
+        get() = baselineCarbsG + meals.filter { it.isLogged }.sumOf { it.carbsG } + customLoggedFoods.sumOf { it.carbsG }
+
+    val fatG: Int
+        get() = baselineFatG + meals.filter { it.isLogged }.sumOf { it.fatG } + customLoggedFoods.sumOf { it.fatG }
+
+    val fiberG: Int
+        get() = baselineFiberG + meals.filter { it.isLogged }.sumOf { it.fiberG } + customLoggedFoods.sumOf { it.fiberG }
+
+    val dietHealthScore: Int
+        get() {
+            val loggedCount = meals.count { it.isLogged }
+            val extraCount = customLoggedFoods.size.coerceAtMost(4)
+            return (74 + loggedCount * 4 + extraCount * 2).coerceIn(60, 98)
+        }
+}
+
+enum class ChatCheckFilter(val label: String) {
+    ALL_ALERTS("All Alerts"),
+    WHATSAPP("WhatsApp"),
+    SMS("SMS")
+}
+
+enum class SmsCheckFilter(val label: String) {
+    ALL("All"),
+    SPAM("Spam"),
+    STRANGER("Stranger"),
+    LINKS("Links")
+}
+
+enum class SafetyAlertSource(val label: String) {
+    WHATSAPP("WhatsApp"),
+    SMS("SMS")
+}
+
+enum class SafetyRiskLevel(val badgeLabel: String) {
+    HIGH("HIGH RISK"),
+    MEDIUM("MEDIUM"),
+    LOW("LOW RISK")
+}
+
+enum class SafetyAlertCategory {
+    UNKNOWN_CONTACT,
+    INAPPROPRIATE_WORDS,
+    LOCATION_SHARING,
+    NEW_GROUP,
+    SUSPICIOUS_LINK,
+    OTP_SHARING,
+    STRANGER_SMS,
+    BULLYING
+}
+
+enum class SafetySenderType(val label: String) {
+    UNKNOWN("Unknown"),
+    KNOWN("Known")
+}
+
+enum class SafetyActionStatus(val label: String) {
+    PENDING("Pending"),
+    BLOCKED("Blocked"),
+    REPORTED("Reported"),
+    ALLOWED("Allowed")
+}
+
+@Immutable
+data class KidsGuardChatAlert(
+    val id: String,
+    val source: SafetyAlertSource,
+    val title: String,
+    val category: SafetyAlertCategory,
+    val riskLevel: SafetyRiskLevel,
+    val senderType: SafetySenderType,
+    val firstSeenLabel: String,
+    val maskedPreviewLabel: String,
+    val riskSignalSummary: String,
+    val useBlockPrimaryAction: Boolean,
+    val smsSubTags: Set<SmsCheckFilter> = emptySet(),
+    val actionStatus: SafetyActionStatus = SafetyActionStatus.PENDING
+)
+
+fun defaultKidsGuardChatAlerts(): List<KidsGuardChatAlert> = listOf(
+    KidsGuardChatAlert(
+        id = "alert_wa_unknown",
+        source = SafetyAlertSource.WHATSAPP,
+        title = "Unknown Contact",
+        category = SafetyAlertCategory.UNKNOWN_CONTACT,
+        riskLevel = SafetyRiskLevel.HIGH,
+        senderType = SafetySenderType.UNKNOWN,
+        firstSeenLabel = "Today, 8:24 AM",
+        maskedPreviewLabel = "Chat preview hidden for privacy",
+        riskSignalSummary = "Stranger contact + suspicious link",
+        useBlockPrimaryAction = true
+    ),
+    KidsGuardChatAlert(
+        id = "alert_wa_words",
+        source = SafetyAlertSource.WHATSAPP,
+        title = "Inappropriate Words Detected",
+        category = SafetyAlertCategory.INAPPROPRIATE_WORDS,
+        riskLevel = SafetyRiskLevel.MEDIUM,
+        senderType = SafetySenderType.KNOWN,
+        firstSeenLabel = "Today, 7:15 AM",
+        maskedPreviewLabel = "Content masked • Tap to review safely",
+        riskSignalSummary = "On-device word safety flag (Sender: Known)",
+        useBlockPrimaryAction = false
+    ),
+    KidsGuardChatAlert(
+        id = "alert_wa_location",
+        source = SafetyAlertSource.WHATSAPP,
+        title = "Location Sharing Attempt",
+        category = SafetyAlertCategory.LOCATION_SHARING,
+        riskLevel = SafetyRiskLevel.HIGH,
+        senderType = SafetySenderType.UNKNOWN,
+        firstSeenLabel = "Yesterday, 6:40 PM",
+        maskedPreviewLabel = "Shared location hidden for safety",
+        riskSignalSummary = "Live GPS pin request from Unknown sender",
+        useBlockPrimaryAction = true
+    ),
+    KidsGuardChatAlert(
+        id = "alert_wa_group",
+        source = SafetyAlertSource.WHATSAPP,
+        title = "New Group Added",
+        category = SafetyAlertCategory.NEW_GROUP,
+        riskLevel = SafetyRiskLevel.LOW,
+        senderType = SafetySenderType.KNOWN,
+        firstSeenLabel = "Yesterday, 4:12 PM",
+        maskedPreviewLabel = "Group name hidden • Safe preview",
+        riskSignalSummary = "Added to new chat group (Sender: Known)",
+        useBlockPrimaryAction = false
+    ),
+    KidsGuardChatAlert(
+        id = "alert_sms_link",
+        source = SafetyAlertSource.SMS,
+        title = "Suspicious Link in SMS",
+        category = SafetyAlertCategory.SUSPICIOUS_LINK,
+        riskLevel = SafetyRiskLevel.HIGH,
+        senderType = SafetySenderType.UNKNOWN,
+        firstSeenLabel = "Today, 9:02 AM",
+        maskedPreviewLabel = "Message & link hidden for safety",
+        riskSignalSummary = "Phishing short-link signal from Unknown sender",
+        useBlockPrimaryAction = true,
+        smsSubTags = setOf(SmsCheckFilter.SPAM, SmsCheckFilter.LINKS)
+    ),
+    KidsGuardChatAlert(
+        id = "alert_sms_otp",
+        source = SafetyAlertSource.SMS,
+        title = "OTP Sharing Attempt",
+        category = SafetyAlertCategory.OTP_SHARING,
+        riskLevel = SafetyRiskLevel.HIGH,
+        senderType = SafetySenderType.UNKNOWN,
+        firstSeenLabel = "Today, 8:17 AM",
+        maskedPreviewLabel = "Sensitive content protected",
+        riskSignalSummary = "OTP / verification code lure detected locally",
+        useBlockPrimaryAction = true,
+        smsSubTags = setOf(SmsCheckFilter.SPAM, SmsCheckFilter.STRANGER)
+    ),
+    KidsGuardChatAlert(
+        id = "alert_sms_stranger",
+        source = SafetyAlertSource.SMS,
+        title = "Unknown Number Message",
+        category = SafetyAlertCategory.STRANGER_SMS,
+        riskLevel = SafetyRiskLevel.MEDIUM,
+        senderType = SafetySenderType.UNKNOWN,
+        firstSeenLabel = "Yesterday, 7:28 PM",
+        maskedPreviewLabel = "Number masked • Preview hidden",
+        riskSignalSummary = "Unsaved number SMS ping (Sender: Unknown)",
+        useBlockPrimaryAction = false,
+        smsSubTags = setOf(SmsCheckFilter.STRANGER)
+    ),
+    KidsGuardChatAlert(
+        id = "alert_sms_bullying",
+        source = SafetyAlertSource.SMS,
+        title = "Bullying Language Detected",
+        category = SafetyAlertCategory.BULLYING,
+        riskLevel = SafetyRiskLevel.MEDIUM,
+        senderType = SafetySenderType.KNOWN,
+        firstSeenLabel = "Yesterday, 5:03 PM",
+        maskedPreviewLabel = "Content masked • Tap to review safely",
+        riskSignalSummary = "Harassment tone flagged on-device (Sender: Known)",
+        useBlockPrimaryAction = false,
+        smsSubTags = setOf(SmsCheckFilter.SPAM)
+    )
+)
+
+@Immutable
+data class KidsGuardChatCheckUiState(
+    val activeFilter: ChatCheckFilter = ChatCheckFilter.ALL_ALERTS,
+    val activeSmsSubFilter: SmsCheckFilter = SmsCheckFilter.ALL,
+    val selectedAlertId: String? = null,
+    val alerts: List<KidsGuardChatAlert> = defaultKidsGuardChatAlerts(),
+    val autoProtectionOn: Boolean = true,
+    val lastOnDeviceScanLabel: String = "On-Device AI Active • Privacy Protected",
+    val savedToFirebase: Boolean = false
+) {
+    val unreviewedAlertsCount: Int
+        get() = alerts.count { it.actionStatus == SafetyActionStatus.PENDING }
+
+    val unreviewedSmsCount: Int
+        get() = alerts.count { it.source == SafetyAlertSource.SMS && it.actionStatus == SafetyActionStatus.PENDING }
+}
+
+
+

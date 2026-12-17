@@ -229,4 +229,99 @@ object ParentalControlManager {
             pkg.substringAfterLast(".").replaceFirstChar { it.uppercaseChar() }
         }
     }
+
+    /**
+     * Strictly On-Device AI / Heuristic Safety Classifier.
+     * Evaluates signal metadata locally and NEVER retains, logs, or transmits chat/SMS text.
+     */
+    fun classifyLocalSignalOnly(
+        source: SafetyAlertSource,
+        isKnownContact: Boolean,
+        hasSuspiciousUrlSignal: Boolean,
+        hasOtpPattern: Boolean,
+        hasLocationShareSignal: Boolean,
+        hasHarassmentSignal: Boolean
+    ): KidsGuardChatAlert {
+        val nowTime = "Today, " + android.text.format.DateFormat.format("h:mm a", System.currentTimeMillis()).toString()
+        val id = "local_${source.name.lowercase()}_${System.currentTimeMillis()}"
+        return when {
+            hasSuspiciousUrlSignal -> KidsGuardChatAlert(
+                id = id,
+                source = source,
+                title = if (source == SafetyAlertSource.SMS) "Suspicious Link in SMS" else "Suspicious Link Detected",
+                category = SafetyAlertCategory.SUSPICIOUS_LINK,
+                riskLevel = SafetyRiskLevel.HIGH,
+                senderType = if (isKnownContact) SafetySenderType.KNOWN else SafetySenderType.UNKNOWN,
+                firstSeenLabel = nowTime,
+                maskedPreviewLabel = "Message & link hidden for safety",
+                riskSignalSummary = "On-device URL safety signal flagged",
+                useBlockPrimaryAction = true,
+                smsSubTags = setOf(SmsCheckFilter.SPAM, SmsCheckFilter.LINKS)
+            )
+            hasOtpPattern -> KidsGuardChatAlert(
+                id = id,
+                source = source,
+                title = "OTP Sharing Attempt",
+                category = SafetyAlertCategory.OTP_SHARING,
+                riskLevel = SafetyRiskLevel.HIGH,
+                senderType = if (isKnownContact) SafetySenderType.KNOWN else SafetySenderType.UNKNOWN,
+                firstSeenLabel = nowTime,
+                maskedPreviewLabel = "Sensitive content protected",
+                riskSignalSummary = "On-device OTP lure signal detected",
+                useBlockPrimaryAction = true,
+                smsSubTags = setOf(SmsCheckFilter.SPAM, SmsCheckFilter.STRANGER)
+            )
+            hasLocationShareSignal -> KidsGuardChatAlert(
+                id = id,
+                source = source,
+                title = "Location Sharing Attempt",
+                category = SafetyAlertCategory.LOCATION_SHARING,
+                riskLevel = SafetyRiskLevel.HIGH,
+                senderType = if (isKnownContact) SafetySenderType.KNOWN else SafetySenderType.UNKNOWN,
+                firstSeenLabel = nowTime,
+                maskedPreviewLabel = "Shared location hidden for safety",
+                riskSignalSummary = "Location request signal flagged locally",
+                useBlockPrimaryAction = true
+            )
+            !isKnownContact -> KidsGuardChatAlert(
+                id = id,
+                source = source,
+                title = if (source == SafetyAlertSource.SMS) "Unknown Number Message" else "Unknown Contact",
+                category = if (source == SafetyAlertSource.SMS) SafetyAlertCategory.STRANGER_SMS else SafetyAlertCategory.UNKNOWN_CONTACT,
+                riskLevel = if (source == SafetyAlertSource.WHATSAPP) SafetyRiskLevel.HIGH else SafetyRiskLevel.MEDIUM,
+                senderType = SafetySenderType.UNKNOWN,
+                firstSeenLabel = nowTime,
+                maskedPreviewLabel = if (source == SafetyAlertSource.SMS) "Number masked • Preview hidden" else "Chat preview hidden for privacy",
+                riskSignalSummary = "Unsaved stranger sender signal",
+                useBlockPrimaryAction = source == SafetyAlertSource.WHATSAPP,
+                smsSubTags = setOf(SmsCheckFilter.STRANGER)
+            )
+            hasHarassmentSignal -> KidsGuardChatAlert(
+                id = id,
+                source = source,
+                title = if (source == SafetyAlertSource.SMS) "Bullying Language Detected" else "Inappropriate Words Detected",
+                category = if (source == SafetyAlertSource.SMS) SafetyAlertCategory.BULLYING else SafetyAlertCategory.INAPPROPRIATE_WORDS,
+                riskLevel = SafetyRiskLevel.MEDIUM,
+                senderType = SafetySenderType.KNOWN,
+                firstSeenLabel = nowTime,
+                maskedPreviewLabel = "Content masked • Tap to review safely",
+                riskSignalSummary = "On-device language safety signal",
+                useBlockPrimaryAction = false,
+                smsSubTags = setOf(SmsCheckFilter.SPAM)
+            )
+            else -> KidsGuardChatAlert(
+                id = id,
+                source = source,
+                title = "New Group Added",
+                category = SafetyAlertCategory.NEW_GROUP,
+                riskLevel = SafetyRiskLevel.LOW,
+                senderType = SafetySenderType.KNOWN,
+                firstSeenLabel = nowTime,
+                maskedPreviewLabel = "Group name hidden • Safe preview",
+                riskSignalSummary = "Group membership notice",
+                useBlockPrimaryAction = false
+            )
+        }
+    }
 }
+

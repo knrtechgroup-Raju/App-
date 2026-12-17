@@ -181,5 +181,60 @@ service cloud.firestore {
                       request.resource.data.updatedAt is timestamp &&
                       request.resource.data.updatedAt <= request.time;
     }
+
+    match /leaderboard_entries/{userId} {
+      allow read: if request.auth != null && (request.auth.uid == userId || request.auth.token.email == 'knrtechgroup@gmail.com');
+      allow write: if request.auth != null && request.auth.uid == userId &&
+                      request.resource != null &&
+                      request.resource.data.userId == userId &&
+                      request.resource.data.userName is string &&
+                      request.resource.data.userName.size() >= 1 && request.resource.data.userName.size() <= 60 &&
+                      request.resource.data.city is string &&
+                      request.resource.data.city.size() >= 1 && request.resource.data.city.size() <= 60 &&
+                      request.resource.data.period in ['WEEKLY', 'MONTHLY', 'ALL_TIME'] &&
+                      request.resource.data.rank is int && request.resource.data.rank >= 1 && request.resource.data.rank <= 100 &&
+                      request.resource.data.weeklySteps is int && request.resource.data.weeklySteps >= 0 && request.resource.data.weeklySteps <= 5000000 &&
+                      request.resource.data.coins is int && request.resource.data.coins >= 0 && request.resource.data.coins <= 200000 &&
+                      request.resource.data.updatedAt is timestamp &&
+                      request.resource.data.updatedAt <= request.time;
+    }
+
+    match /food_diet_logs/{userId} {
+      allow read: if request.auth != null && (request.auth.uid == userId || request.auth.token.email == 'knrtechgroup@gmail.com');
+      allow write: if request.auth != null && request.auth.uid == userId &&
+                      request.resource != null &&
+                      request.resource.data.userId == userId &&
+                      request.resource.data.date is string &&
+                      request.resource.data.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+                      request.resource.data.calorieGoal is int && request.resource.data.calorieGoal >= 1000 && request.resource.data.calorieGoal <= 6000 &&
+                      request.resource.data.totalKcal is int && request.resource.data.totalKcal >= 0 && request.resource.data.totalKcal <= 15000 &&
+                      request.resource.data.proteinG is int && request.resource.data.proteinG >= 0 && request.resource.data.proteinG <= 1000 &&
+                      request.resource.data.carbsG is int && request.resource.data.carbsG >= 0 && request.resource.data.carbsG <= 2000 &&
+                      request.resource.data.fatG is int && request.resource.data.fatG >= 0 && request.resource.data.fatG <= 500 &&
+                      request.resource.data.fiberG is int && request.resource.data.fiberG >= 0 && request.resource.data.fiberG <= 300 &&
+                      request.resource.data.waterGlasses is int && request.resource.data.waterGlasses >= 0 && request.resource.data.waterGlasses <= 30 &&
+                      request.resource.data.dietHealthScore is int && request.resource.data.dietHealthScore >= 0 && request.resource.data.dietHealthScore <= 100 &&
+                      request.resource.data.loggedMealIds is list && request.resource.data.loggedMealIds.size() <= 10 &&
+                      request.resource.data.customFoods is list && request.resource.data.customFoods.size() <= 40 &&
+                      request.resource.data.updatedAt is timestamp &&
+                      request.resource.data.updatedAt <= request.time;
+    }
+
+    match /kids_guard_alerts/{userId} {
+      allow read: if request.auth != null && (request.auth.uid == userId || request.auth.token.email == 'knrtechgroup@gmail.com');
+      allow write: if request.auth != null && request.auth.uid == userId &&
+                      request.resource != null &&
+                      request.resource.data.userId == userId &&
+                      request.resource.data.autoProtectionOn is bool &&
+                      request.resource.data.privacyProtected == true &&
+                      request.resource.data.onDeviceAiOnly == true &&
+                      request.resource.data.blockedAlertIds is list && request.resource.data.blockedAlertIds.size() <= 50 &&
+                      request.resource.data.reportedAlertIds is list && request.resource.data.reportedAlertIds.size() <= 50 &&
+                      request.resource.data.allowedAlertIds is list && request.resource.data.allowedAlertIds.size() <= 50 &&
+                      !('chatText' in request.resource.data) &&
+                      !('smsBody' in request.resource.data) &&
+                      request.resource.data.updatedAt is timestamp &&
+                      request.resource.data.updatedAt <= request.time;
+    }
   }
 }

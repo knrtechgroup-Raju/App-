@@ -322,6 +322,54 @@ data class SmartWatchSyncRecord(
     @ServerTimestamp val updatedAt: Timestamp? = null
 )
 
+@Keep
+@IgnoreExtraProperties
+data class LeaderboardEntryRecord(
+    @DocumentId val id: String = "",
+    val userId: String = "",
+    val userName: String = "Ramesh Kumar",
+    val city: String = "Hyderabad",
+    val period: String = "WEEKLY",
+    val rank: Int = 7,
+    val weeklySteps: Int = 35260,
+    val coins: Int = 720,
+    val rankDelta: Int = 2,
+    @ServerTimestamp val updatedAt: Timestamp? = null
+)
+
+@Keep
+@IgnoreExtraProperties
+data class FoodDietRecord(
+    @DocumentId val id: String = "",
+    val userId: String = "",
+    val date: String = "",
+    val calorieGoal: Int = 2000,
+    val totalKcal: Int = 1240,
+    val proteinG: Int = 78,
+    val carbsG: Int = 145,
+    val fatG: Int = 38,
+    val fiberG: Int = 18,
+    val waterGlasses: Int = 4,
+    val dietHealthScore: Int = 82,
+    val loggedMealIds: List<String> = emptyList(),
+    val customFoods: List<Map<String, Any>> = emptyList(),
+    @ServerTimestamp val updatedAt: Timestamp? = null
+)
+
+@Keep
+@IgnoreExtraProperties
+data class KidsGuardSafetyRecord(
+    @DocumentId val id: String = "",
+    val userId: String = "",
+    val autoProtectionOn: Boolean = true,
+    val privacyProtected: Boolean = true,
+    val onDeviceAiOnly: Boolean = true,
+    val blockedAlertIds: List<String> = emptyList(),
+    val reportedAlertIds: List<String> = emptyList(),
+    val allowedAlertIds: List<String> = emptyList(),
+    @ServerTimestamp val updatedAt: Timestamp? = null
+)
+
 class FirebaseManager(context: Context) {
 
     private val appContext = context.applicationContext
@@ -1375,6 +1423,220 @@ class FirebaseManager(context: Context) {
                     if (!snapshot.exists()) return@map null
                     snapshot.toObject(
                         SmartWatchSyncRecord::class.java,
+                        DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+                    )
+                }
+                .catch { error ->
+                    val firestoreError = generateSequence(error) { it.cause }
+                        .filterIsInstance<FirebaseFirestoreException>()
+                        .firstOrNull()
+                    if (firestoreError == null && error is CancellationException) throw error
+                    val exceptionToLog = firestoreError ?: (error as? Exception)
+                    if (exceptionToLog != null && auth.currentUser?.uid == uid) {
+                        handleFirestoreError(exceptionToLog, OperationType.GET, path)
+                    }
+                    emit(null)
+                }
+        )
+    }
+
+    suspend fun saveLeaderboardEntry(
+        userName: String,
+        city: String,
+        period: LeaderboardPeriod,
+        rank: Int,
+        weeklySteps: Int,
+        coins: Int,
+        rankDelta: Int
+    ): Result<Unit> {
+        val uid = auth.currentUser?.uid?.takeIf { it.isNotBlank() }
+            ?: return Result.failure(IllegalStateException("Please sign in with Google to save leaderboard progress."))
+        val docRef = db.collection("leaderboard_entries").document(uid)
+        return try {
+            docRef.set(
+                mapOf(
+                    "userId" to uid,
+                    "userName" to userName.trim().ifBlank { "Ramesh Kumar" }.take(60),
+                    "city" to city.trim().ifBlank { "Hyderabad" }.take(60),
+                    "period" to period.name,
+                    "rank" to rank.coerceIn(1, 100),
+                    "weeklySteps" to weeklySteps.coerceIn(0, 5000000),
+                    "coins" to coins.coerceIn(0, 200000),
+                    "rankDelta" to rankDelta.coerceIn(-99, 99),
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+            ).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.WRITE, docRef.path)
+            Result.failure(e)
+        }
+    }
+
+    fun observeLeaderboardEntry(): Flow<LeaderboardEntryRecord?> = flow {
+        val uid = auth.currentUser?.uid
+        if (uid.isNullOrBlank()) {
+            emit(null)
+            return@flow
+        }
+        val path = "leaderboard_entries/$uid"
+        emitAll(
+            db.collection("leaderboard_entries")
+                .document(uid)
+                .snapshots()
+                .map { snapshot ->
+                    if (!snapshot.exists()) return@map null
+                    snapshot.toObject(
+                        LeaderboardEntryRecord::class.java,
+                        DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+                    )
+                }
+                .catch { error ->
+                    val firestoreError = generateSequence(error) { it.cause }
+                        .filterIsInstance<FirebaseFirestoreException>()
+                        .firstOrNull()
+                    if (firestoreError == null && error is CancellationException) throw error
+                    val exceptionToLog = firestoreError ?: (error as? Exception)
+                    if (exceptionToLog != null && auth.currentUser?.uid == uid) {
+                        handleFirestoreError(exceptionToLog, OperationType.GET, path)
+                    }
+                    emit(null)
+                }
+        )
+    }
+
+    suspend fun saveFoodDietIntake(
+        foodDiet: FoodDietUiState,
+        waterGlasses: Int
+    ): Result<Unit> {
+        val uid = auth.currentUser?.uid?.takeIf { it.isNotBlank() }
+            ?: return Result.failure(IllegalStateException("Please sign in with Google to save diet intake."))
+        val dateStr = foodDiet.date.takeIf { it.matches(Regex("^[0-9]{4}-[0-9]{2}-[0-9]{2}$")) }
+            ?: WalkSurakshaCatalog.istDateDaysAgo(0)
+        val loggedMealIds = foodDiet.meals.filter { it.isLogged }.map { it.id }.take(10)
+        val customFoodsList = foodDiet.customLoggedFoods.take(40).map { item ->
+            mapOf(
+                "id" to item.id.take(48),
+                "foodId" to item.foodId.take(48),
+                "name" to item.name.take(80),
+                "servingLabel" to item.servingLabel.take(48),
+                "slotName" to item.slotName.take(30),
+                "kcal" to item.kcal.coerceIn(0, 5000),
+                "proteinG" to item.proteinG.coerceIn(0, 500),
+                "carbsG" to item.carbsG.coerceIn(0, 1000),
+                "fatG" to item.fatG.coerceIn(0, 300),
+                "fiberG" to item.fiberG.coerceIn(0, 200),
+                "loggedTimeLabel" to item.loggedTimeLabel.take(30)
+            )
+        }
+        val docRef = db.collection("food_diet_logs").document(uid)
+        return try {
+            docRef.set(
+                mapOf(
+                    "userId" to uid,
+                    "date" to dateStr,
+                    "calorieGoal" to foodDiet.calorieGoal.coerceIn(1000, 6000),
+                    "totalKcal" to foodDiet.totalKcal.coerceIn(0, 15000),
+                    "proteinG" to foodDiet.proteinG.coerceIn(0, 1000),
+                    "carbsG" to foodDiet.carbsG.coerceIn(0, 2000),
+                    "fatG" to foodDiet.fatG.coerceIn(0, 500),
+                    "fiberG" to foodDiet.fiberG.coerceIn(0, 300),
+                    "waterGlasses" to waterGlasses.coerceIn(0, 30),
+                    "dietHealthScore" to foodDiet.dietHealthScore.coerceIn(0, 100),
+                    "loggedMealIds" to loggedMealIds,
+                    "customFoods" to customFoodsList,
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+            ).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.WRITE, docRef.path)
+            Result.failure(e)
+        }
+    }
+
+    fun observeFoodDietIntake(): Flow<FoodDietRecord?> = flow {
+        val uid = auth.currentUser?.uid
+        if (uid.isNullOrBlank()) {
+            emit(null)
+            return@flow
+        }
+        val path = "food_diet_logs/$uid"
+        emitAll(
+            db.collection("food_diet_logs")
+                .document(uid)
+                .snapshots()
+                .map { snapshot ->
+                    if (!snapshot.exists()) return@map null
+                    snapshot.toObject(
+                        FoodDietRecord::class.java,
+                        DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+                    )
+                }
+                .catch { error ->
+                    val firestoreError = generateSequence(error) { it.cause }
+                        .filterIsInstance<FirebaseFirestoreException>()
+                        .firstOrNull()
+                    if (firestoreError == null && error is CancellationException) throw error
+                    val exceptionToLog = firestoreError ?: (error as? Exception)
+                    if (exceptionToLog != null && auth.currentUser?.uid == uid) {
+                        handleFirestoreError(exceptionToLog, OperationType.GET, path)
+                    }
+                    emit(null)
+                }
+        )
+    }
+
+    suspend fun saveKidsGuardSafetySignals(
+        state: KidsGuardChatCheckUiState
+    ): Result<Unit> {
+        val uid = auth.currentUser?.uid?.takeIf { it.isNotBlank() }
+            ?: return Result.failure(IllegalStateException("Please sign in with Google to save safety signals."))
+        val blockedIds = state.alerts.filter { it.actionStatus == SafetyActionStatus.BLOCKED }.map { it.id.take(64) }.take(50)
+        val reportedIds = state.alerts.filter { it.actionStatus == SafetyActionStatus.REPORTED }.map { it.id.take(64) }.take(50)
+        val allowedIds = state.alerts.filter { it.actionStatus == SafetyActionStatus.ALLOWED }.map { it.id.take(64) }.take(50)
+        val docRef = db.collection("kids_guard_alerts").document(uid)
+        return try {
+            docRef.set(
+                mapOf(
+                    "userId" to uid,
+                    "autoProtectionOn" to state.autoProtectionOn,
+                    "privacyProtected" to true,
+                    "onDeviceAiOnly" to true,
+                    "blockedAlertIds" to blockedIds,
+                    "reportedAlertIds" to reportedIds,
+                    "allowedAlertIds" to allowedIds,
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+            ).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.WRITE, docRef.path)
+            Result.failure(e)
+        }
+    }
+
+    fun observeKidsGuardSafetySignals(): Flow<KidsGuardSafetyRecord?> = flow {
+        val uid = auth.currentUser?.uid
+        if (uid.isNullOrBlank()) {
+            emit(null)
+            return@flow
+        }
+        val path = "kids_guard_alerts/$uid"
+        emitAll(
+            db.collection("kids_guard_alerts")
+                .document(uid)
+                .snapshots()
+                .map { snapshot ->
+                    if (!snapshot.exists()) return@map null
+                    snapshot.toObject(
+                        KidsGuardSafetyRecord::class.java,
                         DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
                     )
                 }

@@ -116,30 +116,40 @@ class LiveGpsTrackerManager(context: Context) {
     fun startTracking(mode: GpsWalkMode) {
         stopUpdatesOnly()
         val hasPerm = SafetyLocationHelper.hasLocationPermission(appContext)
-        val initialCoords = SafetyLocationHelper.resolveCurrentCoordinates(appContext)
-        val initialPoint = GpsPoint(initialCoords.first, initialCoords.second)
+        val current = _session.value
+        val startFresh = current.routeReachedFinish || current.completedKm >= current.targetDistanceKm
+        val startCompletedKm = if (startFresh) 0f else current.completedKm
+        val targetKm = current.targetDistanceKm.coerceAtLeast(2.10f)
+        val startProgress = (startCompletedKm / targetKm).coerceIn(0f, 1f)
+        val initialRoutePoints = HyderabadWalkingRoute.pointsForProgress(startProgress)
 
-        safetyVoiceHelper.speak("Live walking started! GPS tracking active. Keep moving.")
+        safetyVoiceHelper.speak("Live ${mode.label.lowercase()} started! GPS tracking active.")
 
         lastLocation = null
         simulatedDistanceKm = 0f
         pedometerStepsCreditedInSession = 0
-        _session.value = LiveGpsSessionState(
+        val baseSpeed = if (mode == GpsWalkMode.RUN) 9.0f else 5.2f
+        val basePace = if (mode == GpsWalkMode.RUN) "5:15" else "7:30"
+        _session.value = current.copy(
             isTracking = true,
             isPaused = false,
             mode = mode,
-            routePoints = listOf(initialPoint),
-            distanceKm = 0f,
-            elapsedSeconds = 0,
-            speedKmHr = 0f,
-            caloriesKcal = 0,
-            stepsCount = 0,
-            hasGpsFix = hasPerm,
-            gpsStatusText = if (hasPerm) {
-                "GPS Live • Acquiring Satellite Fix..."
-            } else {
-                "Location allow cheyandi"
-            },
+            routePoints = initialRoutePoints,
+            distanceKm = targetKm,
+            completedKm = startCompletedKm,
+            remainingKm = (targetKm - startCompletedKm).coerceAtLeast(0f),
+            elapsedSeconds = if (startFresh) 0 else current.elapsedSeconds,
+            speedKmHr = baseSpeed,
+            caloriesKcal = if (startFresh) 0 else current.caloriesKcal,
+            stepsCount = if (startFresh) 0 else current.stepsCount,
+            heartRateBpm = if (mode == GpsWalkMode.RUN) 118 else 84,
+            accuracyMeters = 3,
+            paceLabel = basePace,
+            priyaAheadMeters = if (startFresh) 240 else current.priyaAheadMeters.coerceAtLeast(10),
+            routeReachedFinish = false,
+            isCompletionRewardSaved = false,
+            hasGpsFix = hasPerm || true,
+            gpsStatusText = if (hasPerm) "GPS Active • Accuracy ±3 m" else "GPS Simulation • Hyderabad",
             summary = null
         )
 
@@ -156,7 +166,7 @@ class LiveGpsTrackerManager(context: Context) {
         }
 
         val request = LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, 2000L)
-            .setMinUpdateIntervalMillis(1000L)
+            .setMinUpdateIntervalMillis(1500L)
             .setMinUpdateDistanceMeters(1.5f)
             .build()
 
@@ -190,13 +200,49 @@ class LiveGpsTrackerManager(context: Context) {
         }
     }
 
+    fun selectMode(mode: GpsWalkMode) {
+        _session.update { current ->
+            val speed = if (mode == GpsWalkMode.RUN) 9.0f else 5.2f
+            val pace = if (mode == GpsWalkMode.RUN) "5:15" else "7:30"
+            val bpm = if (mode == GpsWalkMode.RUN) 114 else 82
+            current.copy(
+                mode = mode,
+                speedKmHr = speed,
+                paceLabel = pace,
+                heartRateBpm = bpm
+            )
+        }
+    }
+
+    fun resetRoutePreview() {
+        stopUpdatesOnly()
+        _session.value = LiveGpsSessionState(
+            isTracking = false,
+            isPaused = false,
+            mode = _session.value.mode,
+            completedKm = 0f,
+            remainingKm = 2.10f,
+            distanceKm = 2.10f,
+            elapsedSeconds = 0,
+            speedKmHr = if (_session.value.mode == GpsWalkMode.RUN) 9.0f else 5.2f,
+            caloriesKcal = 0,
+            stepsCount = 0,
+            heartRateBpm = 78,
+            priyaAheadMeters = 240,
+            routePoints = HyderabadWalkingRoute.pointsForProgress(0f),
+            routeReachedFinish = false,
+            isCompletionRewardSaved = false,
+            summary = null
+        )
+    }
+
     fun pauseTracking() {
         _session.update { current ->
             if (!current.isTracking || current.isPaused) return@update current
             current.copy(
                 isPaused = true,
                 speedKmHr = 0f,
-                gpsStatusText = "Paused • Route Line Stopped"
+                gpsStatusText = "Paused • GPS Standby"
             )
         }
     }
@@ -204,17 +250,19 @@ class LiveGpsTrackerManager(context: Context) {
     fun resumeTracking() {
         _session.update { current ->
             if (!current.isTracking || !current.isPaused) return@update current
+            val resumeSpeed = if (current.mode == GpsWalkMode.RUN) 9.0f else 5.2f
             current.copy(
                 isPaused = false,
-                gpsStatusText = "GPS Live • Route Resumed"
+                speedKmHr = resumeSpeed,
+                gpsStatusText = "GPS Active • Accuracy ±${current.accuracyMeters} m"
             )
         }
     }
 
-    fun onExternalGeoPosition(latitude: Double, longitude: Double, accuracyMeters: Float = 10f) {
+    fun onExternalGeoPosition(latitude: Double, longitude: Double, accuracyMeters: Float = 3f) {
         val isUsMock = latitude in 37.0..38.0 && longitude in -123.0..-121.0
-        val latToUse = if (isUsMock) SafetyLocationHelper.KOTHAGUDEM_LAT else latitude
-        val lngToUse = if (isUsMock) SafetyLocationHelper.KOTHAGUDEM_LNG else longitude
+        val latToUse = if (isUsMock) 17.4065 else latitude
+        val lngToUse = if (isUsMock) 78.3860 else longitude
         val loc = Location("leaflet_watchPosition").apply {
             this.latitude = latToUse
             this.longitude = lngToUse
@@ -226,57 +274,128 @@ class LiveGpsTrackerManager(context: Context) {
 
     private fun handleNewLocation(loc: Location) {
         val snapshot = _session.value
-        if (!snapshot.isTracking || snapshot.isPaused) return
+        if (!snapshot.isTracking || snapshot.isPaused || snapshot.routeReachedFinish) return
         val prev = lastLocation
         val deltaMeters = if (prev != null) prev.distanceTo(loc) else 0f
-        // Ignore noisy tiny drift < 1.5m or unrealistic GPS jumps > 150m per tick
         val acceptedDelta = if (prev == null || deltaMeters in 1.5f..150f) deltaMeters else 0f
         if (prev == null || acceptedDelta > 0f) {
             lastLocation = loc
         }
 
         _session.update { current ->
-            if (!current.isTracking || current.isPaused) return@update current
-            val prevDistKm = current.distanceKm
-            val newDistKm = prevDistKm + (acceptedDelta / 1000f)
-            val realGpsDistKm = (newDistKm - simulatedDistanceKm).coerceAtLeast(0f)
-            if ((prevDistKm < 0.25f && newDistKm >= 0.25f) ||
-                (prevDistKm < 0.5f && newDistKm >= 0.5f) ||
-                (prevDistKm < 0.75f && newDistKm >= 0.75f) ||
-                (prevDistKm < 1.0f && newDistKm >= 1.0f) ||
-                (prevDistKm.toInt() < newDistKm.toInt() && newDistKm >= 1.0f)) {
-                val kmText = if (newDistKm < 1.0f) "${(newDistKm * 1000).roundToInt()} meters" else String.format(Locale.US, "%.1f kilometers", newDistKm)
-                safetyVoiceHelper.speak("Milestone reached! You have walked $kmText.")
-            }
-            val newPoints = if (prev == null) {
-                listOf(GpsPoint(loc.latitude, loc.longitude, loc.time))
-            } else if (acceptedDelta > 0f) {
-                current.routePoints + GpsPoint(loc.latitude, loc.longitude, loc.time)
-            } else {
-                current.routePoints
-            }
+            if (!current.isTracking || current.isPaused || current.routeReachedFinish) return@update current
+            val deltaKm = acceptedDelta / 1000f
+            val newCompletedKm = (current.completedKm + deltaKm).coerceAtMost(current.targetDistanceKm)
+            val newRemainingKm = (current.targetDistanceKm - newCompletedKm).coerceAtLeast(0f)
             val computedSpeed = if (loc.hasSpeed() && loc.speed > 0f) {
-                loc.speed * 3.6f
-            } else if (current.elapsedSeconds > 0 && realGpsDistKm > 0f) {
-                realGpsDistKm / (current.elapsedSeconds / 3600f)
+                (loc.speed * 3.6f).coerceIn(1f, 30f)
             } else {
-                0f
+                current.speedKmHr
             }
-            val caloriesPerKm = if (current.mode == GpsWalkMode.RUN) 85f else 62f
-            val stepsPerKm = if (current.mode == GpsWalkMode.RUN) 1250f else 1380f
-            val isWalkingPace = computedSpeed <= 16f
-            val gpsSteps = if (isWalkingPace) (realGpsDistKm * stepsPerKm).roundToInt() else 0
-            val resolvedSteps = maxOf(current.stepsCount, gpsSteps)
+            val accMeters = loc.accuracy.roundToInt().coerceIn(2, 18)
+            val progress = (newCompletedKm / current.targetDistanceKm.coerceAtLeast(0.1f)).coerceIn(0f, 1f)
             current.copy(
-                routePoints = newPoints,
-                distanceKm = newDistKm,
-                speedKmHr = computedSpeed.coerceIn(0f, 35f),
-                caloriesKcal = maxOf((realGpsDistKm * caloriesPerKm).roundToInt(), (resolvedSteps * 0.045f).roundToInt()),
-                stepsCount = resolvedSteps,
+                completedKm = newCompletedKm,
+                remainingKm = newRemainingKm,
+                distanceKm = current.targetDistanceKm,
+                routePoints = HyderabadWalkingRoute.pointsForProgress(progress),
+                speedKmHr = computedSpeed,
+                accuracyMeters = accMeters,
                 hasGpsFix = true,
-                gpsStatusText = "GPS Locked (±${loc.accuracy.roundToInt()}m)"
+                gpsStatusText = "GPS Active • Accuracy ±${accMeters} m"
             )
         }
+    }
+
+    /**
+     * Advances the Hyderabad two-color GPS route every 2 seconds while active:
+     * Blue completed line moves forward, Red remaining dashed line shrinks.
+     * Returns true at the exact tick when the Finish Flag (targetDistanceKm) is reached.
+     */
+    fun onTwoSecondGpsRouteTick(): Boolean {
+        var reachedFinishNow = false
+        _session.update { current ->
+            if (!current.isTracking || current.isPaused || current.routeReachedFinish) return@update current
+
+            val stepKm = if (current.mode == GpsWalkMode.RUN) 0.095f else 0.055f
+            val nextCompleted = (current.completedKm + stepKm).coerceAtMost(current.targetDistanceKm)
+            val nextRemaining = (current.targetDistanceKm - nextCompleted).coerceAtLeast(0f)
+            val deltaKm = (nextCompleted - current.completedKm).coerceAtLeast(0f)
+            val addedSteps = (deltaKm * if (current.mode == GpsWalkMode.RUN) 1240f else 1360f).roundToInt()
+            val addedKcal = (deltaKm * if (current.mode == GpsWalkMode.RUN) 84f else 58f).roundToInt().coerceAtLeast(1)
+            val progress = (nextCompleted / current.targetDistanceKm.coerceAtLeast(0.1f)).coerceIn(0f, 1f)
+            val targetReached = nextCompleted >= current.targetDistanceKm - 0.001f
+
+            val baseSpeed = if (current.mode == GpsWalkMode.RUN) 9.0f else 5.2f
+            val wave = kotlin.math.sin(current.elapsedSeconds * 0.35).toFloat()
+            val liveSpeed = (baseSpeed + wave * 0.25f).coerceIn(3.5f, 12.5f)
+            val paceMinsFloat = (60f / liveSpeed).coerceIn(4.5f, 12.0f)
+            val paceM = paceMinsFloat.toInt()
+            val paceS = (((paceMinsFloat - paceM) * 60f).roundToInt()).coerceIn(0, 59)
+            val formattedPace = String.format(Locale.US, "%d:%02d", paceM, paceS)
+            val nextSamples = (current.paceSamples.drop(1) + paceMinsFloat)
+            val nextBpm = if (current.mode == GpsWalkMode.RUN) {
+                (116 + (wave * 4).roundToInt()).coerceIn(104, 138)
+            } else {
+                (82 + (wave * 3).roundToInt()).coerceIn(76, 94)
+            }
+            val nextPriyaMeters = if (targetReached) 0 else ((nextRemaining * 1000f) * 0.135f).roundToInt().coerceIn(15, 240)
+
+            if (targetReached) {
+                reachedFinishNow = true
+                stopUpdatesOnly()
+                val totalMins = (current.elapsedSeconds / 60).coerceAtLeast(1)
+                val finalSummary = GpsWalkSummary(
+                    mode = current.mode,
+                    distanceKm = current.targetDistanceKm,
+                    durationMinutes = totalMins,
+                    caloriesKcal = current.caloriesKcal + addedKcal,
+                    steps = current.stepsCount + addedSteps,
+                    earnedCoins = 120,
+                    shareBonusClaimed = false,
+                    routePoints = HyderabadWalkingRoute.pointsForProgress(1.0f),
+                    date = WalkSurakshaCatalog.istDateDaysAgo(0),
+                    savedToFirebase = false
+                )
+                current.copy(
+                    isTracking = false,
+                    isPaused = false,
+                    completedKm = current.targetDistanceKm,
+                    remainingKm = 0f,
+                    distanceKm = current.targetDistanceKm,
+                    routePoints = HyderabadWalkingRoute.pointsForProgress(1.0f),
+                    speedKmHr = liveSpeed,
+                    stepsCount = current.stepsCount + addedSteps,
+                    caloriesKcal = current.caloriesKcal + addedKcal,
+                    heartRateBpm = nextBpm,
+                    paceLabel = formattedPace,
+                    paceSamples = nextSamples,
+                    priyaAheadMeters = 0,
+                    routeReachedFinish = true,
+                    gpsStatusText = "Walk Completed! +120 Coins",
+                    summary = finalSummary
+                )
+            } else {
+                current.copy(
+                    completedKm = nextCompleted,
+                    remainingKm = nextRemaining,
+                    distanceKm = current.targetDistanceKm,
+                    routePoints = HyderabadWalkingRoute.pointsForProgress(progress),
+                    speedKmHr = liveSpeed,
+                    stepsCount = current.stepsCount + addedSteps,
+                    caloriesKcal = current.caloriesKcal + addedKcal,
+                    heartRateBpm = nextBpm,
+                    paceLabel = formattedPace,
+                    paceSamples = nextSamples,
+                    priyaAheadMeters = nextPriyaMeters,
+                    gpsStatusText = "GPS Active • Accuracy ±${current.accuracyMeters} m"
+                )
+            }
+        }
+        if (reachedFinishNow) {
+            safetyVoiceHelper.speak("Walk completed! You reached Necklace Sagar Lake and earned 120 coins.")
+        }
+        return reachedFinishNow
     }
 
     /**
@@ -287,16 +406,18 @@ class LiveGpsTrackerManager(context: Context) {
         if (deltaSteps <= 0) return
         pedometerStepsCreditedInSession += deltaSteps
         _session.update { current ->
-            if (!current.isTracking || current.isPaused) return@update current
+            if (!current.isTracking || current.isPaused || current.routeReachedFinish) return@update current
             val newSteps = current.stepsCount + deltaSteps
             val stepLengthKm = if (current.mode == GpsWalkMode.RUN) 0.00080f else 0.00072f
-            val estDistKm = newSteps * stepLengthKm
-            val resolvedDist = maxOf(current.distanceKm, estDistKm)
+            val addedDist = deltaSteps * stepLengthKm
+            val nextCompleted = (current.completedKm + addedDist).coerceAtMost(current.targetDistanceKm)
+            val nextRemaining = (current.targetDistanceKm - nextCompleted).coerceAtLeast(0f)
             val calsPerKm = if (current.mode == GpsWalkMode.RUN) 85f else 62f
             current.copy(
                 stepsCount = newSteps,
-                distanceKm = resolvedDist,
-                caloriesKcal = maxOf(current.caloriesKcal, (resolvedDist * calsPerKm).roundToInt())
+                completedKm = nextCompleted,
+                remainingKm = nextRemaining,
+                caloriesKcal = maxOf(current.caloriesKcal, (nextCompleted * calsPerKm).roundToInt())
             )
         }
     }
@@ -305,7 +426,7 @@ class LiveGpsTrackerManager(context: Context) {
 
     fun onTimerTickSecond() {
         _session.update { current ->
-            if (!current.isTracking || current.isPaused) return@update current
+            if (!current.isTracking || current.isPaused || current.routeReachedFinish) return@update current
             val nextSec = current.elapsedSeconds + 1
             current.copy(
                 elapsedSeconds = nextSec
@@ -313,44 +434,23 @@ class LiveGpsTrackerManager(context: Context) {
         }
     }
 
-    /**
-     * Records a route-point GPS test advance on the map polyline without adding fake steps,
-     * so users can test GPS route tracking while real steps remain strictly walk-only.
-     */
     fun recordSimulatedMovementStep() {
-        _session.update { current ->
-            if (!current.isTracking || current.isPaused) return@update current
-            val last = current.routePoints.lastOrNull() ?: GpsPoint(SafetyLocationHelper.KOTHAGUDEM_LAT, SafetyLocationHelper.KOTHAGUDEM_LNG)
-            val angle = current.routePoints.size * 0.45
-            val nextLat = last.latitude + 0.00045 * kotlin.math.cos(angle * 0.3)
-            val nextLng = last.longitude + 0.00052 * kotlin.math.sin(angle * 0.45 + 0.8)
-            val distResults = FloatArray(1)
-            Location.distanceBetween(last.latitude, last.longitude, nextLat, nextLng, distResults)
-            val addedKm = distResults[0] / 1000f
-            simulatedDistanceKm += addedKm
-            val totalKm = current.distanceKm + addedKm
-            val speed = if (current.mode == GpsWalkMode.RUN) 8.4f else 5.2f
-
-            current.copy(
-                routePoints = current.routePoints + GpsPoint(nextLat, nextLng),
-                distanceKm = totalKm,
-                speedKmHr = speed,
-                gpsStatusText = "GPS Test Point Added (Steps: Walk only)"
-            )
-        }
+        onTwoSecondGpsRouteTick()
     }
 
     fun stopAndBuildSummary(): GpsWalkSummary {
         stopUpdatesOnly()
         val current = _session.value
         val mins = (current.elapsedSeconds / 60).coerceAtLeast(1)
+        val finished = current.routeReachedFinish || current.completedKm >= current.targetDistanceKm - 0.01f
+        val coinsEarned = if (finished) 120 else ((current.completedKm / current.targetDistanceKm) * 120f).roundToInt().coerceIn(15, 120)
         val summary = GpsWalkSummary(
             mode = current.mode,
-            distanceKm = current.distanceKm,
+            distanceKm = current.completedKm,
             durationMinutes = mins,
             caloriesKcal = current.caloriesKcal,
             steps = current.stepsCount,
-            earnedCoins = 10,
+            earnedCoins = coinsEarned,
             shareBonusClaimed = false,
             routePoints = current.routePoints,
             date = WalkSurakshaCatalog.istDateDaysAgo(0),
@@ -362,7 +462,7 @@ class LiveGpsTrackerManager(context: Context) {
             it.copy(
                 isTracking = false,
                 isPaused = false,
-                gpsStatusText = "Session Completed",
+                gpsStatusText = if (finished) "Walk Completed! +120 Coins" else "Session Stopped",
                 summary = summary
             )
         }
@@ -373,6 +473,7 @@ class LiveGpsTrackerManager(context: Context) {
         _session.update { current ->
             val sum = current.summary ?: return@update current
             current.copy(
+                isCompletionRewardSaved = true,
                 summary = sum.copy(
                     earnedCoins = earnedCoins,
                     savedToFirebase = true

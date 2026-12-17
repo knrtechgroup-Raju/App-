@@ -28,6 +28,7 @@ import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.Calculate
 import androidx.compose.material.icons.rounded.CardGiftcard
+import androidx.compose.material.icons.rounded.ChatBubble
 import androidx.compose.material.icons.rounded.ContactEmergency
 import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.FamilyRestroom
@@ -38,6 +39,7 @@ import androidx.compose.material.icons.rounded.MonitorHeart
 import androidx.compose.material.icons.rounded.MyLocation
 import androidx.compose.material.icons.rounded.Publish
 import androidx.compose.material.icons.rounded.Quiz
+import androidx.compose.material.icons.rounded.Restaurant
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.SupervisorAccount
@@ -104,6 +106,7 @@ fun WalkSurakshaDrawerSheet(
     )
 
     val healthTrackersItems = listOf(
+        DrawerNavEntry(AppDestination.FoodDiet, "Food Diet", "Indian Meals • Daily Macros", Icons.Rounded.Restaurant, "drawer_food_diet"),
         DrawerNavEntry(AppDestination.WaterTracker, strings.navWater, "Neellu Tracker", Icons.Rounded.WaterDrop, "drawer_water"),
         DrawerNavEntry(AppDestination.SleepTracker, strings.navSleep, "Nidra Tracker", Icons.Rounded.Bedtime, "drawer_sleep"),
         DrawerNavEntry(AppDestination.MedicationReminder, "Tablet Reminders", "Pill Schedule • +2 Coins", Icons.Rounded.HealthAndSafety, "drawer_medication"),
@@ -120,7 +123,8 @@ fun WalkSurakshaDrawerSheet(
     )
 
     val kidsGuardItems = listOf(
-        DrawerNavEntry(AppDestination.ParentalControl, "Kids Guard", "App Control & Screen Mirror", Icons.Rounded.SupervisorAccount, "drawer_parental_control")
+        DrawerNavEntry(AppDestination.ParentalControl, "Kids Guard", "App Control & Screen Mirror", Icons.Rounded.SupervisorAccount, "drawer_parental_control"),
+        DrawerNavEntry(AppDestination.KidsGuardChatCheck, "WhatsApp & SMS Check", "Privacy-First Safety Alerts", Icons.Rounded.ChatBubble, "drawer_kids_guard_chat_check")
     )
 
     val familySafetyItems = listOf(

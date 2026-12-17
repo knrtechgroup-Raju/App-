@@ -706,7 +706,7 @@ fun ParentalControlScreen(
                         },
                         title = "WhatsApp Chats & SMS Check",
                         subtitle = "Check chats & messages safely",
-                        onClick = { showMessageAlertsDialog = true },
+                        onClick = { onNavigate(AppDestination.KidsGuardChatCheck) },
                         trailing = { ArrowCircleChevron() },
                         modifier = Modifier.testTag("guard_card_messages")
                     )

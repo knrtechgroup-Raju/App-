@@ -325,6 +325,60 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["userId", "watchId", "watchName", "bluetoothVersion", "connectionStatus", "bluetoothEnabled", "autoSyncEnabled", "sleepTrackingEnabled", "steps", "distanceKm", "heartRateBpm", "sleepHours", "caloriesKcal", "updatedAt"]
+    },
+    "LeaderboardEntryDoc": {
+      "title": "LeaderboardEntryDoc",
+      "description": "User weekly/monthly/all-time leaderboard ranking, total steps, and calculated coins (steps / 50) synced every 10 minutes",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "userName": { "type": "string" },
+        "city": { "type": "string" },
+        "period": { "type": "string", "enum": ["WEEKLY", "MONTHLY", "ALL_TIME"] },
+        "rank": { "type": "integer" },
+        "weeklySteps": { "type": "integer" },
+        "coins": { "type": "integer" },
+        "rankDelta": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "userName", "city", "period", "rank", "weeklySteps", "coins", "updatedAt"]
+    },
+    "FoodDietDailyDoc": {
+      "title": "FoodDietDailyDoc",
+      "description": "User daily food diet nutrition log including calories, macros, logged meals, added Indian foods, and synced water intake",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "date": { "type": "string" },
+        "calorieGoal": { "type": "integer" },
+        "totalKcal": { "type": "integer" },
+        "proteinG": { "type": "integer" },
+        "carbsG": { "type": "integer" },
+        "fatG": { "type": "integer" },
+        "fiberG": { "type": "integer" },
+        "waterGlasses": { "type": "integer" },
+        "dietHealthScore": { "type": "integer" },
+        "loggedMealIds": { "type": "array", "items": { "type": "string" } },
+        "customFoods": { "type": "array", "items": { "type": "object" } },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "date", "calorieGoal", "totalKcal", "proteinG", "carbsG", "fatG", "fiberG", "waterGlasses", "dietHealthScore", "loggedMealIds", "customFoods", "updatedAt"]
+    },
+    "KidsGuardSafetySignalsDoc": {
+      "title": "KidsGuardSafetySignalsDoc",
+      "description": "Privacy-first Kids Guard WhatsApp and SMS safety signal states only (never stores private chat or SMS content)",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "autoProtectionOn": { "type": "boolean" },
+        "privacyProtected": { "type": "boolean" },
+        "onDeviceAiOnly": { "type": "boolean" },
+        "blockedAlertIds": { "type": "array", "items": { "type": "string" } },
+        "reportedAlertIds": { "type": "array", "items": { "type": "string" } },
+        "allowedAlertIds": { "type": "array", "items": { "type": "string" } },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "autoProtectionOn", "privacyProtected", "onDeviceAiOnly", "blockedAlertIds", "reportedAlertIds", "allowedAlertIds", "updatedAt"]
     }
   },
   "firestore": {
@@ -347,6 +401,9 @@
     "/family_safe_zones/{groupCode}": { "schema": { "$ref": "#/entities/FamilySafeZones" }, "description": "Family Safe Zones stored per family group" },
     "/family_zone_alerts/{alertId}": { "schema": { "$ref": "#/entities/FamilyZoneAlert" }, "description": "Entry and exit Safe Zone alerts per family group" },
     "/emergency_contacts/{userId}": { "schema": { "$ref": "#/entities/EmergencyContactsDoc" }, "description": "Emergency contacts synced per user" },
-    "/smart_watch_sync/{userId}": { "schema": { "$ref": "#/entities/SmartWatchSyncDoc" }, "description": "Smart watch pairing & 10-minute synced health telemetry per user" }
+    "/smart_watch_sync/{userId}": { "schema": { "$ref": "#/entities/SmartWatchSyncDoc" }, "description": "Smart watch pairing & 10-minute synced health telemetry per user" },
+    "/leaderboard_entries/{userId}": { "schema": { "$ref": "#/entities/LeaderboardEntryDoc" }, "description": "User leaderboard rank, weekly steps, and earned coins" },
+    "/food_diet_logs/{userId}": { "schema": { "$ref": "#/entities/FoodDietDailyDoc" }, "description": "User daily diet intake, macros, Indian food logs, and water sync" },
+    "/kids_guard_alerts/{userId}": { "schema": { "$ref": "#/entities/KidsGuardSafetySignalsDoc" }, "description": "Privacy-first Kids Guard WhatsApp/SMS safety signal actions without chat text" }
   }
 }

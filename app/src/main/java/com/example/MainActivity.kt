@@ -64,10 +64,12 @@ import com.example.ui.screens.DailyQuizScreen
 import com.example.ui.screens.EmergencyContactsScreen
 import com.example.ui.screens.FallDetectionCountdownDialog
 import com.example.ui.screens.FamilyGroupScreen
+import com.example.ui.screens.FoodDietScreen
 import com.example.ui.screens.FullScreenRedEmergencyAlert
 import com.example.ui.screens.HealthTipsScreen
 import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.InsurancePlansScreen
+import com.example.ui.screens.KidsGuardChatCheckScreen
 import com.example.ui.screens.LeaderboardScreen
 import com.example.ui.screens.LiveGpsTrackerScreen
 import com.example.ui.screens.MissingCheckDialog
@@ -385,9 +387,12 @@ fun WalkSurakshaApp(
                         session = uiState.liveGpsSession,
                         strings = strings,
                         primaryContactPhone = primaryContactPhone,
+                        statusBannerMessage = uiState.statusBannerMessage,
                         onWebViewLocationUpdate = { lat, lng, acc ->
                             viewModel.onWebViewGeoLocationUpdate(lat, lng, acc)
                         },
+                        onSelectMode = { mode -> viewModel.selectGpsWalkMode(mode) },
+                        onResetRoute = { viewModel.resetGpsRoutePreview() },
                         onStartWalk = {
                             runWithLocationPermission {
                                 viewModel.startLiveGpsSession(GpsWalkMode.WALK)
@@ -404,6 +409,7 @@ fun WalkSurakshaApp(
                         onStop = { viewModel.stopLiveGpsSession() },
                         onShareSummarySocial = { viewModel.claimGpsSummaryShareBonus() },
                         onDismissSummary = { viewModel.clearGpsSummary() },
+                        onDismissBanner = { viewModel.clearStatusMessage() },
                         onOpenDrawer = openDrawer,
                         onBack = { viewModel.navigateHome() },
                         onNavigate = { dest -> viewModel.navigateTo(dest) }
@@ -609,6 +615,15 @@ fun WalkSurakshaApp(
                         currentUserName = uiState.userName,
                         currentUserWeeklySteps = uiState.weeklyTotalSteps,
                         coins = uiState.coins,
+                        leaderboardState = uiState.leaderboard,
+                        statusBannerMessage = uiState.statusBannerMessage,
+                        onSelectPeriod = { period -> viewModel.selectLeaderboardPeriod(period) },
+                        onSelectFilter = { filter -> viewModel.selectLeaderboardFilter(filter) },
+                        onClimbUp = { viewModel.climbLeaderboardUp() },
+                        onRefreshNow = { viewModel.refreshLeaderboardNow() },
+                        onCheerParticipant = { id -> viewModel.cheerLeaderboardParticipant(id) },
+                        onDismissCelebration = { viewModel.dismissLeaderboardCelebration() },
+                        onDismissBanner = { viewModel.clearStatusMessage() },
                         onOpenDrawer = openDrawer,
                         onBack = { viewModel.navigateHome() },
                         onNavigate = { dest -> viewModel.navigateTo(dest) },
@@ -805,6 +820,49 @@ fun WalkSurakshaApp(
                         onDismissBanner = { viewModel.clearStatusMessage() },
                         onNavigate = { dest -> viewModel.navigateTo(dest) },
                         onBack = { viewModel.navigateHome() }
+                    )
+                }
+
+                AppDestination.FoodDiet -> {
+                    FoodDietScreen(
+                        foodDietState = uiState.foodDiet,
+                        waterGlasses = uiState.waterGlasses,
+                        waterGoal = uiState.waterGoal,
+                        statusBannerMessage = uiState.statusBannerMessage,
+                        onToggleMealLogged = { mealId -> viewModel.toggleDietMealLogged(mealId) },
+                        onAddIndianFood = { food, slot, servings ->
+                            viewModel.addIndianFoodToDiet(food, slot, servings)
+                        },
+                        onRemoveCustomFood = { id -> viewModel.removeCustomDietFood(id) },
+                        onUpdateMealPlan = { mealId, summary, kcal, protein ->
+                            viewModel.updateDietMealPlan(mealId, summary, kcal, protein)
+                        },
+                        onAddWaterGlass = { viewModel.addWaterGlassFromFoodDiet() },
+                        onCycleHealthyTip = { viewModel.cycleDietHealthyTip() },
+                        onDismissBanner = { viewModel.clearStatusMessage() },
+                        onOpenDrawer = openDrawer,
+                        onBack = { viewModel.navigateHome() },
+                        onNavigate = { dest -> viewModel.navigateTo(dest) }
+                    )
+                }
+
+                AppDestination.KidsGuardChatCheck -> {
+                    KidsGuardChatCheckScreen(
+                        state = uiState.kidsGuardChatCheck,
+                        statusBannerMessage = uiState.statusBannerMessage,
+                        onSelectFilter = { filter -> viewModel.selectKidsGuardChatFilter(filter) },
+                        onSelectSmsSubFilter = { subFilter -> viewModel.selectKidsGuardSmsSubFilter(subFilter) },
+                        onOpenAlertDetails = { alertId -> viewModel.openKidsGuardAlertDetails(alertId) },
+                        onPerformAction = { alertId, action ->
+                            viewModel.performKidsGuardAlertAction(alertId, action)
+                        },
+                        onToggleAutoProtection = { enabled ->
+                            viewModel.toggleKidsGuardAutoProtection(enabled)
+                        },
+                        onRunOnDeviceScan = { viewModel.runOnDeviceSafetyCheckScan() },
+                        onDismissBanner = { viewModel.clearStatusMessage() },
+                        onBack = { viewModel.navigateTo(AppDestination.ParentalControl) },
+                        onNavigate = { dest -> viewModel.navigateTo(dest) }
                     )
                 }
             }

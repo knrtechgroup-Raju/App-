@@ -655,3 +655,194 @@ test("SmartWatchSync: owner-scoped pairing & 10-min metrics sync, cross-user & i
   );
 });
 
+test("LeaderboardEntries: owner-scoped rank/steps/coins save, cross-user & invalid metrics denied", async () => {
+  const unauthDb = testEnv.unauthenticatedContext().firestore();
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+  const ts = new Date(Date.now() - 2000);
+
+  await assertFails(unauthDb.collection("leaderboard_entries").doc(ALICE_UID).get());
+
+  await assertSucceeds(
+    aliceDb.collection("leaderboard_entries").doc(ALICE_UID).set({
+      userId: ALICE_UID,
+      userName: "Ramesh Kumar",
+      city: "Hyderabad",
+      period: "WEEKLY",
+      rank: 6,
+      weeklySteps: 38060,
+      coins: 761,
+      rankDelta: 1,
+      updatedAt: ts,
+    })
+  );
+
+  await assertSucceeds(aliceDb.collection("leaderboard_entries").doc(ALICE_UID).get());
+  await assertFails(bobDb.collection("leaderboard_entries").doc(ALICE_UID).get());
+
+  await assertFails(
+    bobDb.collection("leaderboard_entries").doc(ALICE_UID).set({
+      userId: ALICE_UID,
+      userName: "Spoof",
+      city: "Hyderabad",
+      period: "WEEKLY",
+      rank: 1,
+      weeklySteps: 99999,
+      coins: 1999,
+      updatedAt: ts,
+    })
+  );
+
+  await assertFails(
+    aliceDb.collection("leaderboard_entries").doc(ALICE_UID).set({
+      userId: ALICE_UID,
+      userName: "Ramesh Kumar",
+      city: "Hyderabad",
+      period: "INVALID_PERIOD",
+      rank: 0,
+      weeklySteps: -100,
+      coins: -5,
+      updatedAt: ts,
+    })
+  );
+});
+
+test("FoodDietLogs: owner-scoped daily intake save, cross-user & invalid nutrition metrics denied", async () => {
+  const unauthDb = testEnv.unauthenticatedContext().firestore();
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+  const ts = new Date(Date.now() - 2000);
+
+  await assertFails(unauthDb.collection("food_diet_logs").doc(ALICE_UID).get());
+
+  await assertSucceeds(
+    aliceDb.collection("food_diet_logs").doc(ALICE_UID).set({
+      userId: ALICE_UID,
+      date: "2026-12-17",
+      calorieGoal: 2000,
+      totalKcal: 1240,
+      proteinG: 78,
+      carbsG: 145,
+      fatG: 38,
+      fiberG: 18,
+      waterGlasses: 4,
+      dietHealthScore: 82,
+      loggedMealIds: ["meal_breakfast", "meal_lunch"],
+      customFoods: [
+        {
+          id: "cf_1",
+          foodId: "food_idli",
+          name: "Idli (2 pcs) with Sambar",
+          servingLabel: "2 pcs + 1 bowl",
+          slotName: "Breakfast",
+          kcal: 180,
+          proteinG: 7,
+          carbsG: 32,
+          fatG: 2,
+          fiberG: 4,
+          loggedTimeLabel: "08:30 AM",
+        },
+      ],
+      updatedAt: ts,
+    })
+  );
+
+  await assertSucceeds(aliceDb.collection("food_diet_logs").doc(ALICE_UID).get());
+  await assertFails(bobDb.collection("food_diet_logs").doc(ALICE_UID).get());
+
+  // Cross-user spoof denied
+  await assertFails(
+    bobDb.collection("food_diet_logs").doc(ALICE_UID).set({
+      userId: ALICE_UID,
+      date: "2026-12-17",
+      calorieGoal: 2000,
+      totalKcal: 1240,
+      proteinG: 78,
+      carbsG: 145,
+      fatG: 38,
+      fiberG: 18,
+      waterGlasses: 4,
+      dietHealthScore: 82,
+      loggedMealIds: [],
+      customFoods: [],
+      updatedAt: ts,
+    })
+  );
+
+  // Invalid date / negative calories denied
+  await assertFails(
+    aliceDb.collection("food_diet_logs").doc(ALICE_UID).set({
+      userId: ALICE_UID,
+      date: "17/12/2026",
+      calorieGoal: 2000,
+      totalKcal: -50,
+      proteinG: 78,
+      carbsG: 145,
+      fatG: 38,
+      fiberG: 18,
+      waterGlasses: 4,
+      dietHealthScore: 82,
+      loggedMealIds: [],
+      customFoods: [],
+      updatedAt: ts,
+    })
+  );
+});
+
+test("KidsGuardAlerts: owner-scoped safety signals allowed, cross-user & private chatText denied", async () => {
+  const unauthDb = testEnv.unauthenticatedContext().firestore();
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+  const ts = new Date(Date.now() - 2000);
+
+  await assertFails(unauthDb.collection("kids_guard_alerts").doc(ALICE_UID).get());
+
+  await assertSucceeds(
+    aliceDb.collection("kids_guard_alerts").doc(ALICE_UID).set({
+      userId: ALICE_UID,
+      autoProtectionOn: true,
+      privacyProtected: true,
+      onDeviceAiOnly: true,
+      blockedAlertIds: ["alert_wa_unknown"],
+      reportedAlertIds: ["alert_sms_link"],
+      allowedAlertIds: ["alert_wa_group"],
+      updatedAt: ts,
+    })
+  );
+
+  await assertSucceeds(aliceDb.collection("kids_guard_alerts").doc(ALICE_UID).get());
+  await assertFails(bobDb.collection("kids_guard_alerts").doc(ALICE_UID).get());
+
+  // Cross-user spoof denied
+  await assertFails(
+    bobDb.collection("kids_guard_alerts").doc(ALICE_UID).set({
+      userId: ALICE_UID,
+      autoProtectionOn: true,
+      privacyProtected: true,
+      onDeviceAiOnly: true,
+      blockedAlertIds: [],
+      reportedAlertIds: [],
+      allowedAlertIds: [],
+      updatedAt: ts,
+    })
+  );
+
+  // Storing raw chatText or smsBody is strictly denied
+  await assertFails(
+    aliceDb.collection("kids_guard_alerts").doc(ALICE_UID).set({
+      userId: ALICE_UID,
+      autoProtectionOn: true,
+      privacyProtected: true,
+      onDeviceAiOnly: true,
+      blockedAlertIds: [],
+      reportedAlertIds: [],
+      allowedAlertIds: [],
+      chatText: "Private chat text must never be stored",
+      updatedAt: ts,
+    })
+  );
+});
+
+
+
+
