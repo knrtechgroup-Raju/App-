@@ -34,6 +34,7 @@
         "lastPaymentMode": { "type": "string" },
         "razorpayPaymentId": { "type": "string" },
         "fcmToken": { "type": "string" },
+        "bookmarkedHealthTipIds": { "type": "array", "items": { "type": "string" } },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
@@ -449,6 +450,27 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["userId", "medId", "medicineName", "dosage", "quantity", "time", "foodTiming", "frequency", "status", "alarmEnabled", "colorTag", "updatedAt"]
+    },
+    "AiChatMessageDoc": {
+      "title": "AiChatMessageDoc",
+      "description": "Gemini AI Agent user and assistant conversation turns persisted per user with feedback state and embedded health/insurance card flags",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "messageId": { "type": "string" },
+        "role": { "type": "string", "enum": ["user", "assistant"] },
+        "messageText": { "type": "string" },
+        "teluguText": { "type": "string" },
+        "englishText": { "type": "string" },
+        "modelLabel": { "type": "string" },
+        "showStepsCard": { "type": "boolean" },
+        "dietSuggestion": { "type": "string" },
+        "showInsuranceCard": { "type": "boolean" },
+        "feedback": { "type": "integer" },
+        "timeLabel": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "messageId", "role", "messageText", "modelLabel", "showStepsCard", "showInsuranceCard", "feedback", "timeLabel", "createdAt"]
     }
   },
   "firestore": {
@@ -478,6 +500,7 @@
     "/fall_crash_events/{eventId}": { "schema": { "$ref": "#/entities/FallCrashEventDoc" }, "description": "Fall and crash emergency events with time, location, and type" },
     "/fall_crash_settings/{userId}": { "schema": { "$ref": "#/entities/FallCrashSettingsDoc" }, "description": "Fall and crash sensor toggles and sensitivity per user" },
     "/challenge_event_joins/{joinDocId}": { "schema": { "$ref": "#/entities/ChallengeEventJoinDoc" }, "description": "Joined upcoming challenge events and 1-hour reminder records per user" },
-    "/medications/{medDocId}": { "schema": { "$ref": "#/entities/MedicationReminderDoc" }, "description": "User-prescribed medicine schedules and dose completion status per user" }
+    "/medications/{medDocId}": { "schema": { "$ref": "#/entities/MedicationReminderDoc" }, "description": "User-prescribed medicine schedules and dose completion status per user" },
+    "/ai_chats/{chatDocId}": { "schema": { "$ref": "#/entities/AiChatMessageDoc" }, "description": "Gemini AI Agent conversation history and user feedback per user" }
   }
 }

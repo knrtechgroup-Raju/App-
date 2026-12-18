@@ -185,6 +185,8 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
     private var foodDietLocalModified = false
     private var kidsGuardChatLocalModified = false
     private var fallCrashLocalModified = false
+    private var aiAgentLocalModified = false
+    private var healthTipBookmarksLocalModified = false
     private val acknowledgedRemoteSosAlertIds = mutableSetOf<String>()
     private var activeRemoteSosAlertId: String? = null
 
@@ -344,6 +346,30 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
         }
     }
 
+    private val aiChatsFlow = authUidFlow.flatMapLatest { uid ->
+        if (uid.isNullOrBlank()) {
+            flowOf(emptyList())
+        } else {
+            firebaseManager.observeAiChats().catch { emit(emptyList()) }
+        }
+    }
+
+    private val userProfileFlow = authUidFlow.flatMapLatest { uid ->
+        if (uid.isNullOrBlank()) {
+            flowOf(null)
+        } else {
+            firebaseManager.observeUserProfile().catch { emit(null) }
+        }
+    }
+
+    private val walkUserFlow = authUidFlow.flatMapLatest { uid ->
+        if (uid.isNullOrBlank()) {
+            flowOf(null)
+        } else {
+            firebaseManager.observeWalkUser().catch { emit(null) }
+        }
+    }
+
     private val localControls = MutableStateFlow(LocalUiControls())
 
     private val baseStateFlow = combine(
@@ -423,6 +449,7 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
             aiGeneratedTips = local.aiGeneratedTips,
             readHealthTipIds = stored.readHealthTipIds,
             sharedHealthTipIds = stored.sharedHealthTipIds,
+            bookmarkedHealthTipIds = stored.bookmarkedHealthTipIds,
             crmDashboard = local.crmDashboard,
             paymentUiState = local.paymentUiState,
             last7DaysMetrics = stored.last7DaysMetrics,
@@ -674,6 +701,7 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
             liveGpsSession = gpsSession,
             todayHealthTip = todayTip,
             previous7DaysTips = previous7Days,
+            allFirestoreHealthTips = mappedFbTips,
             parentalPolicy = resolvedPolicy,
             screenMirrorState = resolvedMirrorState,
             bmiHistory = mergedBmiHistory,
@@ -876,6 +904,54 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
                     } + mappedRemote.filter { remote -> currentLocal.none { it.id == remote.id } }
                     if (merged != currentLocal) {
                         repository.saveMedications(merged)
+                    }
+                }
+            }
+        }
+        viewModelScope.launch {
+            aiChatsFlow.collect { fbChats ->
+                if (fbChats.isNotEmpty() && !aiAgentLocalModified) {
+                    val mapped = fbChats.map { rec ->
+                        AiAgentMessage(
+                            id = rec.messageId.ifBlank { rec.id },
+                            isUser = rec.role == "user",
+                            text = rec.messageText,
+                            teluguText = rec.teluguText,
+                            englishText = rec.englishText,
+                            modelLabel = rec.modelLabel.ifBlank { "Gemini AI" },
+                            timestampLabel = rec.timeLabel.ifBlank { "Saved" },
+                            showStepsProgressCard = rec.showStepsCard,
+                            dietTipText = rec.dietSuggestion,
+                            showWalkSurakshaCareCard = rec.showInsuranceCard,
+                            feedbackVote = rec.feedback.coerceIn(-1, 1)
+                        )
+                    }
+                    localControls.update { controls ->
+                        controls.copy(
+                            aiAgent = controls.aiAgent.copy(messages = mapped)
+                        )
+                    }
+                }
+            }
+        }
+        viewModelScope.launch {
+            userProfileFlow.collect { fbProfile ->
+                if (fbProfile != null && fbProfile.bookmarkedHealthTipIds.isNotEmpty() && !healthTipBookmarksLocalModified) {
+                    val merged = (uiState.value.bookmarkedHealthTipIds + fbProfile.bookmarkedHealthTipIds).toSet()
+                    if (merged != uiState.value.bookmarkedHealthTipIds) {
+                        repository.saveBookmarkedHealthTips(merged)
+                    }
+                }
+            }
+        }
+        viewModelScope.launch {
+            walkUserFlow.collect { fbWalkUser ->
+                val todayIst = WalkSurakshaCatalog.istDateDaysAgo(0)
+                if (fbWalkUser != null && fbWalkUser.lastActiveDate == todayIst) {
+                    val localSteps = uiState.value.todaySteps
+                    if (localSteps == 0 && fbWalkUser.steps > 0) {
+                        val delta = fbWalkUser.steps.coerceAtMost(200000)
+                        repository.incrementSteps(delta)
                     }
                 }
             }
@@ -3044,6 +3120,21 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
         }
     }
 
+    fun toggleHealthTipBookmark(tipKey: String, tipTitle: String = "") {
+        healthTipBookmarksLocalModified = true
+        viewModelScope.launch {
+            val updatedSet = repository.toggleBookmarkedHealthTip(tipKey)
+            val savedNow = tipKey in updatedSet
+            if (uiState.value.isSignedIn) {
+                firebaseManager.saveHealthTipBookmarks(updatedSet)
+            }
+            val label = tipTitle.takeIf { it.isNotBlank() }?.let { " ($it)" }.orEmpty()
+            setStatusMessage(
+                if (savedNow) "Bookmark saved$label! 🔖" else "Bookmark removed$label"
+            )
+        }
+    }
+
     fun sendDailyTipNotificationPreview() {
         ReminderScheduler.sendDailyHealthTipNotification(
             context = appContext,
@@ -3672,13 +3763,19 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
         val query = rawQuery.trim()
         if (query.isBlank()) return
 
+        aiAgentLocalModified = true
         val stateSnapshot = uiState.value
+        val timeFormatted = SimpleDateFormat("h:mm a", Locale.US).format(Date())
         val userMsg = AiAgentMessage(
             id = "usr_${System.currentTimeMillis()}",
             isUser = true,
-            text = query
+            text = query,
+            timestampLabel = timeFormatted
         )
-        val priorHistory = stateSnapshot.aiAgent.messages
+        val hasOnlyStarterSample = stateSnapshot.aiAgent.messages.all {
+            it.id == "starter_user_steps" || it.id == "starter_gemini_reply"
+        }
+        val priorHistory = if (hasOnlyStarterSample) emptyList() else stateSnapshot.aiAgent.messages
 
         aiAgentJob?.cancel()
         localControls.update { controls ->
@@ -3691,6 +3788,12 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
                     streamingEnglishText = ""
                 )
             )
+        }
+
+        if (stateSnapshot.isSignedIn) {
+            viewModelScope.launch {
+                firebaseManager.saveAiChatMessage(userMsg)
+            }
         }
 
         val contactsCount = stateSnapshot.emergencyContacts.count { it.phone.length >= 10 }
@@ -3728,7 +3831,14 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
                         teluguText = reply.teluguText,
                         englishText = reply.englishText,
                         actions = reply.actions,
-                        modelLabel = reply.modelUsed
+                        modelLabel = reply.modelUsed,
+                        timestampLabel = "Just now",
+                        showStepsProgressCard = reply.showStepsCard,
+                        stepsCountSnapshot = stateSnapshot.todaySteps,
+                        stepGoalSnapshot = stateSnapshot.stepGoal,
+                        dietTipText = reply.dietTipText,
+                        showWalkSurakshaCareCard = reply.showInsuranceCard,
+                        feedbackVote = 0
                     )
                     val shouldSpeak = localControls.value.aiAgent.voiceOutputEnabled
                     localControls.update { controls ->
@@ -3741,6 +3851,11 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
                                 streamingEnglishText = ""
                             )
                         )
+                    }
+                    if (stateSnapshot.isSignedIn) {
+                        viewModelScope.launch {
+                            firebaseManager.saveAiChatMessage(aiMsg)
+                        }
                     }
                     if (shouldSpeak) {
                         val voiceText = reply.teluguText.ifBlank { reply.cleanText }
@@ -3767,6 +3882,26 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
         }
     }
 
+    fun setAiMessageFeedback(messageId: String, vote: Int) {
+        val currentMsgs = localControls.value.aiAgent.messages
+        val target = currentMsgs.firstOrNull { it.id == messageId } ?: return
+        val nextVote = if (target.feedbackVote == vote) 0 else vote.coerceIn(-1, 1)
+        localControls.update { controls ->
+            controls.copy(
+                aiAgent = controls.aiAgent.copy(
+                    messages = controls.aiAgent.messages.map { msg ->
+                        if (msg.id == messageId) msg.copy(feedbackVote = nextVote) else msg
+                    }
+                )
+            )
+        }
+        if (uiState.value.isSignedIn && !messageId.startsWith("starter_")) {
+            viewModelScope.launch {
+                firebaseManager.updateAiChatFeedback(messageId, nextVote)
+            }
+        }
+    }
+
     fun toggleAiAgentVoiceOutput() {
         val nextEnabled = !localControls.value.aiAgent.voiceOutputEnabled
         if (!nextEnabled) {
@@ -3788,10 +3923,19 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
     fun clearAiAgentConversation() {
         aiAgentJob?.cancel()
         safetyVoiceHelper.stop()
+        aiAgentLocalModified = true
         localControls.update { controls ->
             controls.copy(
-                aiAgent = AiAgentUiState(voiceOutputEnabled = controls.aiAgent.voiceOutputEnabled)
+                aiAgent = AiAgentUiState(
+                    messages = emptyList(),
+                    voiceOutputEnabled = controls.aiAgent.voiceOutputEnabled
+                )
             )
+        }
+        if (uiState.value.isSignedIn) {
+            viewModelScope.launch {
+                firebaseManager.clearAiChats()
+            }
         }
     }
 

@@ -191,6 +191,47 @@ data class HealthTipItem(
     val isFromFirebase: Boolean = false
 )
 
+enum class HealthTipV2Category(
+    val labelEn: String,
+    val labelTe: String
+) {
+    ALL("All", ""),
+    NUTRITION("Nutrition", "పోషణ"),
+    FITNESS("Fitness", "ఫిట్‌నెస్"),
+    SLEEP("Sleep", "నిద్ర"),
+    MINDFULNESS("Mindfulness", "మైండ్‌ఫుల్‌నెస్"),
+    HYDRATION("Hydration", "హైడ్రేషన్");
+
+    companion object {
+        fun fromRawCategory(raw: String): HealthTipV2Category {
+            val lower = raw.trim().lowercase()
+            return when {
+                "water" in lower || "hydr" in lower -> HYDRATION
+                "sleep" in lower || "nidra" in lower -> SLEEP
+                "food" in lower || "nutr" in lower || "fruit" in lower || "diet" in lower -> NUTRITION
+                "breath" in lower || "mind" in lower || "stress" in lower || "medit" in lower -> MINDFULNESS
+                "walk" in lower || "fit" in lower || "heart" in lower || "step" in lower -> FITNESS
+                else -> FITNESS
+            }
+        }
+    }
+}
+
+@Immutable
+data class HealthTipV2Article(
+    val tipKey: String,
+    val titleEn: String,
+    val titleTe: String,
+    val summaryEn: String,
+    val summaryTe: String,
+    val detailGuide: String,
+    val readMinutes: Int,
+    val category: HealthTipV2Category,
+    val imageRes: Int,
+    val isFeatured: Boolean = false,
+    val isFromFirestore: Boolean = false
+)
+
 @Immutable
 data class ChallengeItem(
     val id: String,
@@ -617,6 +658,7 @@ enum class AiAgentAction(
     OPEN_QUIZ("OPEN_QUIZ", "Daily Quiz (+5 Coins)", AppDestination.DailyQuiz),
     OPEN_MEDS("OPEN_MEDS", "Tablet Reminders", AppDestination.MedicationReminder),
     OPEN_FAMILY("OPEN_FAMILY", "Family Safety Group", AppDestination.FamilyGroup),
+    OPEN_INSURANCE("OPEN_INSURANCE", "WalkSuraksha Insurance", AppDestination.InsurancePlans),
     OPEN_REWARDS("OPEN_REWARDS", "Redeem Rewards", AppDestination.Reward),
     OPEN_TIPS("OPEN_TIPS", "Health Tips", AppDestination.HealthTips);
 
@@ -641,27 +683,49 @@ data class AiAgentMessage(
     val teluguText: String = "",
     val englishText: String = "",
     val actions: List<AiAgentAction> = emptyList(),
-    val modelLabel: String = "Gemini AI"
+    val modelLabel: String = "Gemini AI",
+    val timestampLabel: String = "Just now",
+    val showStepsProgressCard: Boolean = false,
+    val stepsCountSnapshot: Int? = null,
+    val stepGoalSnapshot: Int? = null,
+    val dietTipText: String = "",
+    val showWalkSurakshaCareCard: Boolean = false,
+    val feedbackVote: Int = 0
+)
+
+fun defaultStarterAiMessages(): List<AiAgentMessage> = listOf(
+    AiAgentMessage(
+        id = "starter_user_steps",
+        isUser = true,
+        text = "Nenu ee roju 7500 steps nadicha, inka em cheyali?\nI walked 7500 steps today, what more should I do?",
+        timestampLabel = "9:38 AM"
+    ),
+    AiAgentMessage(
+        id = "starter_gemini_reply",
+        isUser = false,
+        text = "Superb! Meeku inka konchem undi. Idigo mee progress: 👏",
+        teluguText = "సూపర్బ్! మీకు ఇంకా కొంచెం ఉంది. ఇదిగో మీ ప్రోగ్రెస్: ఈ రోజు 7,500 అడుగులు వేశారు. రాత్రి భోజనం తర్వాత 15-20 నిమిషాలు నడిస్తే 10,000 అడుగుల లక్ష్యం పూర్తవుతుంది.",
+        englishText = "Superb! You're almost there. Walk 15-20 minutes after dinner to complete 10,000 steps. Light dinner with salad, dal & curd, plus 2 glasses of water before bed. Explore WalkSuraksha Care for OPD, hospital & wellness cover.",
+        actions = listOf(AiAgentAction.START_WALK, AiAgentAction.ADD_WATER),
+        modelLabel = "Gemini AI",
+        timestampLabel = "Just now",
+        showStepsProgressCard = true,
+        stepsCountSnapshot = 7500,
+        stepGoalSnapshot = 10000,
+        dietTipText = "Light dinner with salad, dal & curd. Drink 2 glasses of water before bed.",
+        showWalkSurakshaCareCard = true,
+        feedbackVote = 0
+    )
 )
 
 @Immutable
 data class AiAgentUiState(
-    val messages: List<AiAgentMessage> = listOf(
-        AiAgentMessage(
-            id = "welcome_gemini",
-            isUser = false,
-            text = "నమస్తే! నేను మీ జెమిని ఏఐ ని. ఏ విషయమైనా తెలుగు లేదా ఇంగ్లీష్ లో అడగండి.\n\nHello! I am your Gemini AI. Ask me anything in Telugu or English.",
-            teluguText = "నమస్తే! నేను మీ జెమిని ఏఐ ని. జనరల్ నాలెడ్జ్, చదువు, కోడింగ్, వంటలు, వ్యవసాయం, ఆరోగ్యం లేదా ఏ విషయమైనా తెలుగు లేదా ఇంగ్లీష్ లో అడగండి. వెంటనే సమాధానం చెబుతాను.",
-            englishText = "Hello! I am your Gemini AI assistant. Ask me anything about general knowledge, studies, coding, recipes, farming, health, or daily life in Telugu or English.",
-            actions = emptyList(),
-            modelLabel = "Gemini AI"
-        )
-    ),
+    val messages: List<AiAgentMessage> = defaultStarterAiMessages(),
     val status: AiAgentStatus = AiAgentStatus.Idle,
     val streamingText: String = "",
     val streamingTeluguText: String = "",
     val streamingEnglishText: String = "",
-    val voiceOutputEnabled: Boolean = true
+    val voiceOutputEnabled: Boolean = false
 )
 
 @Immutable
@@ -731,8 +795,10 @@ data class WalkSurakshaUiState(
     val aiGeneratedTips: List<HealthTipItem> = emptyList(),
     val todayHealthTip: HealthTipItem = WalkSurakshaCatalog.defaultTodayTip(),
     val previous7DaysTips: List<HealthTipItem> = WalkSurakshaCatalog.buildPrevious7DaysExampleTips(),
+    val allFirestoreHealthTips: List<HealthTipItem> = emptyList(),
     val readHealthTipIds: Set<String> = emptySet(),
     val sharedHealthTipIds: Set<String> = emptySet(),
+    val bookmarkedHealthTipIds: Set<String> = emptySet(),
     val crmDashboard: CrmDashboardState = CrmDashboardState(),
     val paymentUiState: PaymentUiState = PaymentUiState(),
     val last7DaysMetrics: List<DailyFitnessMetric> = emptyList(),

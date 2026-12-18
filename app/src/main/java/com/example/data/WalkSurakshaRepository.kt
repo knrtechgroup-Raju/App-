@@ -55,6 +55,7 @@ data class StoredProgress(
     val voucherShareRewardedIds: Set<String> = emptySet(),
     val readHealthTipIds: Set<String> = emptySet(),
     val sharedHealthTipIds: Set<String> = emptySet(),
+    val bookmarkedHealthTipIds: Set<String> = emptySet(),
     val last7DaysMetrics: List<DailyFitnessMetric> = emptyList(),
     val medications: List<MedicationItem> = defaultMedicationItems(),
     val parentalPolicy: ParentalPolicyState = ParentalPolicyState()
@@ -132,6 +133,7 @@ class WalkSurakshaRepository(private val context: Context) {
         val VOUCHER_SHARE_REWARDED = stringPreferencesKey("voucher_share_rewarded_ids")
         val READ_HEALTH_TIP_IDS = stringPreferencesKey("read_health_tip_ids")
         val SHARED_HEALTH_TIP_IDS = stringPreferencesKey("shared_health_tip_ids")
+        val BOOKMARKED_HEALTH_TIP_IDS = stringPreferencesKey("bookmarked_health_tip_ids")
         val WEEKLY_DAILY_STEPS = stringPreferencesKey("weekly_daily_steps_map")
         val MEDICATIONS = stringPreferencesKey("medications_serialized")
         val PARENTAL_POLICY = stringPreferencesKey("parental_policy_serialized")
@@ -170,6 +172,11 @@ class WalkSurakshaRepository(private val context: Context) {
             .toSet()
 
         val parsedSharedTips = prefs[Keys.SHARED_HEALTH_TIP_IDS].orEmpty()
+            .split(",")
+            .filter { it.isNotBlank() }
+            .toSet()
+
+        val parsedBookmarkedTips = prefs[Keys.BOOKMARKED_HEALTH_TIP_IDS].orEmpty()
             .split(",")
             .filter { it.isNotBlank() }
             .toSet()
@@ -262,6 +269,7 @@ class WalkSurakshaRepository(private val context: Context) {
             voucherShareRewardedIds = parsedShareIds,
             readHealthTipIds = parsedReadTips,
             sharedHealthTipIds = parsedSharedTips,
+            bookmarkedHealthTipIds = parsedBookmarkedTips,
             last7DaysMetrics = last7Days,
             medications = parsedMeds,
             parentalPolicy = parseParentalPolicy(prefs[Keys.PARENTAL_POLICY])
@@ -757,6 +765,34 @@ class WalkSurakshaRepository(private val context: Context) {
             }
         }
         return rewardedCoins
+    }
+
+    suspend fun toggleBookmarkedHealthTip(tipKey: String): Set<String> {
+        var resultSet: Set<String> = emptySet()
+        context.walkSurakshaDataStore.edit { prefs ->
+            val existing = prefs[Keys.BOOKMARKED_HEALTH_TIP_IDS].orEmpty()
+                .split(",")
+                .filter { it.isNotBlank() }
+                .toMutableSet()
+            if (existing.contains(tipKey)) {
+                existing.remove(tipKey)
+            } else {
+                existing.add(tipKey)
+            }
+            val bounded = existing.toList().takeLast(80)
+            prefs[Keys.BOOKMARKED_HEALTH_TIP_IDS] = bounded.joinToString(",")
+            resultSet = bounded.toSet()
+        }
+        return resultSet
+    }
+
+    suspend fun saveBookmarkedHealthTips(tipKeys: Set<String>) {
+        context.walkSurakshaDataStore.edit { prefs ->
+            prefs[Keys.BOOKMARKED_HEALTH_TIP_IDS] = tipKeys
+                .filter { it.isNotBlank() }
+                .take(80)
+                .joinToString(",")
+        }
     }
 
     private fun sanitize(value: String): String =

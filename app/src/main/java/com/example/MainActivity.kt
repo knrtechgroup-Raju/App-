@@ -70,6 +70,7 @@ import com.example.ui.screens.FamilyGroupScreen
 import com.example.ui.screens.FoodDietScreen
 import com.example.ui.screens.FullScreenRedEmergencyAlert
 import com.example.ui.screens.HealthTipsScreen
+import com.example.ui.screens.HealthTipsV2Screen
 import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.InsurancePlansScreen
 import com.example.ui.screens.KidsGuardChatCheckScreen
@@ -489,14 +490,17 @@ fun WalkSurakshaApp(
                 }
 
                 AppDestination.HealthTips -> {
-                    HealthTipsScreen(
+                    HealthTipsV2Screen(
                         uiState = uiState,
                         onReadTip = { tip -> viewModel.markHealthTipRead(tip) },
                         onShareTipBonus = { tip -> viewModel.claimHealthTipShareBonus(tip) },
+                        onToggleBookmark = { tipKey, tipTitle ->
+                            viewModel.toggleHealthTipBookmark(tipKey, tipTitle)
+                        },
                         onGenerateTodayTip = { viewModel.generateDailyAiContent() },
                         onTest6AmNotification = { viewModel.sendDailyTipNotificationPreview() },
                         onDismissBanner = { viewModel.clearStatusMessage() },
-                        onOpenDrawer = openDrawer,
+                        onNavigate = { dest -> viewModel.navigateTo(dest) },
                         onBack = { viewModel.navigateHome() }
                     )
                 }
@@ -763,7 +767,8 @@ fun WalkSurakshaApp(
                         onClearChat = { viewModel.clearAiAgentConversation() },
                         onOpenDrawer = openDrawer,
                         onBack = { viewModel.navigateHome() },
-                        onSosClick = triggerFooterSos
+                        onSosClick = triggerFooterSos,
+                        onSetFeedback = { msgId, vote -> viewModel.setAiMessageFeedback(msgId, vote) }
                     )
                 }
 

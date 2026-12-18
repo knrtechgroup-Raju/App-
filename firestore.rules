@@ -320,5 +320,38 @@ service cloud.firestore {
                       request.resource.data.updatedAt <= request.time;
       allow delete: if request.auth != null && resource.data.userId == request.auth.uid;
     }
+
+    match /ai_chats/{chatDocId} {
+      allow read: if request.auth != null && (resource.data.userId == request.auth.uid || request.auth.token.email == 'knrtechgroup@gmail.com');
+      allow create: if request.auth != null &&
+                        request.resource != null &&
+                        request.resource.data.userId == request.auth.uid &&
+                        request.resource.data.messageId is string &&
+                        request.resource.data.messageId.size() >= 1 && request.resource.data.messageId.size() <= 80 &&
+                        request.resource.data.role in ['user', 'assistant'] &&
+                        request.resource.data.messageText is string &&
+                        request.resource.data.messageText.size() >= 1 && request.resource.data.messageText.size() <= 4000 &&
+                        (!('teluguText' in request.resource.data) || (request.resource.data.teluguText is string && request.resource.data.teluguText.size() <= 4000)) &&
+                        (!('englishText' in request.resource.data) || (request.resource.data.englishText is string && request.resource.data.englishText.size() <= 4000)) &&
+                        request.resource.data.modelLabel is string &&
+                        request.resource.data.modelLabel.size() >= 1 && request.resource.data.modelLabel.size() <= 80 &&
+                        request.resource.data.showStepsCard is bool &&
+                        (!('dietSuggestion' in request.resource.data) || (request.resource.data.dietSuggestion is string && request.resource.data.dietSuggestion.size() <= 600)) &&
+                        request.resource.data.showInsuranceCard is bool &&
+                        request.resource.data.feedback is int &&
+                        request.resource.data.feedback in [-1, 0, 1] &&
+                        request.resource.data.timeLabel is string &&
+                        request.resource.data.timeLabel.size() >= 1 && request.resource.data.timeLabel.size() <= 40 &&
+                        request.resource.data.createdAt is timestamp &&
+                        request.resource.data.createdAt <= request.time;
+      allow update: if request.auth != null &&
+                        resource.data.userId == request.auth.uid &&
+                        request.resource != null &&
+                        request.resource.data.userId == request.auth.uid &&
+                        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['feedback']) &&
+                        request.resource.data.feedback is int &&
+                        request.resource.data.feedback in [-1, 0, 1];
+      allow delete: if request.auth != null && resource.data.userId == request.auth.uid;
+    }
   }
 }

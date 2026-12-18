@@ -1043,4 +1043,74 @@ test("Medications: owner-scoped save/read/delete allowed, cross-user spoofing & 
   await assertSucceeds(aliceDb.collection("medications").doc(docId).delete());
 });
 
+test("AiChats: owner-scoped save/read/feedback-update/delete allowed, cross-user & invalid role denied", async () => {
+  const unauthDb = testEnv.unauthenticatedContext().firestore();
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+  const ts = new Date(Date.now() - 2000);
+
+  await assertFails(unauthDb.collection("ai_chats").get());
+
+  const chatDocId = `${ALICE_UID}_msg_1`;
+  await assertSucceeds(
+    aliceDb.collection("ai_chats").doc(chatDocId).set({
+      userId: ALICE_UID,
+      messageId: "msg_1",
+      role: "assistant",
+      messageText: "Superb! Walk 15 mins after dinner to complete 10,000 steps.",
+      teluguText: "సూపర్బ్! రాత్రి భోజనం తర్వాత 15 నిమిషాలు నడవండి.",
+      englishText: "Walk 15 mins after dinner to complete 10,000 steps.",
+      modelLabel: "Gemini AI",
+      showStepsCard: true,
+      dietSuggestion: "Light dinner with salad, dal & curd.",
+      showInsuranceCard: true,
+      feedback: 0,
+      timeLabel: "9:38 AM",
+      createdAt: ts,
+    })
+  );
+
+  await assertSucceeds(aliceDb.collection("ai_chats").doc(chatDocId).get());
+  await assertFails(bobDb.collection("ai_chats").doc(chatDocId).get());
+
+  // Owner can update feedback (like = 1)
+  await assertSucceeds(
+    aliceDb.collection("ai_chats").doc(chatDocId).update({ feedback: 1 })
+  );
+
+  // Cross-user spoof denied
+  await assertFails(
+    bobDb.collection("ai_chats").doc("spoof_chat").set({
+      userId: ALICE_UID,
+      messageId: "msg_spoof",
+      role: "user",
+      messageText: "Hello",
+      modelLabel: "Gemini AI",
+      showStepsCard: false,
+      showInsuranceCard: false,
+      feedback: 0,
+      timeLabel: "9:40 AM",
+      createdAt: ts,
+    })
+  );
+
+  // Invalid role denied
+  await assertFails(
+    aliceDb.collection("ai_chats").doc("bad_chat").set({
+      userId: ALICE_UID,
+      messageId: "msg_bad",
+      role: "system_admin",
+      messageText: "Hello",
+      modelLabel: "Gemini AI",
+      showStepsCard: false,
+      showInsuranceCard: false,
+      feedback: 0,
+      timeLabel: "9:40 AM",
+      createdAt: ts,
+    })
+  );
+
+  await assertSucceeds(aliceDb.collection("ai_chats").doc(chatDocId).delete());
+});
+
 

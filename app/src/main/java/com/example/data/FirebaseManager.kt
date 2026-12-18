@@ -26,6 +26,7 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.IgnoreExtraProperties
 import com.google.firebase.firestore.ServerTimestamp
+import com.google.firebase.firestore.SetOptions
 import com.google.firebase.firestore.snapshots
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -118,6 +119,7 @@ data class UserProfileRecord(
     val notificationsEnabled: Boolean = false,
     val premiumZeroAds: Boolean = false,
     val fcmToken: String = "",
+    val bookmarkedHealthTipIds: List<String> = emptyList(),
     @ServerTimestamp val createdAt: Timestamp? = null,
     @ServerTimestamp val updatedAt: Timestamp? = null
 )
@@ -430,6 +432,25 @@ data class MedicationFirestoreRecord(
     val alarmEnabled: Boolean = true,
     val colorTag: String = "GREEN",
     @ServerTimestamp val updatedAt: Timestamp? = null
+)
+
+@Keep
+@IgnoreExtraProperties
+data class AiChatMessageRecord(
+    @DocumentId val id: String = "",
+    val userId: String = "",
+    val messageId: String = "",
+    val role: String = "user",
+    val messageText: String = "",
+    val teluguText: String = "",
+    val englishText: String = "",
+    val modelLabel: String = "Gemini AI",
+    val showStepsCard: Boolean = false,
+    val dietSuggestion: String = "",
+    val showInsuranceCard: Boolean = false,
+    val feedback: Int = 0,
+    val timeLabel: String = "Just now",
+    @ServerTimestamp val createdAt: Timestamp? = null
 )
 
 class FirebaseManager(context: Context) {
@@ -1035,6 +1056,97 @@ class FirebaseManager(context: Context) {
             handleFirestoreError(e, OperationType.WRITE, docRef.path)
             Result.failure(e)
         }
+    }
+
+    suspend fun saveHealthTipBookmarks(bookmarkedIds: Set<String>): Result<Unit> {
+        val uid = auth.currentUser?.uid?.takeIf { it.isNotBlank() }
+            ?: return Result.failure(IllegalStateException("Not signed in"))
+        val docRef = db.collection("users").document(uid)
+        val cleanIds = bookmarkedIds
+            .map { it.trim().take(80) }
+            .filter { it.isNotBlank() }
+            .distinct()
+            .take(80)
+        return try {
+            docRef.set(
+                mapOf(
+                    "userId" to uid,
+                    "bookmarkedHealthTipIds" to cleanIds,
+                    "updatedAt" to FieldValue.serverTimestamp()
+                ),
+                SetOptions.merge()
+            ).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.WRITE, docRef.path)
+            Result.failure(e)
+        }
+    }
+
+    fun observeUserProfile(): Flow<UserProfileRecord?> = flow {
+        val uid = auth.currentUser?.uid
+        if (uid.isNullOrBlank()) {
+            emit(null)
+            return@flow
+        }
+        val path = "users/$uid"
+        emitAll(
+            db.collection("users")
+                .document(uid)
+                .snapshots()
+                .map { snapshot ->
+                    if (!snapshot.exists()) return@map null
+                    snapshot.toObject(
+                        UserProfileRecord::class.java,
+                        DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+                    )
+                }
+                .catch { error ->
+                    val firestoreError = generateSequence(error) { it.cause }
+                        .filterIsInstance<FirebaseFirestoreException>()
+                        .firstOrNull()
+                    if (firestoreError == null && error is CancellationException) throw error
+                    val exceptionToLog = firestoreError ?: (error as? Exception)
+                    if (exceptionToLog != null && auth.currentUser?.uid == uid) {
+                        handleFirestoreError(exceptionToLog, OperationType.GET, path)
+                    }
+                    emit(null)
+                }
+        )
+    }
+
+    fun observeWalkUser(): Flow<WalkUserRecord?> = flow {
+        val uid = auth.currentUser?.uid
+        if (uid.isNullOrBlank()) {
+            emit(null)
+            return@flow
+        }
+        val path = "walk_users/$uid"
+        emitAll(
+            db.collection("walk_users")
+                .document(uid)
+                .snapshots()
+                .map { snapshot ->
+                    if (!snapshot.exists()) return@map null
+                    snapshot.toObject(
+                        WalkUserRecord::class.java,
+                        DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+                    )
+                }
+                .catch { error ->
+                    val firestoreError = generateSequence(error) { it.cause }
+                        .filterIsInstance<FirebaseFirestoreException>()
+                        .firstOrNull()
+                    if (firestoreError == null && error is CancellationException) throw error
+                    val exceptionToLog = firestoreError ?: (error as? Exception)
+                    if (exceptionToLog != null && auth.currentUser?.uid == uid) {
+                        handleFirestoreError(exceptionToLog, OperationType.GET, path)
+                    }
+                    emit(null)
+                }
+        )
     }
 
     suspend fun syncFamilyGroupAndMembers(
@@ -1980,6 +2092,115 @@ class FirebaseManager(context: Context) {
                     val exceptionToLog = firestoreError ?: (error as? Exception)
                     if (exceptionToLog != null && auth.currentUser?.uid == uid) {
                         handleFirestoreError(exceptionToLog, OperationType.LIST, "medications")
+                    }
+                    emit(emptyList())
+                }
+        )
+    }
+
+    suspend fun saveAiChatMessage(message: AiAgentMessage): Result<String> {
+        val uid = auth.currentUser?.uid?.takeIf { it.isNotBlank() }
+            ?: return Result.success("")
+        val safeMsgId = message.id
+            .filter { it.isLetterOrDigit() || it == '_' || it == '-' }
+            .ifBlank { "msg_${System.currentTimeMillis()}" }
+            .take(80)
+        val docId = "${uid}_$safeMsgId"
+        val docRef = db.collection("ai_chats").document(docId)
+        val role = if (message.isUser) "user" else "assistant"
+        val cleanText = message.text.trim().ifBlank { "Message" }.take(4000)
+        val payload = hashMapOf<String, Any>(
+            "userId" to uid,
+            "messageId" to safeMsgId,
+            "role" to role,
+            "messageText" to cleanText,
+            "teluguText" to message.teluguText.take(4000),
+            "englishText" to message.englishText.take(4000),
+            "modelLabel" to message.modelLabel.trim().ifBlank { "Gemini AI" }.take(80),
+            "showStepsCard" to message.showStepsProgressCard,
+            "dietSuggestion" to message.dietTipText.take(600),
+            "showInsuranceCard" to message.showWalkSurakshaCareCard,
+            "feedback" to message.feedbackVote.coerceIn(-1, 1),
+            "timeLabel" to message.timestampLabel.trim().ifBlank { "Just now" }.take(40),
+            "createdAt" to FieldValue.serverTimestamp()
+        )
+        return try {
+            docRef.set(payload).await()
+            Result.success(docId)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.CREATE, docRef.path)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun updateAiChatFeedback(messageId: String, feedback: Int): Result<Unit> {
+        val uid = auth.currentUser?.uid?.takeIf { it.isNotBlank() }
+            ?: return Result.success(Unit)
+        val safeMsgId = messageId.filter { it.isLetterOrDigit() || it == '_' || it == '-' }.take(80)
+        if (safeMsgId.isBlank()) return Result.success(Unit)
+        val docId = "${uid}_$safeMsgId"
+        val docRef = db.collection("ai_chats").document(docId)
+        return try {
+            val existing = docRef.get().await()
+            if (!existing.exists()) return Result.success(Unit)
+            docRef.update("feedback", feedback.coerceIn(-1, 1)).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, docRef.path)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun clearAiChats(): Result<Unit> {
+        val uid = auth.currentUser?.uid?.takeIf { it.isNotBlank() }
+            ?: return Result.success(Unit)
+        return try {
+            val snap = db.collection("ai_chats")
+                .whereEqualTo("userId", uid)
+                .get()
+                .await()
+            if (!snap.isEmpty) {
+                val batch = db.batch()
+                snap.documents.forEach { batch.delete(it.reference) }
+                batch.commit().await()
+            }
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.DELETE, "ai_chats")
+            Result.failure(e)
+        }
+    }
+
+    fun observeAiChats(): Flow<List<AiChatMessageRecord>> = flow {
+        val uid = auth.currentUser?.uid
+        if (uid.isNullOrBlank()) {
+            emit(emptyList())
+            return@flow
+        }
+        emitAll(
+            db.collection("ai_chats")
+                .whereEqualTo("userId", uid)
+                .snapshots()
+                .map { snap ->
+                    snap.toObjects(
+                        AiChatMessageRecord::class.java,
+                        DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+                    ).sortedBy { it.createdAt?.toDate()?.time ?: 0L }
+                }
+                .catch { error ->
+                    val firestoreError = generateSequence(error) { it.cause }
+                        .filterIsInstance<FirebaseFirestoreException>()
+                        .firstOrNull()
+                    if (firestoreError == null && error is CancellationException) throw error
+                    val exceptionToLog = firestoreError ?: (error as? Exception)
+                    if (exceptionToLog != null && auth.currentUser?.uid == uid) {
+                        handleFirestoreError(exceptionToLog, OperationType.LIST, "ai_chats")
                     }
                     emit(emptyList())
                 }
