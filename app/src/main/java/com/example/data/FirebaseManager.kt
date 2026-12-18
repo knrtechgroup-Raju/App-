@@ -414,6 +414,24 @@ data class ChallengeEventJoinRecord(
     @ServerTimestamp val joinedAt: Timestamp? = null
 )
 
+@Keep
+@IgnoreExtraProperties
+data class MedicationFirestoreRecord(
+    @DocumentId val id: String = "",
+    val userId: String = "",
+    val medId: String = "",
+    val medicineName: String = "",
+    val dosage: String = "",
+    val quantity: String = "1 Tablet",
+    val time: String = "8:00 AM",
+    val foodTiming: String = "After Food",
+    val frequency: String = "Daily",
+    val status: String = "UPCOMING",
+    val alarmEnabled: Boolean = true,
+    val colorTag: String = "GREEN",
+    @ServerTimestamp val updatedAt: Timestamp? = null
+)
+
 class FirebaseManager(context: Context) {
 
     private val appContext = context.applicationContext
@@ -1881,6 +1899,87 @@ class FirebaseManager(context: Context) {
                     val exceptionToLog = firestoreError ?: (error as? Exception)
                     if (exceptionToLog != null && auth.currentUser?.uid == uid) {
                         handleFirestoreError(exceptionToLog, OperationType.LIST, "challenge_event_joins")
+                    }
+                    emit(emptyList())
+                }
+        )
+    }
+
+    suspend fun saveMedicationReminder(item: MedicationItem): Result<String> {
+        val uid = auth.currentUser?.uid?.takeIf { it.isNotBlank() }
+            ?: return Result.failure(IllegalStateException("Saved locally. Sign in with Google to sync medicines across devices."))
+        val safeMedId = item.id.filter { it.isLetterOrDigit() || it == '_' || it == '-' }.ifBlank { "med_${System.currentTimeMillis()}" }.take(80)
+        val docId = "${uid}_$safeMedId"
+        val docRef = db.collection("medications").document(docId)
+        val cleanFreq = if (item.frequency.equals("Weekly", ignoreCase = true)) "Weekly" else "Daily"
+        return try {
+            docRef.set(
+                mapOf(
+                    "userId" to uid,
+                    "medId" to safeMedId,
+                    "medicineName" to item.medicineName.trim().ifBlank { "Prescribed Medicine" }.take(100),
+                    "dosage" to item.dosage.trim().ifBlank { "As prescribed" }.take(40),
+                    "quantity" to item.quantity.trim().ifBlank { "1 Tablet" }.take(40),
+                    "time" to item.time.trim().ifBlank { "8:00 AM" }.take(30),
+                    "foodTiming" to item.foodTiming.trim().ifBlank { "After Food" }.take(40),
+                    "frequency" to cleanFreq,
+                    "status" to item.status.name,
+                    "alarmEnabled" to item.alarmEnabled,
+                    "colorTag" to item.colorTag.name,
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+            ).await()
+            Result.success(docId)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.WRITE, docRef.path)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun deleteMedicationReminder(medId: String): Result<Unit> {
+        val uid = auth.currentUser?.uid?.takeIf { it.isNotBlank() }
+            ?: return Result.success(Unit)
+        val safeMedId = medId.filter { it.isLetterOrDigit() || it == '_' || it == '-' }.take(80)
+        if (safeMedId.isBlank()) return Result.success(Unit)
+        val docId = "${uid}_$safeMedId"
+        val docRef = db.collection("medications").document(docId)
+        return try {
+            docRef.delete().await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.DELETE, docRef.path)
+            Result.failure(e)
+        }
+    }
+
+    fun observeMedications(): Flow<List<MedicationFirestoreRecord>> = flow {
+        val uid = auth.currentUser?.uid
+        if (uid.isNullOrBlank()) {
+            emit(emptyList())
+            return@flow
+        }
+        emitAll(
+            db.collection("medications")
+                .whereEqualTo("userId", uid)
+                .snapshots()
+                .map { snap ->
+                    snap.toObjects(
+                        MedicationFirestoreRecord::class.java,
+                        DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+                    )
+                }
+                .catch { error ->
+                    val firestoreError = generateSequence(error) { it.cause }
+                        .filterIsInstance<FirebaseFirestoreException>()
+                        .firstOrNull()
+                    if (firestoreError == null && error is CancellationException) throw error
+                    val exceptionToLog = firestoreError ?: (error as? Exception)
+                    if (exceptionToLog != null && auth.currentUser?.uid == uid) {
+                        handleFirestoreError(exceptionToLog, OperationType.LIST, "medications")
                     }
                     emit(emptyList())
                 }

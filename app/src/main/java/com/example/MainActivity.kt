@@ -771,6 +771,7 @@ fun WalkSurakshaApp(
                     MedicationReminderScreen(
                         uiState = uiState,
                         viewModel = viewModel,
+                        onNavigate = { dest -> viewModel.navigateTo(dest) },
                         onBack = { viewModel.navigateHome() }
                     )
                 }

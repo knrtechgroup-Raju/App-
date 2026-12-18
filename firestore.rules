@@ -294,5 +294,31 @@ service cloud.firestore {
                       request.resource.data.joinedAt is timestamp &&
                       request.resource.data.joinedAt <= request.time;
     }
+
+    match /medications/{medDocId} {
+      allow read: if request.auth != null && (resource.data.userId == request.auth.uid || request.auth.token.email == 'knrtechgroup@gmail.com');
+      allow write: if request.auth != null &&
+                      request.resource != null &&
+                      request.resource.data.userId == request.auth.uid &&
+                      request.resource.data.medId is string &&
+                      request.resource.data.medId.size() >= 1 && request.resource.data.medId.size() <= 80 &&
+                      request.resource.data.medicineName is string &&
+                      request.resource.data.medicineName.size() >= 1 && request.resource.data.medicineName.size() <= 100 &&
+                      request.resource.data.dosage is string &&
+                      request.resource.data.dosage.size() >= 1 && request.resource.data.dosage.size() <= 40 &&
+                      request.resource.data.quantity is string &&
+                      request.resource.data.quantity.size() >= 1 && request.resource.data.quantity.size() <= 40 &&
+                      request.resource.data.time is string &&
+                      request.resource.data.time.size() >= 1 && request.resource.data.time.size() <= 30 &&
+                      request.resource.data.foodTiming is string &&
+                      request.resource.data.foodTiming.size() >= 1 && request.resource.data.foodTiming.size() <= 40 &&
+                      request.resource.data.frequency in ['Daily', 'Weekly'] &&
+                      request.resource.data.status in ['TAKEN', 'MISSED', 'UPCOMING'] &&
+                      request.resource.data.alarmEnabled is bool &&
+                      request.resource.data.colorTag in ['GREEN', 'BLUE', 'ORANGE', 'PURPLE'] &&
+                      request.resource.data.updatedAt is timestamp &&
+                      request.resource.data.updatedAt <= request.time;
+      allow delete: if request.auth != null && resource.data.userId == request.auth.uid;
+    }
   }
 }

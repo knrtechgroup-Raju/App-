@@ -110,14 +110,14 @@ fun WalkSurakshaDrawerSheet(
         DrawerNavEntry(AppDestination.FoodDiet, "Food Diet", "Indian Meals • Daily Macros", Icons.Rounded.Restaurant, "drawer_food_diet"),
         DrawerNavEntry(AppDestination.WaterTracker, strings.navWater, "Neellu Tracker", Icons.Rounded.WaterDrop, "drawer_water"),
         DrawerNavEntry(AppDestination.SleepTracker, strings.navSleep, "Nidra Tracker", Icons.Rounded.Bedtime, "drawer_sleep"),
-        DrawerNavEntry(AppDestination.MedicationReminder, "Tablet Reminders", "Pill Schedule • +2 Coins", Icons.Rounded.HealthAndSafety, "drawer_medication"),
+        DrawerNavEntry(AppDestination.MedicationReminder, "Medicine Reminder", "Schedule • +10 Coins", Icons.Rounded.HealthAndSafety, "drawer_medication"),
         DrawerNavEntry(AppDestination.BmiCalculator, "BMI Calculator", "Body Mass Index", Icons.Rounded.Calculate, "drawer_bmi"),
         DrawerNavEntry(AppDestination.BpSugarTracker, "BP & Sugar Tracker", "Blood Pressure & Sugar", Icons.Rounded.MonitorHeart, "drawer_bp_sugar"),
         DrawerNavEntry(AppDestination.Breathing, strings.navBreathing, "Pranayama +5 Coins", Icons.Rounded.Air, "drawer_breathing")
     )
 
     val insuranceRewardsItems = listOf(
-        DrawerNavEntry(AppDestination.InsurancePlans, strings.navPlans, "5 TATA AIA Plans", Icons.Rounded.HealthAndSafety, "drawer_plans"),
+        DrawerNavEntry(AppDestination.InsurancePlans, strings.navPlans, "Life • Health • Term Plans", Icons.Rounded.HealthAndSafety, "drawer_plans"),
         DrawerNavEntry(AppDestination.Reward, strings.navReward, "My Coins & Vouchers", Icons.Rounded.CardGiftcard, "drawer_reward"),
         DrawerNavEntry(AppDestination.ReferEarn, "Refer & Earn", "Friends +50 Coins", Icons.Rounded.Share, "drawer_refer_earn"),
         DrawerNavEntry(AppDestination.Upgrade, strings.navUpgrade, "3d Free • ₹199/mo • ₹999/yr", Icons.Rounded.WorkspacePremium, "drawer_upgrade")

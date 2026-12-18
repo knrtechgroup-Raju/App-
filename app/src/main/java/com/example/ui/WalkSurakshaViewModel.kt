@@ -61,6 +61,8 @@ import com.example.data.LeaderboardParticipant
 import com.example.data.LeaderboardPeriod
 import com.example.data.LeaderboardUiState
 import com.example.data.LiveGpsSessionState
+import com.example.data.MedicationColorTag
+import com.example.data.MedicationDoseStatus
 import com.example.data.defaultLeaderboardParticipants
 import com.example.data.LiveGpsTrackerManager
 import com.example.data.MissingCheckState
@@ -334,6 +336,14 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
         }
     }
 
+    private val medicationsFlow = authUidFlow.flatMapLatest { uid ->
+        if (uid.isNullOrBlank()) {
+            flowOf(emptyList())
+        } else {
+            firebaseManager.observeMedications().catch { emit(emptyList()) }
+        }
+    }
+
     private val localControls = MutableStateFlow(LocalUiControls())
 
     private val baseStateFlow = combine(
@@ -417,6 +427,7 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
             paymentUiState = local.paymentUiState,
             last7DaysMetrics = stored.last7DaysMetrics,
             medications = stored.medications,
+            medicineAlarmMasterEnabled = local.medicineAlarmMasterEnabled,
             activeDestination = local.destination,
             aiAgent = local.aiAgent,
             showMobileRechargeDialog = local.showMobileRechargeDialog,
@@ -831,6 +842,40 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
                                 savedToFirebase = true
                             )
                         )
+                    }
+                }
+            }
+        }
+        viewModelScope.launch {
+            medicationsFlow.collect { fbMeds ->
+                if (fbMeds.isNotEmpty()) {
+                    val mappedRemote = fbMeds.map { rec ->
+                        val st = MedicationDoseStatus.entries.firstOrNull { it.name == rec.status }
+                            ?: MedicationDoseStatus.UPCOMING
+                        val color = MedicationColorTag.entries.firstOrNull { it.name == rec.colorTag }
+                            ?: MedicationColorTag.GREEN
+                        MedicationItem(
+                            id = rec.medId.ifBlank { rec.id },
+                            medicineName = rec.medicineName,
+                            dosage = rec.dosage,
+                            quantity = rec.quantity.ifBlank { "1 Tablet" },
+                            time = rec.time.ifBlank { "8:00 AM" },
+                            foodTiming = rec.foodTiming.ifBlank { "After Food" },
+                            frequency = rec.frequency.ifBlank { "Daily" },
+                            isTakenToday = st == MedicationDoseStatus.TAKEN,
+                            status = st,
+                            alarmEnabled = rec.alarmEnabled,
+                            colorTag = color,
+                            notes = rec.foodTiming
+                        )
+                    }
+                    val currentLocal = uiState.value.medications
+                    val remoteById = mappedRemote.associateBy { it.id }
+                    val merged = currentLocal.map { localItem ->
+                        remoteById[localItem.id] ?: localItem
+                    } + mappedRemote.filter { remote -> currentLocal.none { it.id == remote.id } }
+                    if (merged != currentLocal) {
+                        repository.saveMedications(merged)
                     }
                 }
             }
@@ -3461,31 +3506,152 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
     fun toggleMedication(id: String) {
         viewModelScope.launch {
             val rewarded = repository.toggleMedication(id)
+            val updatedMed = repository.progressFlow.first().medications.firstOrNull { it.id == id }
+            if (updatedMed != null) {
+                if (updatedMed.status == MedicationDoseStatus.TAKEN) {
+                    ReminderScheduler.cancelMedicineAlarm(appContext, updatedMed.id)
+                } else if (updatedMed.alarmEnabled && uiState.value.medicineAlarmMasterEnabled) {
+                    ReminderScheduler.scheduleMedicineAlarm(
+                        context = appContext,
+                        medId = updatedMed.id,
+                        medName = updatedMed.medicineName,
+                        medDoseLabel = "${updatedMed.dosage} • ${updatedMed.quantity}",
+                        medTimeLabel = updatedMed.time
+                    )
+                }
+                firebaseManager.saveMedicationReminder(updatedMed)
+            }
             if (rewarded > 0) {
-                safetyVoiceHelper.speak("Tablet taken! Earned 2 bonus coins.")
-                setStatusMessage("Tablet marked as taken! +$rewarded Coins")
+                safetyVoiceHelper.speak("Medicine taken! Earned $rewarded bonus coins.")
+                setStatusMessage("Dose marked Taken! +$rewarded Coins earned")
             } else {
-                setStatusMessage("Tablet status updated.")
+                setStatusMessage("Medicine dose status updated.")
             }
         }
     }
 
-    fun addMedication(medicineName: String, dosage: String, time: String, frequency: String, notes: String) {
+    fun toggleMedicationAlarm(id: String) {
+        viewModelScope.launch {
+            val updatedList = repository.toggleMedicationAlarm(id)
+            val target = updatedList.firstOrNull { it.id == id } ?: return@launch
+            if (target.alarmEnabled && uiState.value.medicineAlarmMasterEnabled) {
+                ReminderScheduler.scheduleMedicineAlarm(
+                    context = appContext,
+                    medId = target.id,
+                    medName = target.medicineName,
+                    medDoseLabel = "${target.dosage} • ${target.quantity}",
+                    medTimeLabel = target.time
+                )
+                if (target.status == MedicationDoseStatus.MISSED) {
+                    ReminderScheduler.scheduleMissedMedicineReminder15Min(
+                        context = appContext,
+                        medId = target.id,
+                        medName = target.medicineName,
+                        medDoseLabel = "${target.dosage} • ${target.quantity}"
+                    )
+                }
+                setStatusMessage("Alarm ON for ${target.medicineName} at ${target.time}")
+            } else {
+                ReminderScheduler.cancelMedicineAlarm(appContext, target.id)
+                setStatusMessage("Alarm paused for ${target.medicineName}")
+            }
+            firebaseManager.saveMedicationReminder(target)
+        }
+    }
+
+    fun toggleMedicineAlarmMaster(enabled: Boolean) {
+        localControls.update { it.copy(medicineAlarmMasterEnabled = enabled) }
+        val meds = uiState.value.medications
+        if (enabled) {
+            meds.filter { it.alarmEnabled && it.status != MedicationDoseStatus.TAKEN }.forEach { med ->
+                ReminderScheduler.scheduleMedicineAlarm(
+                    context = appContext,
+                    medId = med.id,
+                    medName = med.medicineName,
+                    medDoseLabel = "${med.dosage} • ${med.quantity}",
+                    medTimeLabel = med.time
+                )
+            }
+            setStatusMessage("Next Alarm notifications enabled.")
+        } else {
+            meds.forEach { med ->
+                ReminderScheduler.cancelMedicineAlarm(appContext, med.id)
+            }
+            setStatusMessage("Next Alarm notifications paused.")
+        }
+    }
+
+    fun triggerMissedMedicine15MinReminder(med: MedicationItem? = null, notifyNow: Boolean = true) {
+        val target = med ?: uiState.value.medications.firstOrNull { it.status == MedicationDoseStatus.MISSED }
+            ?: uiState.value.medications.firstOrNull { it.status != MedicationDoseStatus.TAKEN }
+            ?: return
+        ReminderScheduler.scheduleMissedMedicineReminder15Min(
+            context = appContext,
+            medId = target.id,
+            medName = target.medicineName,
+            medDoseLabel = "${target.dosage} • ${target.quantity}",
+            notifyImmediatelyForTest = notifyNow
+        )
+        setStatusMessage("15-min missed dose reminder scheduled for ${target.medicineName}.")
+    }
+
+    fun addMedication(
+        medicineName: String,
+        dosage: String,
+        quantity: String = "1 Tablet",
+        time: String,
+        foodTiming: String = "After Food",
+        frequency: String,
+        alarmEnabled: Boolean = true
+    ) {
+        val cleanName = medicineName.trim()
+        if (cleanName.isBlank()) {
+            setStatusMessage("Please enter the prescribed medicine name.")
+            return
+        }
         viewModelScope.launch {
             val currentMeds = uiState.value.medications
+            val colorCycle = MedicationColorTag.entries
+            val nextColor = colorCycle[currentMeds.size % colorCycle.size]
             val newId = "med_${System.currentTimeMillis()}"
+            val cleanDose = dosage.trim().ifBlank { "As prescribed" }
+            val cleanQty = quantity.trim().ifBlank { "1 Tablet" }
+            val cleanTime = time.trim().ifBlank { "8:00 AM" }
+            val cleanFood = foodTiming.trim().ifBlank { "After Food" }
+            val cleanFreq = if (frequency.equals("Weekly", ignoreCase = true)) "Weekly" else "Daily"
             val newItem = MedicationItem(
                 id = newId,
-                medicineName = medicineName.ifBlank { "New Tablet" },
-                dosage = dosage.ifBlank { "1 Tablet" },
-                time = time.ifBlank { "08:00 AM" },
-                frequency = frequency.ifBlank { "Daily" },
+                medicineName = cleanName,
+                dosage = cleanDose,
+                quantity = cleanQty,
+                time = cleanTime,
+                foodTiming = cleanFood,
+                frequency = cleanFreq,
                 isTakenToday = false,
-                notes = notes
+                status = MedicationDoseStatus.UPCOMING,
+                alarmEnabled = alarmEnabled,
+                colorTag = nextColor,
+                notes = cleanFood
             )
             repository.saveMedications(currentMeds + newItem)
-            safetyVoiceHelper.speak("New tablet reminder added for $medicineName.")
-            setStatusMessage("Tablet reminder added successfully!")
+            if (alarmEnabled && uiState.value.medicineAlarmMasterEnabled) {
+                ReminderScheduler.scheduleMedicineAlarm(
+                    context = appContext,
+                    medId = newItem.id,
+                    medName = newItem.medicineName,
+                    medDoseLabel = "$cleanDose • $cleanQty",
+                    medTimeLabel = cleanTime
+                )
+            }
+            val fbRes = firebaseManager.saveMedicationReminder(newItem)
+            safetyVoiceHelper.speak("Prescribed medicine reminder added for $cleanName at $cleanTime.")
+            setStatusMessage(
+                if (fbRes.isSuccess) {
+                    "Saved $cleanName to schedule & cloud!"
+                } else {
+                    "Saved $cleanName ($cleanTime) locally!"
+                }
+            )
         }
     }
 
@@ -3494,7 +3660,9 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
             val currentMeds = uiState.value.medications
             val updated = currentMeds.filter { it.id != id }
             repository.saveMedications(updated)
-            setStatusMessage("Tablet reminder deleted.")
+            ReminderScheduler.cancelMedicineAlarm(appContext, id)
+            firebaseManager.deleteMedicationReminder(id)
+            setStatusMessage("Medicine reminder removed.")
         }
     }
 
@@ -4431,6 +4599,7 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
         val kidsGuardChatCheck: KidsGuardChatCheckUiState = KidsGuardChatCheckUiState(),
         val fallCrashDetection: FallCrashDetectionUiState = FallCrashDetectionUiState(),
         val challengeEvents: ChallengeEventsUiState = ChallengeEventsUiState(),
+        val medicineAlarmMasterEnabled: Boolean = true,
         val statusMessage: String? = null
     )
 }

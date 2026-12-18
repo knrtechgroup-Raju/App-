@@ -30,8 +30,13 @@ object ReminderConstants {
     const val SLOT_AFTERNOON = "afternoon_walk"
     const val SLOT_EVENING = "evening_coins"
     const val SLOT_CHALLENGE_1HR = "challenge_event_1hr"
+    const val SLOT_MEDICINE_ALARM = "medicine_alarm"
+    const val SLOT_MEDICINE_MISSED_15M = "medicine_missed_15m"
     const val EXTRA_EVENT_TITLE = "challenge_event_title"
     const val EXTRA_EVENT_TIME = "challenge_event_time"
+    const val EXTRA_MED_NAME = "med_name"
+    const val EXTRA_MED_DOSE = "med_dose"
+    const val EXTRA_MED_TIME = "med_time"
     const val PREFS_NAME = "walk_suraksha_notif_prefs"
     const val KEY_DAILY_TIP_TEXT = "cached_daily_tip_text"
     const val KEY_DAILY_TIP_DATE = "cached_daily_tip_date"
@@ -106,6 +111,32 @@ class DailyReminderReceiver : BroadcastReceiver() {
                     notificationId = 3100 + (eventTitle.hashCode() and 0xFF),
                     title = "1 Hour to Go: $eventTitle",
                     body = "Your joined challenge starts $eventTime! Open Event Day Live Tracking map with friends."
+                )
+            }
+            ReminderConstants.SLOT_MEDICINE_ALARM -> {
+                val medName = intent?.getStringExtra(ReminderConstants.EXTRA_MED_NAME)
+                    ?.takeIf { it.isNotBlank() } ?: "Prescribed Medicine"
+                val medDose = intent?.getStringExtra(ReminderConstants.EXTRA_MED_DOSE)
+                    ?.takeIf { it.isNotBlank() } ?: "1 Dose"
+                val medTime = intent?.getStringExtra(ReminderConstants.EXTRA_MED_TIME)
+                    ?.takeIf { it.isNotBlank() } ?: "Now"
+                ReminderScheduler.showNotification(
+                    context = context,
+                    notificationId = 5100 + (medName.hashCode() and 0xFF),
+                    title = "Medicine Reminder: $medName ($medTime)",
+                    body = "Time for $medDose as prescribed by your doctor. Mark Taken to earn +10 Coins!"
+                )
+            }
+            ReminderConstants.SLOT_MEDICINE_MISSED_15M -> {
+                val medName = intent?.getStringExtra(ReminderConstants.EXTRA_MED_NAME)
+                    ?.takeIf { it.isNotBlank() } ?: "Missed Medicine"
+                val medDose = intent?.getStringExtra(ReminderConstants.EXTRA_MED_DOSE)
+                    ?.takeIf { it.isNotBlank() } ?: "Prescribed Dose"
+                ReminderScheduler.showNotification(
+                    context = context,
+                    notificationId = 5400 + (medName.hashCode() and 0xFF),
+                    title = "Missed Dose Follow-up (15m): $medName",
+                    body = "Gentle reminder for $medName ($medDose). Take medicines only as prescribed by your doctor."
                 )
             }
         }
@@ -283,6 +314,112 @@ object ReminderScheduler {
             title = "Joined: $eventTitle",
             body = "Reminder set 1 hour before start ($eventTimeLabel). Event Day live map unlocked!"
         )
+    }
+
+    fun scheduleMedicineAlarm(
+        context: Context,
+        medId: String,
+        medName: String,
+        medDoseLabel: String,
+        medTimeLabel: String
+    ) {
+        ensureChannel(context)
+        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
+        val intent = Intent(context, DailyReminderReceiver::class.java).apply {
+            putExtra(ReminderConstants.EXTRA_SLOT, ReminderConstants.SLOT_MEDICINE_ALARM)
+            putExtra(ReminderConstants.EXTRA_MED_NAME, medName)
+            putExtra(ReminderConstants.EXTRA_MED_DOSE, medDoseLabel)
+            putExtra(ReminderConstants.EXTRA_MED_TIME, medTimeLabel)
+        }
+        val reqCode = 5000 + (medId.hashCode() and 0x0FFF)
+        val pendingIntent = PendingIntent.getBroadcast(
+            context,
+            reqCode,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val triggerAt = parseNextDoseTriggerMs(medTimeLabel)
+        runCatching {
+            alarmManager.setInexactRepeating(
+                AlarmManager.RTC_WAKEUP,
+                triggerAt,
+                AlarmManager.INTERVAL_DAY,
+                pendingIntent
+            )
+        }
+    }
+
+    fun scheduleMissedMedicineReminder15Min(
+        context: Context,
+        medId: String,
+        medName: String,
+        medDoseLabel: String,
+        delayMs: Long = 15L * 60L * 1000L,
+        notifyImmediatelyForTest: Boolean = false
+    ) {
+        ensureChannel(context)
+        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager
+        val intent = Intent(context, DailyReminderReceiver::class.java).apply {
+            putExtra(ReminderConstants.EXTRA_SLOT, ReminderConstants.SLOT_MEDICINE_MISSED_15M)
+            putExtra(ReminderConstants.EXTRA_MED_NAME, medName)
+            putExtra(ReminderConstants.EXTRA_MED_DOSE, medDoseLabel)
+        }
+        val reqCode = 5500 + (medId.hashCode() and 0x0FFF)
+        val pendingIntent = PendingIntent.getBroadcast(
+            context,
+            reqCode,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val triggerAtMs = System.currentTimeMillis() + delayMs.coerceAtLeast(5_000L)
+        if (alarmManager != null) {
+            runCatching {
+                alarmManager.set(AlarmManager.RTC_WAKEUP, triggerAtMs, pendingIntent)
+            }
+        }
+        if (notifyImmediatelyForTest) {
+            showNotification(
+                context = context,
+                notificationId = reqCode,
+                title = "Missed Dose Reminder (15 min): $medName",
+                body = "15-minute follow-up reminder active for $medName ($medDoseLabel). Take medicines only as prescribed by your doctor."
+            )
+        }
+    }
+
+    fun cancelMedicineAlarm(context: Context, medId: String) {
+        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
+        val reqCode = 5000 + (medId.hashCode() and 0x0FFF)
+        val intent = Intent(context, DailyReminderReceiver::class.java).apply {
+            putExtra(ReminderConstants.EXTRA_SLOT, ReminderConstants.SLOT_MEDICINE_ALARM)
+        }
+        val pendingIntent = PendingIntent.getBroadcast(
+            context,
+            reqCode,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        alarmManager.cancel(pendingIntent)
+    }
+
+    private fun parseNextDoseTriggerMs(timeLabel: String): Long {
+        val clean = timeLabel.trim().uppercase(java.util.Locale.US)
+        val sdf = java.text.SimpleDateFormat("h:mm a", java.util.Locale.US)
+        val cal = Calendar.getInstance()
+        runCatching {
+            val parsed = sdf.parse(clean)
+            if (parsed != null) {
+                val parsedCal = Calendar.getInstance().apply { time = parsed }
+                cal.set(Calendar.HOUR_OF_DAY, parsedCal.get(Calendar.HOUR_OF_DAY))
+                cal.set(Calendar.MINUTE, parsedCal.get(Calendar.MINUTE))
+                cal.set(Calendar.SECOND, 0)
+                cal.set(Calendar.MILLISECOND, 0)
+            }
+        }
+        if (cal.timeInMillis <= System.currentTimeMillis()) {
+            cal.add(Calendar.DAY_OF_YEAR, 1)
+        }
+        return cal.timeInMillis
     }
 
     private fun scheduleDailyAlarm(

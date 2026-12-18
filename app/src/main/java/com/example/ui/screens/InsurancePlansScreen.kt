@@ -1,8 +1,9 @@
 package com.example.ui.screens
 
+import android.content.Intent
+import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,97 +15,99 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.ArrowDropDown
-import androidx.compose.material.icons.rounded.CardGiftcard
-import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Cancel
 import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.Menu
-import androidx.compose.material.icons.rounded.Phone
-import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.rounded.Chat
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.CompareArrows
+import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.credentials.CredentialManager
-import com.example.R
 import com.example.data.AppDestination
 import com.example.data.FirebaseManager
+import com.example.data.InsurancePlanFilter
+import com.example.data.InsuranceProductPlan
 import com.example.data.LeadSubmissionUiState
 import com.example.data.TataAiaPlan
-import com.example.data.WalkSurakshaCatalog
 import com.example.data.WalkSurakshaUiState
-import com.example.ui.components.AccentLeftBorderCard
-import com.example.ui.components.HomeBottomNavigationBar
-import com.example.ui.theme.AccentInsuranceDarkBlue
+import com.example.data.defaultInsuranceProductPlans
 import com.example.ui.theme.ForestGreenDeep
 import com.example.ui.theme.ForestGreenPrimary
-import com.example.ui.theme.LimeAccent
-import com.example.ui.theme.NotoSansTeluguFamily
+import com.example.ui.theme.ForestGreenSoft
+import com.example.ui.theme.InkPrimary
+import com.example.ui.theme.InkSecondary
+import com.example.ui.theme.LimeBright
+import com.example.ui.theme.LimeDeepInk
 import com.example.ui.theme.PureWhite
-import com.example.ui.theme.RefGreen
-import com.example.ui.theme.RefOrange
+import com.example.ui.theme.RefCoralRed
+import com.example.ui.theme.RefCoralSoft
+import com.example.ui.theme.RefGold
+import com.example.ui.theme.RefGoldCardBg
 import com.example.ui.theme.SurakshaGreen
 import com.example.ui.theme.SurakshaGreenDark
 import com.example.ui.theme.SurakshaGreenSoft
 import com.example.ui.theme.SurakshaOrange
 import com.example.ui.theme.SurakshaOrangeBorder
 import com.example.ui.theme.SurakshaOrangeSoft
-import com.example.ui.theme.WalkTheme
-import com.example.ui.theme.bilingualText
+import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class)
+private enum class InsuranceSortOrder(val label: String) {
+    RECOMMENDED("Most Popular First"),
+    LOWEST_PREMIUM("Lowest Monthly Premium"),
+    HIGHEST_COVER("Highest Protection")
+}
+
+private val SheetMintCanvas = Color(0xFFF3F8F5)
+
 @Composable
 fun InsurancePlansScreen(
     uiState: WalkSurakshaUiState,
@@ -117,21 +120,220 @@ fun InsurancePlansScreen(
 ) {
     BackHandler(onBack = onBack)
 
-    val plans = WalkSurakshaCatalog.tataAiaPlans
-    val categories = listOf("All", "Term Insurance", "Savings & Income", "Wealth & ULIP", "Child Insurance", "Retirement & Pension", "Health Insurance", "Group Insurance")
-    var selectedCategory by remember { mutableStateOf("All") }
-    val filteredPlans = if (selectedCategory == "All") plans else plans.filter { it.planCategory == selectedCategory }
-    var selectedPlanForQuote by remember { mutableStateOf<TataAiaPlan?>(null) }
+    val allPlans = remember { defaultInsuranceProductPlans() }
+    var selectedFilter by remember { mutableStateOf(InsurancePlanFilter.ALL) }
+    var sortOrder by remember { mutableStateOf(InsuranceSortOrder.RECOMMENDED) }
+    var showSortDialog by remember { mutableStateOf(false) }
+    var showPromiseDialog by remember { mutableStateOf(false) }
+    var showAlertsDialog by remember { mutableStateOf(false) }
+    var showCompareModal by remember { mutableStateOf(false) }
+    var selectedPlanForQuote by remember { mutableStateOf<InsuranceProductPlan?>(null) }
 
+    val selectedCompareIds = remember { mutableStateListOf<String>() }
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+
+    val filteredPlans = remember(allPlans, selectedFilter, sortOrder) {
+        val base = allPlans.filter { selectedFilter in it.categories }
+        when (sortOrder) {
+            InsuranceSortOrder.RECOMMENDED -> base
+            InsuranceSortOrder.LOWEST_PREMIUM -> base.sortedBy { it.monthlyPremiumNumeric }
+            InsuranceSortOrder.HIGHEST_COVER -> base.sortedByDescending {
+                when (it.id) {
+                    "suraksha_term_life" -> 100
+                    "family_protector_life" -> 50
+                    "senior_suraksha_plan" -> 10
+                    else -> 5
+                }
+            }
+        }
+    }
+
+    val selectedComparePlans = remember(allPlans, selectedCompareIds.toList()) {
+        selectedCompareIds.mapNotNull { cid -> allPlans.firstOrNull { it.id == cid } }
+    }
+
+    fun toggleComparePlan(plan: InsuranceProductPlan) {
+        if (plan.id in selectedCompareIds) {
+            selectedCompareIds.remove(plan.id)
+        } else {
+            if (selectedCompareIds.size >= 2) {
+                selectedCompareIds.removeAt(0)
+            }
+            selectedCompareIds.add(plan.id)
+        }
+    }
+
+    Scaffold(
+        containerColor = SheetMintCanvas,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+        bottomBar = {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                if (selectedComparePlans.isNotEmpty()) {
+                    InsuranceCompareFloatingBar(
+                        selectedPlans = selectedComparePlans,
+                        onClearCompare = { selectedCompareIds.clear() },
+                        onCompareNow = {
+                            if (selectedComparePlans.size == 1) {
+                                val fallbackSecond = allPlans.firstOrNull { it.id != selectedComparePlans.first().id }
+                                if (fallbackSecond != null) {
+                                    selectedCompareIds.add(fallbackSecond.id)
+                                }
+                            }
+                            showCompareModal = true
+                        }
+                    )
+                }
+                InsuranceBottomNavBar(onNavigate = onNavigate)
+            }
+        }
+    ) { innerPadding ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .background(SheetMintCanvas)
+        ) {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                // Dark Green Gradient Header + Hero Family Banner + Filters
+                item {
+                    Box(modifier = Modifier.fillMaxWidth()) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(280.dp)
+                                .background(
+                                    Brush.verticalGradient(
+                                        listOf(ForestGreenDeep, ForestGreenPrimary, Color(0xFF146C46))
+                                    )
+                                )
+                        )
+
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            InsuranceTopHeaderBar(
+                                hasAlerts = uiState.mySubmittedLeads.isNotEmpty() || selectedComparePlans.isNotEmpty(),
+                                onBack = onBack,
+                                onShieldClick = { showPromiseDialog = true },
+                                onBellClick = { showAlertsDialog = true }
+                            )
+
+                            InsuranceHeroFamilyBanner(
+                                onPromiseClick = { showPromiseDialog = true }
+                            )
+
+                            Spacer(modifier = Modifier.height(4.dp))
+                        }
+                    }
+                }
+
+                // Filters Row
+                item {
+                    InsuranceFiltersBar(
+                        selectedFilter = selectedFilter,
+                        onSelectFilter = { selectedFilter = it },
+                        onSortClick = { showSortDialog = true }
+                    )
+                }
+
+                // Plan Cards
+                items(filteredPlans, key = { it.id }) { plan ->
+                    InsurancePlanProductCard(
+                        plan = plan,
+                        isSelectedForCompare = plan.id in selectedCompareIds,
+                        onToggleCompare = {
+                            toggleComparePlan(plan)
+                            if (plan.id in selectedCompareIds && selectedCompareIds.size == 1) {
+                                scope.launch {
+                                    snackbarHostState.showSnackbar("Added ${plan.title}. Select 1 more plan or tap Compare Now!")
+                                }
+                            }
+                        },
+                        onGetQuote = {
+                            onResetLeadState()
+                            selectedPlanForQuote = plan
+                        }
+                    )
+                }
+
+                // Saved Leads Section (when user submitted quotes)
+                if (uiState.mySubmittedLeads.isNotEmpty()) {
+                    item {
+                        Surface(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 4.dp),
+                            shape = RoundedCornerShape(18.dp),
+                            color = PureWhite,
+                            border = BorderStroke(1.dp, Color(0xFFD5E4DA))
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(14.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text(
+                                    text = "Your Saved Quote Requests (${uiState.mySubmittedLeads.size})",
+                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.ExtraBold),
+                                    color = ForestGreenDeep
+                                )
+                                uiState.mySubmittedLeads.take(3).forEach { lead ->
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = lead.planName,
+                                                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                                                color = InkPrimary
+                                            )
+                                            Text(
+                                                text = "${lead.name} • ${lead.mobileNumber}",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = InkSecondary
+                                            )
+                                        }
+                                        Surface(
+                                            shape = RoundedCornerShape(50),
+                                            color = ForestGreenSoft
+                                        ) {
+                                            Text(
+                                                text = lead.status.uppercase(),
+                                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                                color = ForestGreenPrimary,
+                                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // 1. Get Quote Form Dialog with Firebase Lead Save + WhatsApp Button
     selectedPlanForQuote?.let { plan ->
-        GetQuoteLeadDialog(
+        GetQuoteLeadModalDialog(
             plan = plan,
             isSignedIn = uiState.isSignedIn,
             signedInName = uiState.signedInUserName ?: uiState.userName.takeIf { it.isNotBlank() },
             defaultMobile = uiState.userMobile,
             leadSubmissionUiState = uiState.leadSubmissionUiState,
             onAuthSuccess = onAuthUpdated,
-            onSubmit = { name, age, phone, city -> onSubmitQuoteLead(plan, name, age, phone, city) },
+            onSubmit = { name, age, phone, city ->
+                onSubmitQuoteLead(plan.toTataAiaPlan(), name, age, phone, city)
+            },
             onDismiss = {
                 selectedPlanForQuote = null
                 onResetLeadState()
@@ -139,398 +341,235 @@ fun InsurancePlansScreen(
         )
     }
 
-    val walkPalette = WalkTheme.colors
-    val accentForest = if (walkPalette.isDark) walkPalette.limeAccent else ForestGreenPrimary
+    // 2. Compare 2 Plans Side-by-Side Screen Modal
+    if (showCompareModal && selectedComparePlans.size >= 2) {
+        CompareInsurancePlansModal(
+            planA = selectedComparePlans[0],
+            planB = selectedComparePlans[1],
+            onGetQuotePlan = { chosenPlan ->
+                showCompareModal = false
+                onResetLeadState()
+                selectedPlanForQuote = chosenPlan
+            },
+            onDismiss = { showCompareModal = false }
+        )
+    }
 
-    Scaffold(
-        containerColor = walkPalette.canvasBg,
-        contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        topBar = {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(
-                        Brush.horizontalGradient(
-                            colors = listOf(walkPalette.heroTop, walkPalette.heroMid)
-                        )
-                    )
-                    .statusBarsPadding()
-                    .padding(horizontal = 14.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Surface(
-                        onClick = onBack,
-                        shape = CircleShape,
-                        color = PureWhite.copy(alpha = 0.16f),
-                        modifier = Modifier
-                            .size(44.dp)
-                            .testTag("plans_back_button")
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                                contentDescription = stringResource(R.string.cd_back),
-                                tint = PureWhite,
-                                modifier = Modifier.size(20.dp)
+    // 3. Sort Dialog
+    if (showSortDialog) {
+        AlertDialog(
+            onDismissRequest = { showSortDialog = false },
+            title = { Text("Sort Insurance Plans", fontWeight = FontWeight.ExtraBold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    InsuranceSortOrder.entries.forEach { order ->
+                        Surface(
+                            onClick = {
+                                sortOrder = order
+                                showSortDialog = false
+                            },
+                            shape = RoundedCornerShape(12.dp),
+                            color = if (sortOrder == order) ForestGreenSoft else PureWhite,
+                            border = BorderStroke(
+                                1.dp,
+                                if (sortOrder == order) ForestGreenPrimary else Color(0xFFE0EAE4)
                             )
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text(order.label, fontWeight = FontWeight.SemiBold)
+                                if (sortOrder == order) {
+                                    Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = ForestGreenPrimary)
+                                }
+                            }
                         }
                     }
-
-                    Text(
-                        text = "Insurance Plans",
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = PureWhite,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f)
-                    )
                 }
+            },
+            confirmButton = {
+                TextButton(onClick = { showSortDialog = false }) { Text("Close") }
+            }
+        )
+    }
 
-                Surface(
-                    onClick = onOpenDrawer,
-                    shape = CircleShape,
-                    color = PureWhite.copy(alpha = 0.16f),
-                    modifier = Modifier
-                        .size(44.dp)
-                        .testTag("plans_menu_button")
+    // 4. WalkSuraksha Promise Dialog
+    if (showPromiseDialog) {
+        AlertDialog(
+            onDismissRequest = { showPromiseDialog = false },
+            title = {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Icon(Icons.Rounded.VerifiedUser, contentDescription = null, tint = ForestGreenPrimary)
+                    Text("WalkSuraksha Promise", fontWeight = FontWeight.ExtraBold)
+                }
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("• Transparent Life, Health & Term comparisons with zero hidden charges.")
+                    Text("• Dedicated 24-hour advisor callback & WhatsApp quote assistance.")
+                    Text("• Earn +145 Bonus Coins toward Gift Vouchers on quote verification.")
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = { showPromiseDialog = false },
+                    colors = ButtonDefaults.buttonColors(containerColor = LimeBright, contentColor = LimeDeepInk)
                 ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.Rounded.Menu,
-                            contentDescription = "Open menu",
-                            tint = PureWhite,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
+                    Text("Got It", fontWeight = FontWeight.Bold)
                 }
             }
-        },
-        bottomBar = {
-            HomeBottomNavigationBar(
-                activeDestination = AppDestination.InsurancePlans,
-                onHomeClick = { onNavigate(AppDestination.WalkAndRun) },
-                onActivityClick = { onNavigate(AppDestination.LiveGpsTracker) },
-                onRewardsClick = { onNavigate(AppDestination.Reward) },
-                onInsuranceClick = { onNavigate(AppDestination.InsurancePlans) },
-                onProfileClick = { onNavigate(AppDestination.Account) }
-            )
-        }
-    ) { innerPadding ->
-        LazyColumn(
+        )
+    }
+
+    // 5. Alerts Dialog
+    if (showAlertsDialog) {
+        AlertDialog(
+            onDismissRequest = { showAlertsDialog = false },
+            title = { Text("Advisor & Quote Updates", fontWeight = FontWeight.ExtraBold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (uiState.mySubmittedLeads.isEmpty()) {
+                        Text("Tap 'Get Quote ->' on any plan to request a free personalized callback and save your quote in Firebase.")
+                    } else {
+                        Text("You have ${uiState.mySubmittedLeads.size} saved quote request(s). An advisor will contact you shortly!")
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showAlertsDialog = false }) { Text("Close") }
+            }
+        )
+    }
+}
+
+@Composable
+private fun CompareInsurancePlansModal(
+    planA: InsuranceProductPlan,
+    planB: InsuranceProductPlan,
+    onGetQuotePlan: (InsuranceProductPlan) -> Unit,
+    onDismiss: () -> Unit
+) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Surface(
             modifier = Modifier
                 .fillMaxSize()
-                .background(walkPalette.canvasBg)
-                .padding(innerPadding),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-            contentPadding = PaddingValues(16.dp)
+                .padding(horizontal = 12.dp, vertical = 22.dp)
+                .testTag("compare_plans_modal"),
+            shape = RoundedCornerShape(24.dp),
+            color = SheetMintCanvas
         ) {
-            // Flagship Family Protection Hero Card matching Reference Phone #6
-            item {
-                val flagshipPlan = plans.firstOrNull()
-                val heroCardBg = if (walkPalette.isDark) walkPalette.cardSurface else PureWhite
-                Surface(
-                    shape = RoundedCornerShape(26.dp),
-                    color = heroCardBg,
-                    border = BorderStroke(1.dp, walkPalette.cardBorder),
-                    shadowElevation = 4.dp,
+            Column(modifier = Modifier.fillMaxSize()) {
+                // Header
+                Row(
                     modifier = Modifier
-                        .widthIn(max = 600.dp)
                         .fillMaxWidth()
-                ) {
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        // Top Happy Indian Family Photo + "Protect Your Family / Live Worry Free"
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(262.dp)
-                        ) {
-                            Image(
-                                painter = painterResource(id = R.drawable.img_indian_family_insurance_1797363932816),
-                                contentDescription = "Happy Indian family",
-                                contentScale = ContentScale.Crop,
-                                alignment = Alignment.TopCenter,
-                                modifier = Modifier.fillMaxSize()
-                            )
-
-                            // Soft top sky wash for crisp dark headline contrast
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(126.dp)
-                                    .align(Alignment.TopCenter)
-                                    .background(
-                                        Brush.verticalGradient(
-                                            colors = listOf(
-                                                Color(0xFFEAF6FF).copy(alpha = 0.92f),
-                                                Color(0xFFEAF6FF).copy(alpha = 0.55f),
-                                                Color.Transparent
-                                            )
-                                        )
-                                    )
-                            )
-
-                            // Bottom soft blend into card surface
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(48.dp)
-                                    .align(Alignment.BottomCenter)
-                                    .background(
-                                        Brush.verticalGradient(
-                                            colors = listOf(Color.Transparent, heroCardBg)
-                                        )
-                                    )
-                            )
-
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .align(Alignment.TopCenter)
-                                    .padding(horizontal = 20.dp, vertical = 18.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(3.dp)
-                            ) {
-                                Text(
-                                    text = "Protect Your Family",
-                                    style = MaterialTheme.typography.headlineMedium.copy(
-                                        fontWeight = FontWeight.ExtraBold
-                                    ),
-                                    color = Color(0xFF0A2A1D),
-                                    textAlign = TextAlign.Center
-                                )
-                                Text(
-                                    text = "Live Worry Free",
-                                    style = MaterialTheme.typography.titleMedium.copy(
-                                        fontWeight = FontWeight.SemiBold
-                                    ),
-                                    color = Color(0xFF1F4D3A),
-                                    textAlign = TextAlign.Center
-                                )
-                            }
-                        }
-
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 22.dp, vertical = 18.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(16.dp)
-                        ) {
-                            // Centered TATA AIA LIFE INSURANCE Logo Lockup
-                            TataAiaLogoLockup(isDark = walkPalette.isDark)
-
-                            // 3 Checklist Highlights with Green Tick Marks
-                            Column(
-                                modifier = Modifier
-                                    .widthIn(max = 260.dp)
-                                    .fillMaxWidth(),
-                                verticalArrangement = Arrangement.spacedBy(12.dp)
-                            ) {
-                                listOf(
-                                    "Family Protection",
-                                    "Child Education",
-                                    "Retirement Planning"
-                                ).forEach { highlight ->
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                                    ) {
-                                        Box(
-                                            modifier = Modifier
-                                                .size(26.dp)
-                                                .clip(CircleShape)
-                                                .background(RefGreen.copy(alpha = 0.14f)),
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Rounded.Check,
-                                                contentDescription = null,
-                                                tint = RefGreen,
-                                                modifier = Modifier.size(18.dp)
-                                            )
-                                        }
-                                        Text(
-                                            text = highlight,
-                                            style = MaterialTheme.typography.titleMedium.copy(
-                                                fontWeight = FontWeight.SemiBold
-                                            ),
-                                            color = walkPalette.inkPrimary
-                                        )
-                                    }
-                                }
-                            }
-
-                            Spacer(modifier = Modifier.height(2.dp))
-
-                            if (flagshipPlan != null) {
-                                // Big Dark Green CTA Button: "Get Quote ->"
-                                Button(
-                                    onClick = {
-                                        onResetLeadState()
-                                        selectedPlanForQuote = flagshipPlan
-                                    },
-                                    shape = RoundedCornerShape(50),
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = Color.Transparent,
-                                        contentColor = PureWhite
-                                    ),
-                                    contentPadding = PaddingValues(0.dp),
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(54.dp)
-                                        .clip(RoundedCornerShape(50))
-                                        .background(
-                                            Brush.horizontalGradient(
-                                                colors = listOf(ForestGreenDeep, ForestGreenPrimary)
-                                            )
-                                        )
-                                        .testTag("hero_get_quote_button")
-                                ) {
-                                    Text(
-                                        text = "Get Quote",
-                                        style = MaterialTheme.typography.labelLarge.copy(
-                                            fontSize = 16.sp,
-                                            fontWeight = FontWeight.Bold
-                                        )
-                                    )
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(19.dp)
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            item {
-                AccentLeftBorderCard(
-                    accentColor = ForestGreenPrimary,
-                    cornerRadius = 18.dp,
-                    modifier = Modifier.widthIn(max = 600.dp)
+                        .background(Brush.horizontalGradient(listOf(ForestGreenDeep, ForestGreenPrimary)))
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Row(
-                        modifier = Modifier.padding(start = 18.dp, end = 14.dp, top = 14.dp, bottom = 14.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.CardGiftcard,
+                            imageVector = Icons.Rounded.CompareArrows,
                             contentDescription = null,
-                            tint = accentForest
+                            tint = LimeBright
                         )
-                        Column {
-                            Text(
-                                text = "Gift Voucher Reward Only (NO Premium Discount)",
-                                style = MaterialTheme.typography.titleMedium,
-                                color = accentForest
-                            )
-                            Text(
-                                text = bilingualText("Mee ${uiState.coins} Coins = Rs ${uiState.coins} FREE Gift Voucher labhistundi! Premium rate fixed untundi."),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = walkPalette.inkSecondary
-                            )
-                        }
-                    }
-                }
-            }
-
-            item {
-                LazyRow(
-                    modifier = Modifier
-                        .widthIn(max = 600.dp)
-                        .fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    items(categories) { category ->
-                        FilterChip(
-                            selected = selectedCategory == category,
-                            onClick = { selectedCategory = category },
-                            label = { Text(category) },
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = ForestGreenPrimary,
-                                selectedLabelColor = PureWhite
-                            )
-                        )
-                    }
-                }
-            }
-
-            items(filteredPlans, key = { it.id }) { plan ->
-                TataAiaPlanCard(
-                    plan = plan,
-                    onGetQuoteClick = {
-                        onResetLeadState()
-                        selectedPlanForQuote = plan
-                    },
-                    modifier = Modifier
-                        .widthIn(max = 600.dp)
-                        .fillMaxWidth()
-                )
-            }
-
-            if (uiState.mySubmittedLeads.isNotEmpty()) {
-                item {
-                    Column(
-                        modifier = Modifier
-                            .widthIn(max = 600.dp)
-                            .fillMaxWidth()
-                            .padding(top = 6.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
                         Text(
-                            text = "Saved Quote Requests (Firebase Leads)",
-                            style = MaterialTheme.typography.titleLarge,
-                            color = accentForest
+                            text = "Compare Plans Side by Side",
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
+                            color = PureWhite
                         )
-                        uiState.mySubmittedLeads.forEach { lead ->
-                            AccentLeftBorderCard(
-                                accentColor = ForestGreenPrimary,
-                                cornerRadius = 14.dp
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(start = 16.dp, end = 12.dp, top = 12.dp, bottom = 12.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.SpaceBetween
-                                ) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = lead.planName,
-                                            style = MaterialTheme.typography.titleMedium,
-                                            color = walkPalette.inkPrimary
-                                        )
-                                        Text(
-                                            text = "${lead.name} • ${lead.mobileNumber}",
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            color = walkPalette.inkSecondary
-                                        )
-                                    }
-                                    Surface(
-                                        color = ForestGreenPrimary,
-                                        shape = RoundedCornerShape(50)
-                                    ) {
-                                        Text(
-                                            text = lead.status.uppercase(),
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = PureWhite,
-                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                                        )
-                                    }
-                                }
-                            }
+                    }
+                    IconButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.size(48.dp).testTag("close_compare_modal_btn")
+                    ) {
+                        Icon(Icons.Rounded.Close, contentDescription = "Close compare", tint = PureWhite)
+                    }
+                }
+
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .verticalScroll(rememberScrollState())
+                        .padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    // Plan Titles Header Row
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        ComparePlanHeaderBox(plan = planA, modifier = Modifier.weight(1f))
+                        ComparePlanHeaderBox(plan = planB, modifier = Modifier.weight(1f))
+                    }
+
+                    // Cover
+                    CompareSectionCard(
+                        sectionTitle = "Cover",
+                        leftValue = planA.coverAmountLabel,
+                        rightValue = planB.coverAmountLabel,
+                        highlightColor = ForestGreenPrimary
+                    )
+
+                    // Premium
+                    CompareSectionCard(
+                        sectionTitle = "Premium",
+                        leftValue = "${planA.stat2.value}\n(${planA.stat3.value} ${planA.stat3.label})",
+                        rightValue = "${planB.stat2.value}\n(${planB.stat3.value} ${planB.stat3.label})",
+                        highlightColor = Color(0xFF1D4ED8)
+                    )
+
+                    // Benefits
+                    CompareBulletSectionCard(
+                        sectionTitle = "Benefits",
+                        leftItems = planA.keyBenefits,
+                        rightItems = planB.keyBenefits,
+                        isExclusion = false
+                    )
+
+                    // Exclusions
+                    CompareBulletSectionCard(
+                        sectionTitle = "Exclusions",
+                        leftItems = planA.exclusions,
+                        rightItems = planB.exclusions,
+                        isExclusion = true
+                    )
+
+                    // Quote CTA Row inside Compare Screen
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Button(
+                            onClick = { onGetQuotePlan(planA) },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = LimeBright,
+                                contentColor = LimeDeepInk
+                            ),
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+                        ) {
+                            Text("Quote Plan 1", fontWeight = FontWeight.ExtraBold)
+                        }
+                        Button(
+                            onClick = { onGetQuotePlan(planB) },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = ForestGreenPrimary,
+                                contentColor = PureWhite
+                            ),
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+                        ) {
+                            Text("Quote Plan 2", fontWeight = FontWeight.ExtraBold)
                         }
                     }
                 }
@@ -540,226 +579,75 @@ fun InsurancePlansScreen(
 }
 
 @Composable
-private fun TataAiaLogoLockup(isDark: Boolean) {
-    val primaryBlue = if (isDark) Color(0xFF93C5FD) else Color(0xFF15459B)
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(4.dp)
-    ) {
-        Text(
-            text = "TATA AIA",
-            style = MaterialTheme.typography.headlineMedium.copy(
-                fontWeight = FontWeight.ExtraBold,
-                fontSize = 26.sp,
-                letterSpacing = 1.2.sp
-            ),
-            color = primaryBlue
+private fun ComparePlanHeaderBox(plan: InsuranceProductPlan, modifier: Modifier = Modifier) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(16.dp),
+        color = PureWhite,
+        border = BorderStroke(
+            width = if (plan.isMostPopular) 1.6.dp else 1.dp,
+            color = if (plan.isMostPopular) RefGold else Color(0xFFD5E4DA)
         )
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .width(20.dp)
-                    .height(3.dp)
-                    .clip(RoundedCornerShape(50))
-                    .background(
-                        Brush.horizontalGradient(
-                            colors = listOf(Color(0xFF0EA5E9), Color(0xFFE11D48))
-                        )
-                    )
-            )
-            Text(
-                text = "LIFE INSURANCE",
-                style = MaterialTheme.typography.labelSmall.copy(
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 1.8.sp
-                ),
-                color = if (isDark) Color(0xFFBAE6FD) else Color(0xFF0284C7)
-            )
-            Box(
-                modifier = Modifier
-                    .width(20.dp)
-                    .height(3.dp)
-                    .clip(RoundedCornerShape(50))
-                    .background(
-                        Brush.horizontalGradient(
-                            colors = listOf(Color(0xFFF59E0B), Color(0xFF16A34A))
-                        )
-                    )
-            )
-        }
-    }
-}
-
-@Composable
-private fun getCategoryColor(category: String): Color {
-    val isDark = WalkTheme.colors.isDark
-    return if (isDark) {
-        when (category) {
-            "Term Insurance" -> Color(0xFF93C5FD)
-            "Savings & Income" -> LimeAccent
-            "Wealth & ULIP" -> Color(0xFFD8B4FE)
-            "Child Insurance" -> Color(0xFFFDBA74)
-            "Retirement & Pension" -> Color(0xFFA7F3D0)
-            "Health Insurance" -> Color(0xFF5EEAD4)
-            "Group Insurance" -> Color(0xFFF9A8D4)
-            else -> LimeAccent
-        }
-    } else {
-        when (category) {
-            "Term Insurance" -> Color(0xFF0F2C59)
-            "Savings & Income" -> ForestGreenPrimary
-            "Wealth & ULIP" -> Color(0xFF4A148C)
-            "Child Insurance" -> Color(0xFFE65100)
-            "Retirement & Pension" -> Color(0xFF263238)
-            "Health Insurance" -> Color(0xFF00695C)
-            "Group Insurance" -> Color(0xFF880E4F)
-            else -> AccentInsuranceDarkBlue
-        }
-    }
-}
-
-@Composable
-private fun TataAiaPlanCard(
-    plan: TataAiaPlan,
-    onGetQuoteClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val walkPalette = WalkTheme.colors
-    val planColor = getCategoryColor(plan.planCategory)
-    val planSoftColor = planColor.copy(alpha = if (walkPalette.isDark) 0.16f else 0.10f)
-    val planBorderColor = planColor.copy(alpha = 0.35f)
-    val buttonColor = if (walkPalette.isDark) ForestGreenPrimary else planColor
-
-    AccentLeftBorderCard(
-        accentColor = planColor,
-        cornerRadius = 20.dp,
-        leftBorderWidth = if (plan.isFlagship) 6.dp else 5.dp,
-        modifier = modifier.testTag("plan_card_${plan.id}")
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 18.dp, end = 16.dp, top = 16.dp, bottom = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            modifier = Modifier.padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
+            Surface(
+                shape = RoundedCornerShape(6.dp),
+                color = if (plan.isMostPopular) RefGoldCardBg else ForestGreenSoft
+            ) {
+                Text(
+                    text = plan.badgeTag,
+                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.ExtraBold),
+                    color = if (plan.isMostPopular) Color(0xFF92400E) else ForestGreenDeep,
+                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                )
+            }
+            Text(
+                text = plan.title,
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.ExtraBold),
+                color = InkPrimary
+            )
+        }
+    }
+}
+
+@Composable
+private fun CompareSectionCard(
+    sectionTitle: String,
+    leftValue: String,
+    rightValue: String,
+    highlightColor: Color
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        color = PureWhite,
+        border = BorderStroke(1.dp, Color(0xFFE0EAE4))
+    ) {
+        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                text = sectionTitle,
+                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.ExtraBold),
+                color = highlightColor
+            )
+            HorizontalDivider(color = Color(0xFFE8F0EC))
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                Text(
+                    text = leftValue,
+                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                    color = InkPrimary,
                     modifier = Modifier.weight(1f)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Shield,
-                        contentDescription = null,
-                        tint = planColor
-                    )
-                    Column {
-                        Text(
-                            text = plan.name,
-                            style = MaterialTheme.typography.titleMedium,
-                            color = planColor
-                        )
-                        Text(
-                            text = plan.planCategory,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = planColor
-                        )
-                    }
-                }
-
-                Surface(
-                    color = planSoftColor,
-                    shape = RoundedCornerShape(10.dp),
-                    border = BorderStroke(1.dp, planBorderColor)
-                ) {
-                    Text(
-                        text = plan.premiumLabel,
-                        style = MaterialTheme.typography.labelLarge,
-                        color = planColor,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                    )
-                }
-            }
-
-            Surface(
-                color = planSoftColor,
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(
-                    text = plan.coverOrIncomeLabel,
-                    style = MaterialTheme.typography.titleSmall,
-                    color = planColor,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
-                )
-            }
-
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    text = bilingualText(plan.featuresEnglish),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = walkPalette.inkPrimary
                 )
                 Text(
-                    text = bilingualText(plan.featuresTelugu),
-                    style = MaterialTheme.typography.bodyMedium.copy(fontFamily = NotoSansTeluguFamily),
-                    color = walkPalette.inkSecondary
-                )
-            }
-
-            Surface(
-                color = planSoftColor,
-                shape = RoundedCornerShape(10.dp),
-                border = BorderStroke(1.dp, planBorderColor),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.CardGiftcard,
-                        contentDescription = null,
-                        tint = planColor,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Text(
-                        text = plan.rewardVoucherLabel,
-                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                        color = planColor
-                    )
-                }
-            }
-
-            Button(
-                onClick = onGetQuoteClick,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(48.dp)
-                    .testTag("get_quote_${plan.id}"),
-                shape = RoundedCornerShape(14.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = buttonColor,
-                    contentColor = PureWhite
-                )
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Phone,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = "Get Quote",
-                    style = MaterialTheme.typography.labelLarge
+                    text = rightValue,
+                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                    color = InkPrimary,
+                    modifier = Modifier.weight(1f)
                 )
             }
         }
@@ -767,8 +655,67 @@ private fun TataAiaPlanCard(
 }
 
 @Composable
-private fun GetQuoteLeadDialog(
-    plan: TataAiaPlan,
+private fun CompareBulletSectionCard(
+    sectionTitle: String,
+    leftItems: List<String>,
+    rightItems: List<String>,
+    isExclusion: Boolean
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        color = if (isExclusion) RefCoralSoft.copy(alpha = 0.55f) else PureWhite,
+        border = BorderStroke(1.dp, if (isExclusion) RefCoralRed.copy(alpha = 0.25f) else Color(0xFFE0EAE4))
+    ) {
+        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                text = sectionTitle,
+                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.ExtraBold),
+                color = if (isExclusion) RefCoralRed else ForestGreenDeep
+            )
+            HorizontalDivider(color = Color(0xFFE8F0EC))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    leftItems.forEach { point ->
+                        CompareBulletRow(text = point, isExclusion = isExclusion)
+                    }
+                }
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    rightItems.forEach { point ->
+                        CompareBulletRow(text = point, isExclusion = isExclusion)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CompareBulletRow(text: String, isExclusion: Boolean) {
+    Row(
+        verticalAlignment = Alignment.Top,
+        horizontalArrangement = Arrangement.spacedBy(5.dp)
+    ) {
+        Icon(
+            imageVector = if (isExclusion) Icons.Rounded.Cancel else Icons.Rounded.CheckCircle,
+            contentDescription = null,
+            tint = if (isExclusion) RefCoralRed else ForestGreenPrimary,
+            modifier = Modifier.size(14.dp).padding(top = 2.dp)
+        )
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.5.sp, lineHeight = 15.sp),
+            color = InkSecondary
+        )
+    }
+}
+
+@Composable
+private fun GetQuoteLeadModalDialog(
+    plan: InsuranceProductPlan,
     isSignedIn: Boolean,
     signedInName: String?,
     defaultMobile: String = "",
@@ -780,112 +727,125 @@ private fun GetQuoteLeadDialog(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val credentialManager = remember(context) { CredentialManager.create(context) }
-    val walkPalette = WalkTheme.colors
 
     var name by remember(signedInName) { mutableStateOf(signedInName.orEmpty()) }
     var age by remember { mutableStateOf("") }
     var mobileNumber by remember(defaultMobile) {
         mutableStateOf(defaultMobile.filter { it.isDigit() }.takeLast(10))
     }
-    var city by remember { mutableStateOf("") }
+    var city by remember { mutableStateOf("Hyderabad") }
     var cityExpanded by remember { mutableStateOf(false) }
-    val citySuggestions = listOf("Kothagudem", "Hyderabad", "Khammam", "Warangal", "Vijayawada", "Karimnagar", "Others")
+    val citySuggestions = listOf("Hyderabad", "Bengaluru", "Chennai", "Kothagudem", "Warangal", "Vijayawada", "Others")
 
     var authLoading by remember { mutableStateOf(false) }
     var authError by remember { mutableStateOf<String?>(null) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = walkPalette.cardSurface,
+        containerColor = PureWhite,
         title = {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
-                    text = "Get Quote • ${plan.name}",
-                    style = MaterialTheme.typography.titleLarge,
-                    color = walkPalette.inkPrimary
+                    text = "Get Free Quote",
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
+                    color = InkPrimary
                 )
                 Text(
-                    text = "${plan.premiumLabel} • ${plan.coverOrIncomeLabel}",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = RefOrange
+                    text = "${plan.title} • ${plan.stat1.value} • ${plan.stat2.value}",
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                    color = ForestGreenPrimary
                 )
             }
         },
         text = {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 when (leadSubmissionUiState) {
                     is LeadSubmissionUiState.Success -> {
                         Surface(
                             color = SurakshaGreenSoft,
-                            shape = RoundedCornerShape(14.dp),
-                            border = BorderStroke(1.dp, SurakshaGreen),
+                            shape = RoundedCornerShape(16.dp),
+                            border = BorderStroke(1.2.dp, SurakshaGreen),
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Column(
                                 modifier = Modifier.padding(16.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
                                 Icon(
                                     imageVector = Icons.Rounded.CheckCircle,
                                     contentDescription = "Submitted",
                                     tint = SurakshaGreen,
-                                    modifier = Modifier.size(40.dp)
+                                    modifier = Modifier.size(44.dp)
                                 )
                                 Text(
-                                    text = "Dhanyavadhalu! Mee Quote Request Received! 🎉",
-                                    style = MaterialTheme.typography.titleMedium,
+                                    text = "Thank You! Advisor will call you",
+                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
                                     color = SurakshaGreenDark,
                                     modifier = Modifier.testTag("lead_thank_you_text")
                                 )
                                 Text(
-                                    text = "RevInsure Agent Meeku 24 Hours Lo Call Chestharu. Mee ${plan.name} request Firebase lo save aindi!",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurface
+                                    text = "Your quote request for ${plan.title} is saved safely in Firebase. Tap below to chat instantly on WhatsApp.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = InkSecondary
                                 )
+
+                                Button(
+                                    onClick = {
+                                        val msg = Uri.encode(
+                                            "Hi WalkSuraksha Advisor, I submitted a quote request for ${plan.title} (${plan.stat1.value}, ${plan.stat2.value}). Name: ${name.ifBlank { "Customer" }}, City: $city."
+                                        )
+                                        val waIntent = Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/?text=$msg"))
+                                        runCatching { context.startActivity(waIntent) }
+                                    },
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = Color(0xFF16A34A),
+                                        contentColor = PureWhite
+                                    ),
+                                    shape = RoundedCornerShape(12.dp),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(min = 48.dp)
+                                        .testTag("lead_whatsapp_button")
+                                ) {
+                                    Icon(Icons.Rounded.Chat, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text("WhatsApp Advisor", fontWeight = FontWeight.Bold)
+                                }
                             }
                         }
                     }
 
                     else -> {
-                        Text(
-                            text = "Fill all required details for Free Quote & Gift Voucher:",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-
-                        // 5. Plan Name - Auto Fill (Read-only)
                         OutlinedTextField(
-                            value = plan.name,
+                            value = plan.title,
                             onValueChange = {},
                             readOnly = true,
-                            label = { Text("Plan Name (Auto Fill)") },
+                            label = { Text("Plan Name (Auto-filled)") },
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .testTag("lead_plan_name_input")
                         )
 
-                        // 1. Full Name
                         OutlinedTextField(
                             value = name,
                             onValueChange = { name = it },
-                            label = { Text("Full Name (Mee Full Name)") },
-                            placeholder = { Text("Mee Full Name - Ex: Easam Revathi") },
+                            label = { Text("Full Name") },
+                            placeholder = { Text("Enter your full name") },
                             singleLine = true,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .testTag("lead_name_input")
                         )
 
-                        // 2. Age
                         OutlinedTextField(
                             value = age,
                             onValueChange = { input -> age = input.filter { it.isDigit() }.take(2) },
-                            label = { Text("Age (18 to 65 Only)") },
-                            placeholder = { Text("Mee Age - Ex: 30") },
+                            label = { Text("Age (18 to 65)") },
+                            placeholder = { Text("e.g., 32") },
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             modifier = Modifier
@@ -893,12 +853,11 @@ private fun GetQuoteLeadDialog(
                                 .testTag("lead_age_input")
                         )
 
-                        // 3. Mobile Number
                         OutlinedTextField(
                             value = mobileNumber,
                             onValueChange = { input -> mobileNumber = input.filter { it.isDigit() }.take(10) },
-                            label = { Text("Mobile Number (10 Digits)") },
-                            placeholder = { Text("Mobile Number - Ex: 95XXXXXXXX") },
+                            label = { Text("Mobile Number") },
+                            placeholder = { Text("10-digit mobile number") },
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                             modifier = Modifier
@@ -906,13 +865,12 @@ private fun GetQuoteLeadDialog(
                                 .testTag("lead_phone_input")
                         )
 
-                        // 4. City with Suggestions Dropdown
                         Box(modifier = Modifier.fillMaxWidth()) {
                             OutlinedTextField(
                                 value = city,
                                 onValueChange = { city = it },
                                 label = { Text("City") },
-                                placeholder = { Text("Mee City - Ex: Kothagudem") },
+                                placeholder = { Text("e.g., Hyderabad") },
                                 singleLine = true,
                                 trailingIcon = {
                                     IconButton(onClick = { cityExpanded = !cityExpanded }) {
@@ -925,8 +883,7 @@ private fun GetQuoteLeadDialog(
                             )
                             DropdownMenu(
                                 expanded = cityExpanded,
-                                onDismissRequest = { cityExpanded = false },
-                                modifier = Modifier.fillMaxWidth(0.8f)
+                                onDismissRequest = { cityExpanded = false }
                             ) {
                                 citySuggestions.forEach { suggestion ->
                                     DropdownMenuItem(
@@ -952,7 +909,7 @@ private fun GetQuoteLeadDialog(
                                     verticalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
                                     Text(
-                                        text = "Cloud Firebase lo safe ga save cheyadaniki Google Sign-In cheyandi:",
+                                        text = "Sign in with Google to save your quote lead in Firebase:",
                                         style = MaterialTheme.typography.labelMedium,
                                         color = SurakshaOrange
                                     )
@@ -972,39 +929,24 @@ private fun GetQuoteLeadDialog(
                                                     authError = err
                                                 },
                                                 scope = scope,
-                                                onAuthCancelled = {
-                                                    authLoading = false
-                                                }
+                                                onAuthCancelled = { authLoading = false }
                                             )
                                         },
                                         enabled = !authLoading,
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .height(48.dp)
+                                            .heightIn(min = 48.dp)
                                             .testTag("google_sign_in_button"),
-                                        shape = RoundedCornerShape(12.dp),
-                                        border = BorderStroke(1.dp, SurakshaGreen)
+                                        shape = RoundedCornerShape(12.dp)
                                     ) {
                                         if (authLoading) {
-                                            CircularProgressIndicator(
-                                                modifier = Modifier.size(20.dp),
-                                                strokeWidth = 2.dp,
-                                                color = SurakshaGreen
-                                            )
+                                            CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
                                         } else {
-                                            Text(
-                                                text = "Sign in with Google",
-                                                style = MaterialTheme.typography.labelLarge,
-                                                color = SurakshaGreenDark
-                                            )
+                                            Text("Sign in with Google", fontWeight = FontWeight.Bold, color = ForestGreenDeep)
                                         }
                                     }
                                     if (!authError.isNullOrBlank()) {
-                                        Text(
-                                            text = authError.orEmpty(),
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = SurakshaOrange
-                                        )
+                                        Text(authError.orEmpty(), style = MaterialTheme.typography.labelSmall, color = RefCoralRed)
                                     }
                                 }
                             }
@@ -1014,7 +956,7 @@ private fun GetQuoteLeadDialog(
                             Text(
                                 text = leadSubmissionUiState.message,
                                 style = MaterialTheme.typography.labelMedium,
-                                color = SurakshaOrange
+                                color = RefCoralRed
                             )
                         }
                     }
@@ -1026,39 +968,33 @@ private fun GetQuoteLeadDialog(
                 Button(
                     onClick = onDismiss,
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = SurakshaGreen,
-                        contentColor = PureWhite
+                        containerColor = LimeBright,
+                        contentColor = LimeDeepInk
                     ),
                     modifier = Modifier.testTag("lead_done_button")
                 ) {
-                    Text("Done")
+                    Text("Done", fontWeight = FontWeight.Bold)
                 }
             } else {
                 Button(
                     onClick = { onSubmit(name, age, mobileNumber, city) },
                     enabled = leadSubmissionUiState !is LeadSubmissionUiState.Submitting && isSignedIn,
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = SurakshaGreen,
-                        contentColor = PureWhite
+                        containerColor = LimeBright,
+                        contentColor = LimeDeepInk
                     ),
-                    shape = RoundedCornerShape(15.dp),
+                    shape = RoundedCornerShape(14.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(50.dp)
+                        .heightIn(min = 48.dp)
                         .testTag("lead_submit_button")
                 ) {
                     if (leadSubmissionUiState is LeadSubmissionUiState.Submitting) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(20.dp),
-                            strokeWidth = 2.dp,
-                            color = PureWhite
-                        )
+                        CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp, color = LimeDeepInk)
                     } else {
-                        Text(
-                            text = "Get Free Quote",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = PureWhite
-                        )
+                        Text("Submit", style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.ExtraBold))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null, modifier = Modifier.size(16.dp))
                     }
                 }
             }
@@ -1066,7 +1002,7 @@ private fun GetQuoteLeadDialog(
         dismissButton = {
             if (leadSubmissionUiState !is LeadSubmissionUiState.Success) {
                 TextButton(onClick = onDismiss) {
-                    Text("Close", color = SurakshaOrange)
+                    Text("Cancel", color = InkSecondary)
                 }
             }
         }

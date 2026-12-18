@@ -429,6 +429,26 @@
         "joinedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["userId", "eventId", "title", "category", "eventDateLabel", "location", "prizeCoins", "reminder1HrBefore", "liveTrackReady", "joinedAt"]
+    },
+    "MedicationReminderDoc": {
+      "title": "MedicationReminderDoc",
+      "description": "User-entered doctor-prescribed medication schedule, alarm setting, and Taken/Missed/Upcoming status",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "medId": { "type": "string" },
+        "medicineName": { "type": "string" },
+        "dosage": { "type": "string" },
+        "quantity": { "type": "string" },
+        "time": { "type": "string" },
+        "foodTiming": { "type": "string" },
+        "frequency": { "type": "string", "enum": ["Daily", "Weekly"] },
+        "status": { "type": "string", "enum": ["TAKEN", "MISSED", "UPCOMING"] },
+        "alarmEnabled": { "type": "boolean" },
+        "colorTag": { "type": "string", "enum": ["GREEN", "BLUE", "ORANGE", "PURPLE"] },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "medId", "medicineName", "dosage", "quantity", "time", "foodTiming", "frequency", "status", "alarmEnabled", "colorTag", "updatedAt"]
     }
   },
   "firestore": {
@@ -457,6 +477,7 @@
     "/kids_guard_alerts/{userId}": { "schema": { "$ref": "#/entities/KidsGuardSafetySignalsDoc" }, "description": "Privacy-first Kids Guard WhatsApp/SMS safety signal actions without chat text" },
     "/fall_crash_events/{eventId}": { "schema": { "$ref": "#/entities/FallCrashEventDoc" }, "description": "Fall and crash emergency events with time, location, and type" },
     "/fall_crash_settings/{userId}": { "schema": { "$ref": "#/entities/FallCrashSettingsDoc" }, "description": "Fall and crash sensor toggles and sensitivity per user" },
-    "/challenge_event_joins/{joinDocId}": { "schema": { "$ref": "#/entities/ChallengeEventJoinDoc" }, "description": "Joined upcoming challenge events and 1-hour reminder records per user" }
+    "/challenge_event_joins/{joinDocId}": { "schema": { "$ref": "#/entities/ChallengeEventJoinDoc" }, "description": "Joined upcoming challenge events and 1-hour reminder records per user" },
+    "/medications/{medDocId}": { "schema": { "$ref": "#/entities/MedicationReminderDoc" }, "description": "User-prescribed medicine schedules and dose completion status per user" }
   }
 }

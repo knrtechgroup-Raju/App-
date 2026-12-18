@@ -975,3 +975,72 @@ test("ChallengeEventJoins: owner-scoped challenge join + 1h reminder persistence
   );
 });
 
+test("Medications: owner-scoped save/read/delete allowed, cross-user spoofing & invalid status denied", async () => {
+  const unauthDb = testEnv.unauthenticatedContext().firestore();
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+  const ts = new Date(Date.now() - 2000);
+
+  await assertFails(unauthDb.collection("medications").get());
+
+  const docId = `${ALICE_UID}_med_atorvastatin`;
+  await assertSucceeds(
+    aliceDb.collection("medications").doc(docId).set({
+      userId: ALICE_UID,
+      medId: "med_atorvastatin",
+      medicineName: "Atorvastatin",
+      dosage: "10 mg",
+      quantity: "1 Tablet",
+      time: "8:00 PM",
+      foodTiming: "After Dinner",
+      frequency: "Daily",
+      status: "UPCOMING",
+      alarmEnabled: true,
+      colorTag: "PURPLE",
+      updatedAt: ts,
+    })
+  );
+
+  await assertSucceeds(aliceDb.collection("medications").doc(docId).get());
+  await assertFails(bobDb.collection("medications").doc(docId).get());
+
+  // Cross-user spoof denied
+  await assertFails(
+    bobDb.collection("medications").doc("spoof_med").set({
+      userId: ALICE_UID,
+      medId: "med_omega3",
+      medicineName: "Omega 3",
+      dosage: "1000 mg",
+      quantity: "1 Capsule",
+      time: "2:00 PM",
+      foodTiming: "With Water",
+      frequency: "Daily",
+      status: "MISSED",
+      alarmEnabled: true,
+      colorTag: "ORANGE",
+      updatedAt: ts,
+    })
+  );
+
+  // Invalid status denied
+  await assertFails(
+    aliceDb.collection("medications").doc("bad_med").set({
+      userId: ALICE_UID,
+      medId: "med_bad",
+      medicineName: "Paracetamol",
+      dosage: "500 mg",
+      quantity: "1 Tablet",
+      time: "8:00 AM",
+      foodTiming: "After Breakfast",
+      frequency: "Daily",
+      status: "SKIPPED_INVALID",
+      alarmEnabled: true,
+      colorTag: "GREEN",
+      updatedAt: ts,
+    })
+  );
+
+  await assertSucceeds(aliceDb.collection("medications").doc(docId).delete());
+});
+
+

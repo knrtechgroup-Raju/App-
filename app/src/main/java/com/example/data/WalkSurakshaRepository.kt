@@ -841,11 +841,19 @@ class WalkSurakshaRepository(private val context: Context) {
             val currentList = parseMedications(prefs[Keys.MEDICATIONS])
             val updated = currentList.map { med ->
                 if (med.id == id) {
-                    val nextTaken = !med.isTakenToday
-                    if (nextTaken) {
-                        rewardedCoins = 2
+                    val isCurrentlyTaken = med.status == MedicationDoseStatus.TAKEN || med.isTakenToday
+                    if (!isCurrentlyTaken) {
+                        rewardedCoins = 10
+                        med.copy(
+                            isTakenToday = true,
+                            status = MedicationDoseStatus.TAKEN
+                        )
+                    } else {
+                        med.copy(
+                            isTakenToday = false,
+                            status = MedicationDoseStatus.UPCOMING
+                        )
                     }
-                    med.copy(isTakenToday = nextTaken)
                 } else med
             }
             prefs[Keys.MEDICATIONS] = serializeMedications(updated)
@@ -857,31 +865,86 @@ class WalkSurakshaRepository(private val context: Context) {
         return rewardedCoins
     }
 
+    suspend fun toggleMedicationAlarm(id: String): List<MedicationItem> {
+        var updatedList: List<MedicationItem> = emptyList()
+        context.walkSurakshaDataStore.edit { prefs ->
+            val currentList = parseMedications(prefs[Keys.MEDICATIONS])
+            updatedList = currentList.map { med ->
+                if (med.id == id) med.copy(alarmEnabled = !med.alarmEnabled) else med
+            }
+            prefs[Keys.MEDICATIONS] = serializeMedications(updatedList)
+        }
+        return updatedList
+    }
+
     private fun parseMedications(serialized: String?): List<MedicationItem> {
         if (serialized.isNullOrBlank()) return defaultMedicationItems()
         return try {
-            serialized.split(";;").mapNotNull { chunk ->
+            val parsed = serialized.split(";;").mapNotNull { chunk ->
                 val parts = chunk.split("|")
-                if (parts.size >= 7) {
-                    MedicationItem(
-                        id = parts[0],
-                        medicineName = parts[1],
-                        dosage = parts[2],
-                        time = parts[3],
-                        frequency = parts[4],
-                        isTakenToday = parts[5].toBoolean(),
-                        notes = parts[6]
-                    )
-                } else null
-            }.ifEmpty { defaultMedicationItems() }
+                when {
+                    parts.size >= 11 -> {
+                        val parsedStatus = MedicationDoseStatus.entries.firstOrNull { it.name == parts[8] }
+                            ?: if (parts[5].toBoolean()) MedicationDoseStatus.TAKEN else MedicationDoseStatus.UPCOMING
+                        val parsedColor = MedicationColorTag.entries.firstOrNull { it.name == parts[10] }
+                            ?: MedicationColorTag.GREEN
+                        MedicationItem(
+                            id = parts[0],
+                            medicineName = parts[1],
+                            dosage = parts[2],
+                            quantity = parts[3].ifBlank { "1 Tablet" },
+                            time = parts[4],
+                            foodTiming = parts[6].ifBlank { "After Food" },
+                            frequency = parts[7].ifBlank { "Daily" },
+                            isTakenToday = parsedStatus == MedicationDoseStatus.TAKEN,
+                            status = parsedStatus,
+                            alarmEnabled = parts[9].toBoolean(),
+                            colorTag = parsedColor,
+                            notes = parts.getOrNull(11).orEmpty().ifBlank { parts[6] }
+                        )
+                    }
+                    parts.size >= 7 -> {
+                        val taken = parts[5].toBoolean()
+                        MedicationItem(
+                            id = parts[0],
+                            medicineName = parts[1],
+                            dosage = parts[2],
+                            quantity = "1 Tablet",
+                            time = parts[3],
+                            foodTiming = parts[6].ifBlank { "After Food" },
+                            frequency = parts[4].ifBlank { "Daily" },
+                            isTakenToday = taken,
+                            status = if (taken) MedicationDoseStatus.TAKEN else MedicationDoseStatus.UPCOMING,
+                            alarmEnabled = !taken,
+                            colorTag = MedicationColorTag.GREEN,
+                            notes = parts[6]
+                        )
+                    }
+                    else -> null
+                }
+            }
+            if (parsed.isEmpty()) defaultMedicationItems() else parsed
         } catch (e: Exception) {
             defaultMedicationItems()
         }
     }
 
     private fun serializeMedications(items: List<MedicationItem>): String {
-        return items.joinToString(";;") {
-            "${it.id}|${it.medicineName}|${it.dosage}|${it.time}|${it.frequency}|${it.isTakenToday}|${it.notes}"
+        return items.joinToString(";;") { med ->
+            listOf(
+                sanitize(med.id),
+                sanitize(med.medicineName),
+                sanitize(med.dosage),
+                sanitize(med.quantity),
+                sanitize(med.time),
+                (med.status == MedicationDoseStatus.TAKEN || med.isTakenToday).toString(),
+                sanitize(med.foodTiming),
+                sanitize(med.frequency),
+                med.status.name,
+                med.alarmEnabled.toString(),
+                med.colorTag.name,
+                sanitize(med.notes)
+            ).joinToString("|")
         }
     }
 

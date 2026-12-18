@@ -59,44 +59,88 @@ sealed interface AppDestination {
     data object ChallengeEvents : AppDestination
 }
 
+enum class MedicationDoseStatus(val label: String) {
+    TAKEN("Taken"),
+    MISSED("Missed"),
+    UPCOMING("Upcoming")
+}
+
+enum class MedicationColorTag {
+    GREEN, BLUE, ORANGE, PURPLE
+}
+
 @Immutable
 data class MedicationItem(
     val id: String = "",
     val medicineName: String = "",
-    val dosage: String = "", // e.g., "500mg", "1 Tablet"
-    val time: String = "08:00 AM", // e.g., "08:00 AM"
-    val frequency: String = "Daily", // Daily, Alternate, Weekly
+    val dosage: String = "", // e.g., "500 mg", "60,000 IU", "10 mg"
+    val quantity: String = "1 Tablet", // e.g., "1 Tablet", "1 Capsule"
+    val time: String = "8:00 AM",
+    val foodTiming: String = "After Breakfast", // Before Food, After Food, After Breakfast, After Lunch, With Water, After Dinner
+    val frequency: String = "Daily", // Daily, Weekly
     val isTakenToday: Boolean = false,
+    val status: MedicationDoseStatus = if (isTakenToday) MedicationDoseStatus.TAKEN else MedicationDoseStatus.UPCOMING,
+    val alarmEnabled: Boolean = false,
+    val colorTag: MedicationColorTag = MedicationColorTag.GREEN,
     val notes: String = ""
 )
 
 fun defaultMedicationItems(): List<MedicationItem> = listOf(
     MedicationItem(
-        id = "med_1",
-        medicineName = "Multivitamin & Vitamin C",
-        dosage = "1 Tablet",
-        time = "08:00 AM",
+        id = "med_paracetamol",
+        medicineName = "Paracetamol",
+        dosage = "500 mg",
+        quantity = "1 Tablet",
+        time = "8:00 AM",
+        foodTiming = "After Breakfast",
         frequency = "Daily",
         isTakenToday = true,
-        notes = "After breakfast"
+        status = MedicationDoseStatus.TAKEN,
+        alarmEnabled = false,
+        colorTag = MedicationColorTag.GREEN,
+        notes = "After Breakfast"
     ),
     MedicationItem(
-        id = "med_2",
-        medicineName = "Blood Pressure Tablet (Amlodipine)",
-        dosage = "5mg",
-        time = "09:00 AM",
-        frequency = "Daily",
-        isTakenToday = false,
-        notes = "Morning prescribed by doctor"
+        id = "med_vit_d3",
+        medicineName = "Vitamin D3",
+        dosage = "60,000 IU",
+        quantity = "1 Capsule",
+        time = "9:00 AM",
+        foodTiming = "After Lunch",
+        frequency = "Weekly",
+        isTakenToday = true,
+        status = MedicationDoseStatus.TAKEN,
+        alarmEnabled = false,
+        colorTag = MedicationColorTag.BLUE,
+        notes = "After Lunch"
     ),
     MedicationItem(
-        id = "med_3",
-        medicineName = "Calcium + D3",
-        dosage = "1 Tablet",
-        time = "08:00 PM",
+        id = "med_omega3",
+        medicineName = "Omega 3",
+        dosage = "1000 mg",
+        quantity = "1 Capsule",
+        time = "2:00 PM",
+        foodTiming = "With Water",
         frequency = "Daily",
         isTakenToday = false,
-        notes = "After dinner"
+        status = MedicationDoseStatus.MISSED,
+        alarmEnabled = true,
+        colorTag = MedicationColorTag.ORANGE,
+        notes = "With Water"
+    ),
+    MedicationItem(
+        id = "med_atorvastatin",
+        medicineName = "Atorvastatin",
+        dosage = "10 mg",
+        quantity = "1 Tablet",
+        time = "8:00 PM",
+        foodTiming = "After Dinner",
+        frequency = "Daily",
+        isTakenToday = false,
+        status = MedicationDoseStatus.UPCOMING,
+        alarmEnabled = true,
+        colorTag = MedicationColorTag.PURPLE,
+        notes = "After Dinner"
     )
 )
 
@@ -693,6 +737,7 @@ data class WalkSurakshaUiState(
     val paymentUiState: PaymentUiState = PaymentUiState(),
     val last7DaysMetrics: List<DailyFitnessMetric> = emptyList(),
     val medications: List<MedicationItem> = defaultMedicationItems(),
+    val medicineAlarmMasterEnabled: Boolean = true,
     val activeDestination: AppDestination = AppDestination.WalkAndRun,
     val aiAgent: AiAgentUiState = AiAgentUiState(),
     val showMobileRechargeDialog: Boolean = false,
@@ -2721,6 +2766,166 @@ data class ChallengeEventsUiState(
     val myJoinedEvents: List<ChallengeEventItem>
         get() = events.filter { it.isJoined }
 }
+
+enum class InsurancePlanFilter(val label: String) {
+    ALL("All"),
+    LIFE("Life"),
+    HEALTH("Health"),
+    TERM("Term"),
+    FAMILY("Family")
+}
+
+enum class InsurancePlanIconStyle {
+    SHIELD_FAMILY,
+    HEART_PULSE,
+    HOME_HEART,
+    SENIOR_COUPLE
+}
+
+@Immutable
+data class InsurancePlanStat(
+    val value: String,
+    val label: String
+)
+
+@Immutable
+data class InsuranceProductPlan(
+    val id: String,
+    val title: String,
+    val badgeTag: String,
+    val subtitle: String,
+    val categories: Set<InsurancePlanFilter>,
+    val isMostPopular: Boolean = false,
+    val iconStyle: InsurancePlanIconStyle,
+    val stat1: InsurancePlanStat,
+    val stat2: InsurancePlanStat,
+    val stat3: InsurancePlanStat,
+    val monthlyPremiumNumeric: Int,
+    val coverAmountLabel: String,
+    val keyBenefits: List<String>,
+    val exclusions: List<String>,
+    val rewardCoins: Int = 145
+) {
+    fun toTataAiaPlan(): TataAiaPlan = TataAiaPlan(
+        id = id,
+        name = title,
+        planCategory = badgeTag,
+        premiumLabel = stat2.value,
+        coverOrIncomeLabel = "${stat1.value} ${stat1.label}",
+        rewardVoucherLabel = "Earn +$rewardCoins WalkSuraksha Voucher Coins",
+        featuresEnglish = keyBenefits.joinToString("\n") { "• $it" },
+        featuresTelugu = "",
+        isFlagship = isMostPopular
+    )
+}
+
+fun defaultInsuranceProductPlans(): List<InsuranceProductPlan> = listOf(
+    InsuranceProductPlan(
+        id = "suraksha_term_life",
+        title = "Suraksha Term Life Plan",
+        badgeTag = "TERM LIFE",
+        subtitle = "Pure protection for your family's future",
+        categories = setOf(InsurancePlanFilter.ALL, InsurancePlanFilter.LIFE, InsurancePlanFilter.TERM),
+        isMostPopular = true,
+        iconStyle = InsurancePlanIconStyle.SHIELD_FAMILY,
+        stat1 = InsurancePlanStat("₹1 Cr", "Life Cover"),
+        stat2 = InsurancePlanStat("₹499/mo*", "Premium"),
+        stat3 = InsurancePlanStat("Up to 99 Yrs", "Coverage Till"),
+        monthlyPremiumNumeric = 499,
+        coverAmountLabel = "₹1 Crore",
+        keyBenefits = listOf(
+            "100% lump-sum life payout to family nominees",
+            "Accidental Death & Terminal Illness rider option",
+            "Tax savings up to ₹1.5L u/s 80C & 10(10D)",
+            "Fast 24-hour dedicated claim settlement support"
+        ),
+        exclusions = listOf(
+            "Suicide within first 12 months of policy inception",
+            "Pre-existing conditions not disclosed at application",
+            "Participation in hazardous sports or illegal acts"
+        ),
+        rewardCoins = 145
+    ),
+    InsuranceProductPlan(
+        id = "healthy_family_health",
+        title = "Healthy Family Health Plan",
+        badgeTag = "HEALTH",
+        subtitle = "Complete health cover for you & your family",
+        categories = setOf(InsurancePlanFilter.ALL, InsurancePlanFilter.HEALTH, InsurancePlanFilter.FAMILY),
+        isMostPopular = false,
+        iconStyle = InsurancePlanIconStyle.HEART_PULSE,
+        stat1 = InsurancePlanStat("₹5 Lakh", "Sum Insured"),
+        stat2 = InsurancePlanStat("₹899/mo*", "Premium"),
+        stat3 = InsurancePlanStat("4 Members", "Family Cover"),
+        monthlyPremiumNumeric = 899,
+        coverAmountLabel = "₹5 Lakh (Floater)",
+        keyBenefits = listOf(
+            "Cashless hospitalization across 12,000+ hospitals",
+            "Pre & post-hospitalization expenses (60 & 90 days)",
+            "Free annual preventive health checkup for family",
+            "No-Claim Bonus up to 100% sum insured boost"
+        ),
+        exclusions = listOf(
+            "24-month waiting period for listed pre-existing illnesses",
+            "Cosmetic, dental aesthetics & non-medical consumables",
+            "Initial 30-day waiting period (except accidents)"
+        ),
+        rewardCoins = 145
+    ),
+    InsuranceProductPlan(
+        id = "family_protector_life",
+        title = "Family Protector Life Plan",
+        badgeTag = "LIFE + HEALTH",
+        subtitle = "Life cover + health benefits in one plan",
+        categories = setOf(InsurancePlanFilter.ALL, InsurancePlanFilter.LIFE, InsurancePlanFilter.HEALTH, InsurancePlanFilter.FAMILY),
+        isMostPopular = false,
+        iconStyle = InsurancePlanIconStyle.HOME_HEART,
+        stat1 = InsurancePlanStat("₹50 Lakh", "Life Cover"),
+        stat2 = InsurancePlanStat("₹799/mo*", "Premium"),
+        stat3 = InsurancePlanStat("Health Add-on", "Included"),
+        monthlyPremiumNumeric = 799,
+        coverAmountLabel = "₹50 Lakh + Health",
+        keyBenefits = listOf(
+            "Dual Life Protection + Critical Illness hospital benefit",
+            "Premium waiver on accidental disability",
+            "Child education protection milestone payout",
+            "Zero medical paperwork for eligible healthy walkers"
+        ),
+        exclusions = listOf(
+            "90-day survival clause on critical illness rider",
+            "Self-inflicted injury or undisclosed medical history",
+            "War, nuclear hazard, or unapproved experimental care"
+        ),
+        rewardCoins = 145
+    ),
+    InsuranceProductPlan(
+        id = "senior_suraksha_plan",
+        title = "Senior Suraksha Plan",
+        badgeTag = "SENIOR CARE",
+        subtitle = "Special care & support after 60",
+        categories = setOf(InsurancePlanFilter.ALL, InsurancePlanFilter.HEALTH, InsurancePlanFilter.FAMILY),
+        isMostPopular = false,
+        iconStyle = InsurancePlanIconStyle.SENIOR_COUPLE,
+        stat1 = InsurancePlanStat("₹10 Lakh", "Health Cover"),
+        stat2 = InsurancePlanStat("₹1,299/mo*", "Premium"),
+        stat3 = InsurancePlanStat("Lifetime", "Renewable"),
+        monthlyPremiumNumeric = 1299,
+        coverAmountLabel = "₹10 Lakh (Senior)",
+        keyBenefits = listOf(
+            "Covers ages 60–80 with lifetime renewal guarantee",
+            "Home nursing, physiotherapy & daycare procedures",
+            "Dedicated 24/7 Senior Care Tele-doctor & ambulance",
+            "Automatic 100% restoration of sum insured once a year"
+        ),
+        exclusions = listOf(
+            "12–24 month waiting period on pre-existing ailments",
+            "Non-allopathic experimental or unproven treatments",
+            "Routine outpatient spectacles or hearing-aid repairs"
+        ),
+        rewardCoins = 145
+    )
+)
+
 
 
 
