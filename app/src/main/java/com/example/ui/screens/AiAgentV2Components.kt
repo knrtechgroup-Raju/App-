@@ -210,7 +210,7 @@ fun GeminiRobotLeafAvatar(
 
             // Dark Emerald Visor
             drawRoundRect(
-                color = Color(0xFF0A3D2A),
+                color = Color(0xFF003B36),
                 topLeft = Offset(cx - w * 0.21f, cy - h * 0.15f),
                 size = Size(w * 0.42f, h * 0.28f),
                 cornerRadius = CornerRadius(w * 0.12f, w * 0.12f)

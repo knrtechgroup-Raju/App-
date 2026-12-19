@@ -1003,7 +1003,7 @@ internal fun BottomYourRankCard(
                 .fillMaxWidth()
                 .background(
                     Brush.horizontalGradient(
-                        listOf(Color(0xFF0A3D2A), Color(0xFF125A3C), Color(0xFF0D4730))
+                        listOf(Color(0xFF003B36), Color(0xFF005248), Color(0xFF006B58))
                     )
                 )
                 .padding(12.dp)
@@ -1169,7 +1169,7 @@ fun ConfettiCelebrationOverlay(
     val confettiColors = remember {
         listOf(
             Color(0xFFFFD54F),
-            Color(0xFFA8E063),
+            Color(0xFFE5C158),
             Color(0xFF38BDF8),
             Color(0xFFF472B6),
             Color(0xFFFB923C),

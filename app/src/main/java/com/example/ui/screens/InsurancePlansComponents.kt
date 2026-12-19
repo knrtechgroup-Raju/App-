@@ -102,14 +102,14 @@ import com.example.ui.theme.LimeDeepInk
 import com.example.ui.theme.PureWhite
 import kotlinx.coroutines.launch
 
-val TataDarkGreenTop = Color(0xFF0A3D2A)
-val TataDarkGreenMid = Color(0xFF0F5C3F)
-val TataDarkGreenBottom = Color(0xFF093927)
-private val TataTealBadge = Color(0xFF0E7154)
-private val TataMintChipBg = Color(0xFFF1F8F4)
-private val TataMintChipBorder = Color(0xFFD9EAE0)
-private val TataTitleInk = Color(0xFF0A3626)
-private val TataTitleAccent = Color(0xFF479D35)
+val TataDarkGreenTop = Color(0xFF003B36)
+val TataDarkGreenMid = Color(0xFF005248)
+val TataDarkGreenBottom = Color(0xFF00302B)
+private val TataTealBadge = Color(0xFF005C52)
+private val TataMintChipBg = Color(0xFFF3F8F6)
+private val TataMintChipBorder = Color(0xFFD8E8E2)
+private val TataTitleInk = Color(0xFF003B36)
+private val TataTitleAccent = Color(0xFF1B8F78)
 private val TataBlueBrand = Color(0xFF1A57A3)
 private val TataAiaCrimson = Color(0xFFD31145)
 

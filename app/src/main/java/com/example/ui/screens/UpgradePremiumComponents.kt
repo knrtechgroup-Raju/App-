@@ -155,7 +155,7 @@ internal fun UpgradeHeroBannerCard(
                             colors = listOf(
                                 Color(0xFF072E20),
                                 Color(0xFF083525).copy(alpha = 0.92f),
-                                Color(0xFF0A3D2A).copy(alpha = 0.45f),
+                                Color(0xFF003B36).copy(alpha = 0.45f),
                                 Color.Transparent
                             )
                         )

@@ -1276,12 +1276,12 @@ fun RewardScreen(
 
                         // 6 White Rounded Boxes (2 rows x 3 columns)
                         val earnWays = listOf(
-                            Triple("Walking\nCoins", Icons.AutoMirrored.Rounded.DirectionsWalk, Color(0xFFF59E0B) to { onNavigate(AppDestination.LiveGpsTracker) }),
-                            Triple("Running\nCoins", Icons.Rounded.DirectionsRun, ForestGreenPrimary to { onNavigate(AppDestination.LiveGpsTracker) }),
-                            Triple("Quiz\nRewards", Icons.Rounded.Quiz, Color(0xFFE11D48) to { onNavigate(AppDestination.DailyQuiz) }),
+                            Triple("Walking\nCoins", Icons.AutoMirrored.Rounded.DirectionsWalk, com.example.ui.theme.BtnWalkEnd to { onNavigate(AppDestination.LiveGpsTracker) }),
+                            Triple("Running\nCoins", Icons.Rounded.DirectionsRun, Color(0xFFEA580C) to { onNavigate(AppDestination.LiveGpsTracker) }),
+                            Triple("Quiz\nRewards", Icons.Rounded.Quiz, Color(0xFF7C3AED) to { onNavigate(AppDestination.DailyQuiz) }),
                             Triple("Referral\nRewards", Icons.Rounded.PersonAdd, Color(0xFF0284C7) to { onNavigateRefer() }),
-                            Triple("Daily Login\nBonus", Icons.Rounded.EventAvailable, RefOrangeDark to onOpenRewardAd),
-                            Triple("Streak\nRewards", Icons.Rounded.LocalFireDepartment, Color(0xFFEAB308) to { onNavigate(AppDestination.Challenges) })
+                            Triple("Daily Login\nBonus", Icons.Rounded.EventAvailable, Color(0xFFC8982B) to onOpenRewardAd),
+                            Triple("Streak\nRewards", Icons.Rounded.LocalFireDepartment, Color(0xFFEF4444) to { onNavigate(AppDestination.Challenges) })
                         )
 
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {

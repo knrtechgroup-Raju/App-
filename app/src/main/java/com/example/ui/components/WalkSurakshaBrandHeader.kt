@@ -108,20 +108,20 @@ fun WalkSurakshaShieldFootprintLeafLogo(
         drawPath(
             path = shield,
             brush = Brush.verticalGradient(
-                colors = listOf(Color(0xFF145E40), ForestGreenDeep)
+                colors = listOf(Color(0xFF005C52), ForestGreenDeep)
             )
         )
         drawPath(
             path = shield,
             brush = Brush.linearGradient(
-                colors = listOf(WalkLimeGreen, WalkGoldCoin.copy(alpha = 0.85f), EmeraldProgress),
+                colors = listOf(com.example.ui.theme.WalkGoldLight, WalkGoldCoin, com.example.ui.theme.WalkGoldDark),
                 start = Offset(w * 0.2f, h * 0.1f),
                 end = Offset(w * 0.85f, h * 0.88f)
             ),
-            style = Stroke(width = (w * 0.055f).coerceAtLeast(1.8f))
+            style = Stroke(width = (w * 0.06f).coerceAtLeast(1.9f))
         )
 
-        // Sprouting Fresh Leaf curving out along right inner edge of shield
+        // Sprouting Brushed Gold Leaf curving out along right inner edge of shield
         val leaf = Path().apply {
             moveTo(w * 0.56f, h * 0.68f)
             cubicTo(w * 0.78f, h * 0.60f, w * 0.81f, h * 0.36f, w * 0.65f, h * 0.24f)
@@ -131,7 +131,7 @@ fun WalkSurakshaShieldFootprintLeafLogo(
         drawPath(
             path = leaf,
             brush = Brush.linearGradient(
-                colors = listOf(LimeAccent, WalkLimeGreen, EmeraldProgress),
+                colors = listOf(com.example.ui.theme.WalkGoldLight, WalkGoldCoin, com.example.ui.theme.WalkGoldDark),
                 start = Offset(w * 0.68f, h * 0.24f),
                 end = Offset(w * 0.56f, h * 0.68f)
             )
@@ -205,7 +205,7 @@ fun WalkSurakshaBrandWordmark(
                 }
                 withStyle(
                     SpanStyle(
-                        color = WalkLimeGreen,
+                        color = WalkGoldCoin,
                         fontFamily = PoppinsFontFamily,
                         fontWeight = FontWeight.ExtraBold
                     )

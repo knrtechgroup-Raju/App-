@@ -589,9 +589,16 @@ fun HomeForestHeroDashboard(
                     shadowElevation = 4.dp,
                     modifier = Modifier
                         .weight(1.25f)
-                        .height(44.dp)
+                        .height(48.dp)
                         .clip(RoundedCornerShape(50))
-                        .background(Brush.horizontalGradient(listOf(LimeAccent, LimeBright)))
+                        .background(
+                            Brush.horizontalGradient(
+                                listOf(
+                                    com.example.ui.theme.BtnWalkStart,
+                                    com.example.ui.theme.BtnWalkEnd
+                                )
+                            )
+                        )
                         .testTag("start_walking_cta_button")
                 ) {
                     Row(
@@ -604,14 +611,14 @@ fun HomeForestHeroDashboard(
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.DirectionsWalk,
                             contentDescription = null,
-                            tint = LimeDeepInk,
+                            tint = PureWhite,
                             modifier = Modifier.size(17.dp)
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
                             text = "Start Walk",
                             style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.ExtraBold),
-                            color = LimeDeepInk,
+                            color = PureWhite,
                             maxLines = 1,
                             softWrap = false
                         )
@@ -621,11 +628,11 @@ fun HomeForestHeroDashboard(
                 Surface(
                     onClick = { onAddSteps(500) },
                     shape = RoundedCornerShape(50),
-                    color = PureWhite.copy(alpha = 0.15f),
-                    border = BorderStroke(1.dp, LimeAccent.copy(alpha = 0.45f)),
+                    color = com.example.ui.theme.BtnEnergyStart.copy(alpha = 0.22f),
+                    border = BorderStroke(1.dp, com.example.ui.theme.BtnEnergyStart.copy(alpha = 0.72f)),
                     modifier = Modifier
                         .weight(1.05f)
-                        .height(42.dp)
+                        .height(48.dp)
                         .testTag("add_steps_button")
                 ) {
                     Box(
@@ -645,11 +652,22 @@ fun HomeForestHeroDashboard(
                 Surface(
                     onClick = onRequestPedometerSync,
                     shape = RoundedCornerShape(50),
-                    color = PureWhite.copy(alpha = 0.15f),
-                    border = BorderStroke(1.dp, PureWhite.copy(alpha = 0.30f)),
+                    color = if (uiState.pedometer.isLiveListening) {
+                        com.example.ui.theme.BtnWaterStart.copy(alpha = 0.28f)
+                    } else {
+                        com.example.ui.theme.BtnGoldStart.copy(alpha = 0.16f)
+                    },
+                    border = BorderStroke(
+                        1.dp,
+                        if (uiState.pedometer.isLiveListening) {
+                            com.example.ui.theme.BtnWaterStart.copy(alpha = 0.80f)
+                        } else {
+                            com.example.ui.theme.BtnGoldStart.copy(alpha = 0.55f)
+                        }
+                    ),
                     modifier = Modifier
                         .weight(0.85f)
-                        .height(42.dp)
+                        .height(48.dp)
                         .testTag("sync_sensor_button")
                 ) {
                     Row(
@@ -662,7 +680,11 @@ fun HomeForestHeroDashboard(
                         Icon(
                             imageVector = Icons.Rounded.Sensors,
                             contentDescription = null,
-                            tint = LimeAccent,
+                            tint = if (uiState.pedometer.isLiveListening) {
+                                com.example.ui.theme.BtnWaterStart
+                            } else {
+                                com.example.ui.theme.BtnGoldStart
+                            },
                             modifier = Modifier.size(15.dp)
                         )
                         Spacer(modifier = Modifier.width(3.dp))
@@ -1707,12 +1729,17 @@ fun SosHoldEmergencyCard(
 
     Surface(
         shape = RoundedCornerShape(18.dp),
-        color = AccentSosRedSoft,
-        border = BorderStroke(1.5.dp, AccentSosRed),
-        shadowElevation = 3.dp,
+        color = Color.Transparent,
+        border = BorderStroke(1.2.dp, PureWhite.copy(alpha = 0.25f)),
+        shadowElevation = 6.dp,
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(18.dp))
+            .background(
+                Brush.horizontalGradient(
+                    listOf(com.example.ui.theme.BtnSosStart, com.example.ui.theme.BtnSosEnd)
+                )
+            )
             .pointerInput(Unit) {
                 awaitEachGesture {
                     awaitFirstDown(requireUnconsumed = false)
@@ -1739,14 +1766,14 @@ fun SosHoldEmergencyCard(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(62.dp)
+                .height(64.dp)
         ) {
             if (holdProgress > 0f) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth(holdProgress)
-                        .height(62.dp)
-                        .background(AccentSosRed)
+                        .height(64.dp)
+                        .background(Color(0xFF7F1D1D).copy(alpha = 0.65f))
                 )
             }
 
@@ -1762,19 +1789,20 @@ fun SosHoldEmergencyCard(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     modifier = Modifier.weight(1f)
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(CircleShape)
-                            .background(if (holdProgress > 0.3f) PureWhite else AccentSosRed),
-                        contentAlignment = Alignment.Center
+                    Surface(
+                        shape = CircleShape,
+                        color = PureWhite.copy(alpha = 0.18f),
+                        border = BorderStroke(1.5.dp, PureWhite),
+                        modifier = Modifier.size(42.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Warning,
-                            contentDescription = "SOS Hold 3 Seconds",
-                            tint = if (holdProgress > 0.3f) AccentSosRed else PureWhite,
-                            modifier = Modifier.size(22.dp)
-                        )
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Rounded.Warning,
+                                contentDescription = "SOS Hold 3 Seconds",
+                                tint = PureWhite,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
                     }
                     Column {
                         Text(
@@ -1784,7 +1812,7 @@ fun SosHoldEmergencyCard(
                                 else -> "SOS Emergency • Hold 3 Sec"
                             },
                             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.ExtraBold),
-                            color = if (holdProgress > 0.55f) PureWhite else AccentSosRed,
+                            color = PureWhite,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -1794,8 +1822,8 @@ fun SosHoldEmergencyCard(
                             } else {
                                 "Alert Indu & Sathish + Kothagudem GPS"
                             },
-                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                            color = if (holdProgress > 0.55f) PureWhite.copy(alpha = 0.92f) else ForestGreenDeep,
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium),
+                            color = PureWhite.copy(alpha = 0.90f),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -1804,12 +1832,12 @@ fun SosHoldEmergencyCard(
 
                 Surface(
                     shape = RoundedCornerShape(50),
-                    color = if (isPressed) PureWhite else AccentSosRed
+                    color = PureWhite.copy(alpha = if (isPressed) 0.95f else 0.22f)
                 ) {
                     Text(
                         text = if (isPressed) "${secondsLeft}s" else "HOLD 3s",
                         style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.ExtraBold),
-                        color = if (isPressed) AccentSosRed else PureWhite,
+                        color = if (isPressed) com.example.ui.theme.BtnSosEnd else PureWhite,
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                     )
                 }

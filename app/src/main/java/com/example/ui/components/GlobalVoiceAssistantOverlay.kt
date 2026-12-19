@@ -314,14 +314,14 @@ fun GlobalVoiceAssistantOverlay(
                 },
                 shape = CircleShape,
                 color = Color.Transparent,
-                border = BorderStroke(2.dp, PureWhite.copy(alpha = 0.85f)),
+                border = BorderStroke(2.dp, WalkGoldCoin),
                 shadowElevation = 10.dp,
                 modifier = Modifier
                     .size(56.dp)
                     .shadow(
                         12.dp,
                         CircleShape,
-                        ambientColor = com.example.ui.theme.BtnAiEnd,
+                        ambientColor = WalkGoldCoin,
                         spotColor = com.example.ui.theme.BtnAiStart
                     )
                     .testTag("global_voice_assistant_fab")
@@ -342,7 +342,7 @@ fun GlobalVoiceAssistantOverlay(
                     Icon(
                         imageVector = Icons.Rounded.Mic,
                         contentDescription = "Voice Assistant",
-                        tint = PureWhite,
+                        tint = WalkGoldCoin,
                         modifier = Modifier.size(26.dp)
                     )
                 }
@@ -601,20 +601,20 @@ fun GlobalVoiceAssistantOverlay(
                                             "Walk" -> com.example.ui.theme.BtnWalkStart
                                             "Health" -> com.example.ui.theme.BtnHealthStart
                                             "Status" -> com.example.ui.theme.BtnWaterStart
-                                            "Plans" -> Color(0xFF60A5FA)
-                                            "Rewards" -> com.example.ui.theme.BtnGoldStart
-                                            "Safety" -> Color(0xFFA5B4FC)
-                                            "SOS" -> AccentSosRed
-                                            else -> WalkLimeGreen
+                                            "Plans" -> Color(0xFF7FD1C8)
+                                            "Rewards" -> WalkGoldCoin
+                                            "Safety" -> Color(0xFF6BC995)
+                                            "SOS" -> Color(0xFFFFB4B4)
+                                            else -> WalkGoldCoin
                                         }
                                         val fillColor = when (hint.category) {
-                                            "Walk" -> com.example.ui.theme.BtnWalkEnd.copy(alpha = 0.18f)
-                                            "Health" -> com.example.ui.theme.BtnHealthSolid.copy(alpha = 0.24f)
+                                            "Walk" -> com.example.ui.theme.BtnWalkEnd.copy(alpha = 0.22f)
+                                            "Health" -> com.example.ui.theme.BtnHealthSolid.copy(alpha = 0.26f)
                                             "Status" -> com.example.ui.theme.BtnWaterSolid.copy(alpha = 0.24f)
-                                            "Plans" -> com.example.ui.theme.BtnInsuranceSolid.copy(alpha = 0.26f)
-                                            "Rewards" -> com.example.ui.theme.BtnGoldEnd.copy(alpha = 0.24f)
-                                            "Safety" -> com.example.ui.theme.BtnSafetySolid.copy(alpha = 0.26f)
-                                            "SOS" -> AccentSosRed.copy(alpha = 0.28f)
+                                            "Plans" -> com.example.ui.theme.BtnInsuranceSolid.copy(alpha = 0.42f)
+                                            "Rewards" -> WalkGoldCoin.copy(alpha = 0.20f)
+                                            "Safety" -> com.example.ui.theme.BtnSafetySolid.copy(alpha = 0.34f)
+                                            "SOS" -> com.example.ui.theme.BtnSosSolid.copy(alpha = 0.38f)
                                             else -> PureWhite.copy(alpha = 0.12f)
                                         }
                                         Surface(

@@ -911,6 +911,12 @@ fun BreathingTrackerScreen(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
+                        val actionColor = when {
+                            isCompleted -> com.example.ui.theme.BtnWalkEnd        // Jade Mint for Restart
+                            isRunning -> Color(0xFFF5B942)                        // Warm Amber for Pause
+                            else -> Color(0xFF1485AA)                             // Aqua Blue for Resume
+                        }
+                        val actionInk = if (isRunning && !isCompleted) Color(0xFF2D1E00) else PureWhite
                         Button(
                             onClick = {
                                 if (isCompleted) {
@@ -922,8 +928,8 @@ fun BreathingTrackerScreen(
                                 }
                             },
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = LimeAccent,
-                                contentColor = LimeDeepInk
+                                containerColor = actionColor,
+                                contentColor = actionInk
                             ),
                             shape = RoundedCornerShape(50),
                             elevation = ButtonDefaults.buttonElevation(defaultElevation = 4.dp),
@@ -935,7 +941,7 @@ fun BreathingTrackerScreen(
                             Icon(
                                 imageVector = if (isRunning && !isCompleted) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                                 contentDescription = null,
-                                tint = LimeDeepInk
+                                tint = actionInk
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
@@ -957,10 +963,17 @@ fun BreathingTrackerScreen(
                             },
                             color = Color.Transparent,
                             shape = RoundedCornerShape(50),
-                            border = BorderStroke(1.2.dp, PureWhite),
+                            shadowElevation = 5.dp,
+                            border = BorderStroke(1.dp, PureWhite.copy(alpha = 0.25f)),
                             modifier = Modifier
                                 .weight(1f)
                                 .height(52.dp)
+                                .clip(RoundedCornerShape(50))
+                                .background(
+                                    Brush.horizontalGradient(
+                                        listOf(com.example.ui.theme.BtnSosStart, com.example.ui.theme.BtnSosEnd)
+                                    )
+                                )
                                 .testTag("breathing_stop_button")
                         ) {
                             Row(

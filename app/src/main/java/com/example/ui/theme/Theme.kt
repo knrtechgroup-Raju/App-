@@ -80,7 +80,7 @@ val WalkPremiumGoldBrush: Brush = Brush.horizontalGradient(
  * Locked Dark Green Card Gradient for Safety & Coins highlight cards.
  */
 val WalkSafetyCardBrush: Brush = Brush.linearGradient(
-    colors = listOf(Color(0xFF0A422D), Color(0xFF0F5C3F), Color(0xFF083222))
+    colors = listOf(Color(0xFF003B36), Color(0xFF005248), Color(0xFF006B58))
 )
 
 /**
@@ -114,45 +114,45 @@ fun Modifier.walkSurakshaBackground(): Modifier =
                 end = Offset(size.width, size.height)
             )
         )
-        // Subtle ambient lime leaf glow (top-right)
+        // Subtle luminous golden silk aura (top-right behind bell & hero)
         drawCircle(
             brush = Brush.radialGradient(
                 colors = listOf(
-                    WalkLimeGreen.copy(alpha = 0.13f),
-                    WalkBgBottom.copy(alpha = 0.04f),
+                    WalkGoldCoin.copy(alpha = 0.14f),
+                    WalkBgBottom.copy(alpha = 0.05f),
                     Color.Transparent
                 ),
-                center = Offset(size.width * 0.88f, size.height * 0.11f),
-                radius = size.width * 0.62f
+                center = Offset(size.width * 0.85f, size.height * 0.08f),
+                radius = size.width * 0.65f
             ),
-            center = Offset(size.width * 0.88f, size.height * 0.11f),
-            radius = size.width * 0.62f
+            center = Offset(size.width * 0.85f, size.height * 0.08f),
+            radius = size.width * 0.65f
         )
-        // Subtle warm gold depth glow (mid-left / coins accent warmth)
+        // Subtle warm champagne glow (mid-left / coins accent warmth)
         drawCircle(
             brush = Brush.radialGradient(
                 colors = listOf(
-                    WalkGoldCoin.copy(alpha = 0.06f),
+                    WalkGoldCoin.copy(alpha = 0.09f),
                     Color.Transparent
                 ),
-                center = Offset(size.width * 0.12f, size.height * 0.42f),
-                radius = size.width * 0.50f
+                center = Offset(size.width * 0.10f, size.height * 0.34f),
+                radius = size.width * 0.56f
             ),
-            center = Offset(size.width * 0.12f, size.height * 0.42f),
-            radius = size.width * 0.50f
+            center = Offset(size.width * 0.10f, size.height * 0.34f),
+            radius = size.width * 0.56f
         )
-        // Deep emerald lower glow
+        // Deep jade-emerald lower glow
         drawCircle(
             brush = Brush.radialGradient(
                 colors = listOf(
-                    WalkLimeGreen.copy(alpha = 0.08f),
+                    WalkBgBottom.copy(alpha = 0.32f),
                     Color.Transparent
                 ),
-                center = Offset(size.width * 0.5f, size.height * 0.92f),
-                radius = size.width * 0.72f
+                center = Offset(size.width * 0.5f, size.height * 0.90f),
+                radius = size.width * 0.78f
             ),
-            center = Offset(size.width * 0.5f, size.height * 0.92f),
-            radius = size.width * 0.72f
+            center = Offset(size.width * 0.5f, size.height * 0.90f),
+            radius = size.width * 0.78f
         )
     }
 
@@ -185,7 +185,7 @@ fun WalkSurakshaScreenBox(
                 path = topRightLeaf,
                 brush = Brush.linearGradient(
                     colors = listOf(
-                        WalkLimeGreen.copy(alpha = 0.10f),
+                        WalkGoldCoin.copy(alpha = 0.10f),
                         Color.Transparent
                     ),
                     start = Offset(w * 0.78f, h * 0.14f),
@@ -194,7 +194,24 @@ fun WalkSurakshaScreenBox(
             )
             drawPath(
                 path = topRightLeaf,
-                color = WalkLimeGreen.copy(alpha = 0.10f),
+                color = WalkGoldCoin.copy(alpha = 0.14f),
+                style = Stroke(width = 1.1.dp.toPx())
+            )
+
+            // Delicate luminous golden silk wave matching the reference header glow
+            val silkWave = Path().apply {
+                moveTo(-w * 0.05f, h * 0.13f)
+                cubicTo(w * 0.25f, h * 0.06f, w * 0.55f, h * 0.16f, w * 1.05f, h * 0.08f)
+            }
+            drawPath(
+                path = silkWave,
+                brush = Brush.horizontalGradient(
+                    colors = listOf(
+                        Color.Transparent,
+                        WalkGoldCoin.copy(alpha = 0.20f),
+                        Color.Transparent
+                    )
+                ),
                 style = Stroke(width = 1.2.dp.toPx())
             )
 
@@ -208,7 +225,7 @@ fun WalkSurakshaScreenBox(
                 path = bottomLeftLeaf,
                 brush = Brush.linearGradient(
                     colors = listOf(
-                        WalkLimeGreen.copy(alpha = 0.08f),
+                        WalkLimeGreen.copy(alpha = 0.10f),
                         Color.Transparent
                     ),
                     start = Offset(0f, h * 0.96f),
@@ -265,9 +282,9 @@ private val UnifiedWalkPalette = WalkSurakshaPalette(
     heroBottom = WalkBgBottom,
     limeAccent = LimeAccent,
     limeBright = WalkLimeGreen,
-    limeInk = WalkDarkGreenText,
+    limeInk = PureWhite,
     limeSoft = LimeSoft,
-    cardSurface = PureWhite,
+    cardSurface = WalkCardWhite,
     cardElevated = PureWhite,
     cardMuted = SurfaceMuted,
     cardBorder = ForestGreenBorder,
@@ -360,7 +377,7 @@ fun WalkGlobalCard(
     Surface(
         modifier = modifier,
         shape = RoundedCornerShape(cornerRadius),
-        color = PureWhite,
+        color = WalkCardWhite,
         shadowElevation = 6.dp,
         border = border,
         content = content
@@ -438,9 +455,9 @@ fun WalkGlobalPrimaryButton(
         shape = shape,
         colors = ButtonDefaults.buttonColors(
             containerColor = WalkLimeGreen,
-            contentColor = WalkDarkGreenText,
+            contentColor = PureWhite,
             disabledContainerColor = WalkLimeGreen.copy(alpha = 0.45f),
-            disabledContentColor = WalkDarkGreenText.copy(alpha = 0.6f)
+            disabledContentColor = PureWhite.copy(alpha = 0.7f)
         ),
         elevation = ButtonDefaults.buttonElevation(
             defaultElevation = 6.dp,
@@ -524,7 +541,7 @@ enum class WalkButtonTone(
     val contentColor: Color,
     val glowColor: Color
 ) {
-    WALK(BtnWalkStart, BtnWalkEnd, WalkLimeGreen, BtnWalkInk, BtnWalkEnd),
+    WALK(BtnWalkStart, BtnWalkEnd, WalkLimeGreen, PureWhite, BtnWalkEnd),
     WATER(BtnWaterStart, BtnWaterEnd, BtnWaterSolid, PureWhite, BtnWaterStart),
     SLEEP(BtnSleepStart, BtnSleepEnd, BtnSleepSolid, PureWhite, BtnSleepStart),
     HEALTH(BtnHealthStart, BtnHealthEnd, BtnHealthSolid, PureWhite, BtnHealthStart),
@@ -532,7 +549,8 @@ enum class WalkButtonTone(
     SAFETY(BtnSafetyStart, BtnSafetyEnd, BtnSafetySolid, PureWhite, BtnSafetyStart),
     INSURANCE(BtnInsuranceStart, BtnInsuranceEnd, BtnInsuranceSolid, PureWhite, BtnInsuranceStart),
     GOLD(BtnGoldStart, BtnGoldEnd, BtnGoldSolid, BtnGoldInk, WalkGoldCoin),
-    AI(BtnAiStart, BtnAiEnd, BtnAiSolid, PureWhite, BtnAiEnd),
+    WHATSAPP(BtnWhatsAppStart, BtnWhatsAppEnd, BtnWhatsAppSolid, PureWhite, BtnWhatsAppStart),
+    AI(BtnAiStart, BtnAiEnd, BtnAiSolid, PureWhite, WalkGoldCoin),
     SOS(BtnSosStart, BtnSosEnd, BtnSosSolid, PureWhite, BtnSosEnd);
 
     val brush: Brush

@@ -108,8 +108,8 @@ fun WalkSurakshaPremiumBottomNavBar(
 ) {
     Surface(
         color = WalkGlassWhiteNav,
-        shadowElevation = 14.dp,
-        border = BorderStroke(1.dp, PureWhite.copy(alpha = 0.85f)),
+        shadowElevation = 16.dp,
+        border = BorderStroke(1.dp, com.example.ui.theme.WalkGoldCoin.copy(alpha = 0.28f)),
         shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
         modifier = modifier.fillMaxWidth()
     ) {
@@ -123,12 +123,13 @@ fun WalkSurakshaPremiumBottomNavBar(
         ) {
             WalkBottomTab.entries.forEach { tab ->
                 val isSelected = tab == activeTab
-                val contentColor = if (isSelected) ForestGreenDeep else WalkNavInactiveGrey
+                val contentColor = if (isSelected) com.example.ui.theme.WalkGoldCoin else WalkNavInactiveGrey
 
                 Surface(
                     onClick = { onNavigate(tab.destination) },
                     shape = RoundedCornerShape(16.dp),
-                    color = if (isSelected) WalkLimeGreen else Color.Transparent,
+                    color = if (isSelected) com.example.ui.theme.WalkGoldCoin.copy(alpha = 0.16f) else Color.Transparent,
+                    border = if (isSelected) BorderStroke(1.dp, com.example.ui.theme.WalkGoldCoin.copy(alpha = 0.42f)) else null,
                     modifier = Modifier
                         .weight(1f)
                         .height(54.dp)

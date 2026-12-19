@@ -1779,7 +1779,7 @@ fun WalkCompletedRewardBanner(
                 Button(
                     onClick = onShareReward,
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = ForestGreenPrimary,
+                        containerColor = com.example.ui.theme.BtnWhatsAppSolid,
                         contentColor = PureWhite
                     ),
                     shape = RoundedCornerShape(12.dp),
@@ -1792,8 +1792,8 @@ fun WalkCompletedRewardBanner(
                 Button(
                     onClick = onStartFreshWalk,
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = LimeBright,
-                        contentColor = LimeDeepInk
+                        containerColor = com.example.ui.theme.BtnGoldSolid,
+                        contentColor = com.example.ui.theme.BtnGoldInk
                     ),
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier
@@ -1816,8 +1816,16 @@ fun WalkingTrackActionButtons(
     onStartWalk: () -> Unit,
     onStartRun: () -> Unit
 ) {
+    val isResumeState = isTracking && isPaused
+    val pauseResumeBrush = if (isResumeState) {
+        Brush.horizontalGradient(listOf(Color(0xFF22B8CF), Color(0xFF0C8599))) // Aqua-Blue for Resume
+    } else {
+        Brush.horizontalGradient(listOf(Color(0xFFF5B942), Color(0xFFD97706))) // Warm Amber for Pause
+    }
+    val pauseResumeInk = if (isResumeState) PureWhite else Color(0xFF2D1E00)
+
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        // Row 1: Pause (Secondary White Outline) | Stop (Primary Lime Green)
+        // Row 1: Pause (Amber) / Resume (Aqua Blue) | Stop (Velvet Crimson Red 🛑)
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -1826,10 +1834,13 @@ fun WalkingTrackActionButtons(
                 onClick = onPauseOrResume,
                 shape = RoundedCornerShape(50),
                 color = Color.Transparent,
-                border = BorderStroke(1.2.dp, PureWhite),
+                shadowElevation = 4.dp,
+                border = BorderStroke(1.dp, PureWhite.copy(alpha = 0.25f)),
                 modifier = Modifier
                     .weight(1f)
                     .height(50.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(pauseResumeBrush)
                     .testTag("gps_pause_resume_button")
             ) {
                 Row(
@@ -1838,16 +1849,16 @@ fun WalkingTrackActionButtons(
                     horizontalArrangement = Arrangement.Center
                 ) {
                     Icon(
-                        imageVector = if (isTracking && isPaused) Icons.Rounded.PlayArrow else Icons.Rounded.Pause,
-                        contentDescription = if (isTracking && isPaused) "Resume" else "Pause",
-                        tint = PureWhite,
+                        imageVector = if (isResumeState) Icons.Rounded.PlayArrow else Icons.Rounded.Pause,
+                        contentDescription = if (isResumeState) "Resume" else "Pause",
+                        tint = pauseResumeInk,
                         modifier = Modifier.size(20.dp)
                     )
                     Spacer(Modifier.width(6.dp))
                     Text(
-                        text = if (isTracking && isPaused) "Resume" else "Pause",
-                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                        color = PureWhite
+                        text = if (isResumeState) "Resume" else "Pause",
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.ExtraBold),
+                        color = pauseResumeInk
                     )
                 }
             }
@@ -1855,11 +1866,18 @@ fun WalkingTrackActionButtons(
             Surface(
                 onClick = onStop,
                 shape = RoundedCornerShape(50),
-                color = LimeAccent,
-                shadowElevation = 3.dp,
+                color = Color.Transparent,
+                shadowElevation = 5.dp,
+                border = BorderStroke(1.dp, PureWhite.copy(alpha = 0.28f)),
                 modifier = Modifier
                     .weight(1f)
                     .height(50.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(
+                        Brush.horizontalGradient(
+                            listOf(com.example.ui.theme.BtnSosStart, com.example.ui.theme.BtnSosEnd)
+                        )
+                    )
                     .testTag("gps_stop_button")
             ) {
                 Row(
@@ -1870,20 +1888,20 @@ fun WalkingTrackActionButtons(
                     Icon(
                         imageVector = Icons.Rounded.Stop,
                         contentDescription = "Stop",
-                        tint = ForestGreenDeep,
+                        tint = PureWhite,
                         modifier = Modifier.size(22.dp)
                     )
                     Spacer(Modifier.width(6.dp))
                     Text(
                         text = "Stop",
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.ExtraBold),
-                        color = ForestGreenDeep
+                        color = PureWhite
                     )
                 }
             }
         }
 
-        // Row 2: Start Walk -> (Primary Lime Green) | Start Run -> (Secondary White Outline)
+        // Row 2: Start Walk (Jade Mint 🚶) | Start Run (Sunset Orange 🏃)
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -1891,11 +1909,18 @@ fun WalkingTrackActionButtons(
             Surface(
                 onClick = onStartWalk,
                 shape = RoundedCornerShape(50),
-                color = LimeAccent,
-                shadowElevation = 3.dp,
+                color = Color.Transparent,
+                shadowElevation = 5.dp,
+                border = BorderStroke(1.dp, PureWhite.copy(alpha = 0.25f)),
                 modifier = Modifier
                     .weight(1f)
                     .height(50.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(
+                        Brush.horizontalGradient(
+                            listOf(com.example.ui.theme.BtnWalkStart, com.example.ui.theme.BtnWalkEnd)
+                        )
+                    )
                     .testTag("gps_start_walk_button")
             ) {
                 Row(
@@ -1906,20 +1931,20 @@ fun WalkingTrackActionButtons(
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.DirectionsWalk,
                         contentDescription = null,
-                        tint = ForestGreenDeep,
+                        tint = PureWhite,
                         modifier = Modifier.size(19.dp)
                     )
                     Spacer(Modifier.width(6.dp))
                     Text(
                         text = "Start Walk",
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.ExtraBold),
-                        color = ForestGreenDeep
+                        color = PureWhite
                     )
                     Spacer(Modifier.width(4.dp))
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
                         contentDescription = null,
-                        tint = ForestGreenDeep,
+                        tint = PureWhite,
                         modifier = Modifier.size(16.dp)
                     )
                 }
@@ -1929,10 +1954,17 @@ fun WalkingTrackActionButtons(
                 onClick = onStartRun,
                 shape = RoundedCornerShape(50),
                 color = Color.Transparent,
-                border = BorderStroke(1.2.dp, PureWhite),
+                shadowElevation = 5.dp,
+                border = BorderStroke(1.dp, PureWhite.copy(alpha = 0.25f)),
                 modifier = Modifier
                     .weight(1f)
                     .height(50.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(
+                        Brush.horizontalGradient(
+                            listOf(Color(0xFFFB923C), Color(0xFFEA580C))
+                        )
+                    )
                     .testTag("gps_start_run_button")
             ) {
                 Row(
@@ -1949,7 +1981,7 @@ fun WalkingTrackActionButtons(
                     Spacer(Modifier.width(6.dp))
                     Text(
                         text = "Start Run",
-                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.ExtraBold),
                         color = PureWhite
                     )
                     Spacer(Modifier.width(4.dp))

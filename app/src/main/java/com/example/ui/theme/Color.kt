@@ -3,76 +3,78 @@ package com.example.ui.theme
 import androidx.compose.ui.graphics.Color
 
 // ============================================================================
-// LOCKED GLOBAL PREMIUM THEME — WalkSuraksha Dark Green Emerald Palette
-// Background: 135° Dark Green Gradient #0A3D2A -> #0C4D35 -> #0F5C3F
-// Accent Lime: #A8E063 | Luxury Gold (Coins/Premium/Rewards ONLY): #D4AF37
-// Cards: Crisp White #FFFFFF (rounded 20dp) | Nav Inactive: #8AA99E
+// LOCKED GLOBAL REFERENCE THEME — WalkSuraksha Peacock Emerald, Gold & Ivory
+// Background: Deep Peacock-Emerald Teal #003B36 -> #005248 -> #006B58
+// Primary Brand Gold: Brushed Champagne Gold #E5C158 (Logo, Suraksha, Coins, Active Tab)
+// Cards: Warm Ivory Cream #FCFAF4 / #FFFFFF with soft Champagne border #E8E2D0
+// Semantic Buttons: Jade Mint, Deep Petrol Teal, Champagne Gold, Velvet SOS Red, WhatsApp Green
+// Bottom Nav: Deep Emerald-Teal #00423B | Active Gold #E5C158 | Inactive #A7C7C0
 // ============================================================================
-val WalkBgTop = Color(0xFF0A3D2A)                 // #0A3D2A (Primary Dark / Gradient Start)
-val WalkBgMid = Color(0xFF0C4D35)                 // #0C4D35 (Mid Diagonal Depth)
-val WalkBgBottom = Color(0xFF0F5C3F)              // #0F5C3F (Primary / Gradient End)
-val WalkCardWhite = Color(0xFFFFFFFF)             // #FFFFFF (All Cards)
-val WalkCardInk = Color(0xFF1A1A1A)               // #1A1A1A (Primary Ink inside White Cards)
-val WalkCardBorder = Color(0xFFD6EADF)            // Subtle Crisp Mint Card Border
-val WalkLimeGreen = Color(0xFFA8E063)             // #A8E063 (Primary Buttons & Active States)
-val WalkLimeGlow = Color(0xFFC8F38A)              // Soft Highlight Lime for Gradients & Glow
-val WalkDarkGreenText = Color(0xFF0A3D2A)         // #0A3D2A (Dark Green Text on Lime / White)
-val WalkHeadingWhite = Color(0xFFFFFFFF)          // #FFFFFF (Heading Text on Dark Canvas)
-val WalkSubLightGreen = Color(0xFFC8E6C9)         // #C8E6C9 (Sub Text & Telugu Tagline on Dark Canvas)
-val WalkGoldCoin = Color(0xFFD4AF37)              // #D4AF37 (Luxury Gold: Coins / Premium / Rewards ONLY)
-val WalkGoldLight = Color(0xFFF5D76E)             // Gold Gradient Highlight
-val WalkGoldDark = Color(0xFFB88A1E)              // Gold Gradient Deep Tone
-val WalkNavInactiveGrey = Color(0xFF8AA99E)       // #8AA99E (Bottom Nav Inactive Grey)
-val WalkGlassWhiteNav = Color(0xF0FFFFFF)         // Translucent White Glass Bottom Navigation
+val WalkBgTop = Color(0xFF003B36)                 // Deep Peacock Emerald Teal (top-left)
+val WalkBgMid = Color(0xFF005248)                 // Rich Royal Emerald Teal (center)
+val WalkBgBottom = Color(0xFF006B58)              // Luminous Jade Emerald (bottom)
+val WalkCardWhite = Color(0xFFFCFAF4)             // Warm Ivory Cream Card Surface
+val WalkCardInk = Color(0xFF142420)               // Deep Forest Charcoal Ink inside Cards
+val WalkCardBorder = Color(0xFFE8E2D0)            // Soft Champagne-Sand Card Border
+val WalkLimeGreen = Color(0xFF52B788)             // Jade Mint Primary Action Accent
+val WalkLimeGlow = Color(0xFF7AD6A6)              // Soft Jade Highlight for Gradients
+val WalkDarkGreenText = Color(0xFF003B36)         // Deep Peacock Teal Ink
+val WalkHeadingWhite = Color(0xFFFFFFFF)          // Crisp White Heading on Dark Teal
+val WalkSubLightGreen = Color(0xFFCDE5DF)         // Soft Mint-Silver Subtitle on Dark Teal
+val WalkGoldCoin = Color(0xFFE5C158)              // Brushed Champagne Gold (Brand, Coins, Active Tab)
+val WalkGoldLight = Color(0xFFF7E49E)             // Gold Highlight Stop
+val WalkGoldDark = Color(0xFFC49428)              // Deep Burnished Gold Stop
+val WalkNavInactiveGrey = Color(0xFFA7C7C0)       // Soft Mint-Silver Inactive Nav Label
+val WalkGlassWhiteNav = Color(0xF500423B)         // Deep Emerald-Teal Bottom Navigation Surface
 
-// Primary Brand Palette (Aligned to Locked Premium Theme)
-val ForestGreenPrimary = WalkBgBottom             // #0F5C3F
-val ForestGreenDeep = WalkBgTop                   // #0A3D2A
-val ForestGreenMid = WalkBgMid                    // #0C4D35
-val ForestGreenHeroTop = WalkBgTop                // #0A3D2A
-val ForestGreenHeroBottom = WalkBgBottom          // #0F5C3F
-val ForestGreenSoft = Color(0xFFE8F5EE)           // Soft Mint Pill inside White Cards
-val ForestGreenBorder = WalkCardBorder            // #D6EADF
+// Primary Brand Palette (Aligned to Reference Emerald-Teal & Gold System)
+val ForestGreenPrimary = Color(0xFF005C52)        // Rich Emerald Teal
+val ForestGreenDeep = WalkBgTop                   // #003B36
+val ForestGreenMid = WalkBgMid                    // #005248
+val ForestGreenHeroTop = WalkBgTop                // #003B36
+val ForestGreenHeroBottom = WalkBgBottom          // #006B58
+val ForestGreenSoft = Color(0xFFE3F4EB)           // Soft Jade-Mint Pill inside Cards
+val ForestGreenBorder = WalkCardBorder            // #E8E2D0
 
-val LimeAccent = Color(0xFFC6F16D)                // Bright Lime Highlight
-val LimeBright = WalkLimeGreen                    // #A8E063 Primary CTA & Active Pill
-val LimeDeepInk = WalkDarkGreenText               // #0A3D2A High-Contrast Ink on Lime Pill
-val LimeSoft = Color(0xFFECFCCB)                  // Soft Lime Pill Container
-val LimeBorder = WalkLimeGreen                    // #A8E063 Highlight Border
+val LimeAccent = Color(0xFF6BC995)                // Jade Mint Highlight
+val LimeBright = Color(0xFF52B788)                // Jade Mint Primary CTA
+val LimeDeepInk = Color(0xFF003B36)               // High-Contrast Deep Teal Ink
+val LimeSoft = Color(0xFFE3F4EB)                  // Soft Mint Pill Container
+val LimeBorder = Color(0xFF74C69D)                // Mint Highlight Border
 
-val EmeraldProgress = Color(0xFF22C55E)           // Active Progress & Checkmark
+val EmeraldProgress = Color(0xFF39A978)           // Steps & Completion Ring Green
 
 // Reference & Semantic Palette
-val RefBlue = ForestGreenPrimary
-val RefBlueDark = ForestGreenDeep
-val RefBlueSoft = ForestGreenSoft
-val RefBlueBorder = ForestGreenBorder
+val RefBlue = Color(0xFF004D47)                   // Deep Petrol Teal (Insurance)
+val RefBlueDark = Color(0xFF003B36)
+val RefBlueSoft = Color(0xFFE3F2EF)
+val RefBlueBorder = WalkCardBorder
 
-val RefGreen = Color(0xFF16A34A)
-val RefGreenLight = LimeBright
+val RefGreen = Color(0xFF2E9E6E)
+val RefGreenLight = Color(0xFF6BC995)
 val RefGreenDark = ForestGreenDeep
 val RefGreenSoft = ForestGreenSoft
 val RefGreenBorder = ForestGreenBorder
 
-val RefOrange = Color(0xFFF59E0B)
-val RefOrangeDark = Color(0xFFD97706)
-val RefGold = WalkGoldCoin                        // #D4AF37 Coins / Premium / Rewards
-val RefGoldCardBg = Color(0xFFFFF8E6)
-val RefGoldBorder = Color(0xFFF0D78C)
-val RefGoldInk = Color(0xFF6B4E00)
+val RefOrange = Color(0xFFE0A43B)                 // Warm Amber-Gold
+val RefOrangeDark = Color(0xFFB87F1E)
+val RefGold = WalkGoldCoin                        // #E5C158 Champagne Gold
+val RefGoldCardBg = Color(0xFFFDF6E2)             // Soft Cream Gold Card Tint
+val RefGoldBorder = Color(0xFFEDD99B)             // Gold Card Border
+val RefGoldInk = Color(0xFF4A3408)                // Deep Espresso Gold Ink
 
-val RefCoralRed = Color(0xFFE5484D)
-val RefCoralSoft = Color(0xFFFFEFEF)
+val RefCoralRed = Color(0xFFD32F2F)               // Velvet SOS Crimson Red
+val RefCoralSoft = Color(0xFFFDECEC)
 
 // Locked Canvas & Card Surface Tokens
-val RefCanvasBg = WalkBgTop                       // Locked Dark Green Canvas (#0A3D2A)
-val PureWhite = WalkCardWhite                     // Crisp White Card Surface (#FFFFFF)
-val SoftCanvas = WalkBgTop                        // Locked Dark Green Canvas
-val SurfaceMuted = Color(0xFFEBF2ED)              // Muted Track inside White Cards
+val RefCanvasBg = WalkBgTop                       // Deep Peacock-Emerald Teal
+val PureWhite = Color(0xFFFFFFFF)                 // Crisp White (inputs, contrast badges, text)
+val SoftCanvas = WalkBgTop
+val SurfaceMuted = Color(0xFFEDE9DC)              // Warm Sand Track inside Ivory Cards
 
-val InkPrimary = WalkCardInk                      // #1A1A1A Text inside White Cards
-val InkSecondary = Color(0xFF3A5243)              // High-Contrast Forest Slate inside White Cards
-val InkMuted = WalkNavInactiveGrey                // #8AA99E Inactive Nav & Subtle Labels
+val InkPrimary = WalkCardInk                      // #142420
+val InkSecondary = Color(0xFF3B5750)              // Calm Emerald Slate inside Cards
+val InkMuted = WalkNavInactiveGrey                // #A7C7C0
 
 // Legacy semantic aliases kept compatible across all screens
 val StepWinGreen = ForestGreenPrimary
@@ -87,9 +89,9 @@ val StepWinYellow = WalkGoldCoin
 val SoftLightYellow = RefGoldCardBg
 val StepWinOrangeBorder = RefGoldBorder
 
-val BrandDarkBlue = ForestGreenPrimary
-val BrandDarkBlueDeep = ForestGreenDeep
-val BrandLightBlue = ForestGreenSoft
+val BrandDarkBlue = Color(0xFF004843)
+val BrandDarkBlueDeep = WalkBgTop
+val BrandLightBlue = Color(0xFFE3F2EF)
 
 val SurakshaGreen = ForestGreenPrimary
 val SurakshaGreenLime = LimeBright
@@ -106,111 +108,114 @@ val BrandGold = WalkGoldCoin
 val LightYellow = RefGoldCardBg
 
 val PastelPeachCard = RefGoldCardBg
-val PastelSkyCard = ForestGreenSoft
-val PastelMintCard = LimeSoft
+val PastelSkyCard = Color(0xFFE3F2EF)
+val PastelMintCard = ForestGreenSoft
 val StreakPillBg = RefGoldCardBg
 val MintCanvasTop = WalkBgTop
 val MintCanvasBottom = WalkBgBottom
 
-// Per-Feature Semantic Accents (for inner icons/rings inside White cards)
-val AccentWalkGreen = ForestGreenPrimary
+// Per-Feature Semantic Accents (for inner icons/rings inside Ivory cards)
+val AccentWalkGreen = Color(0xFF3EA573)
 
-val AccentWaterBlue = Color(0xFF0284C7)
-val AccentWaterBlueDark = Color(0xFF0369A1)
-val AccentWaterBlueSoft = Color(0xFFE0F2FE)
+val AccentWaterBlue = Color(0xFF1D8EC4)
+val AccentWaterBlueDark = Color(0xFF0B6B9B)
+val AccentWaterBlueSoft = Color(0xFFE3F3FB)
 
-val AccentSleepPurple = Color(0xFF6D4AFF)
-val AccentSleepPurpleDark = Color(0xFF4F30D9)
-val AccentSleepPurpleSoft = Color(0xFFEEEAFF)
+val AccentSleepPurple = Color(0xFF7B61B8)
+val AccentSleepPurpleDark = Color(0xFF53398F)
+val AccentSleepPurpleSoft = Color(0xFFF1ECFA)
 
-val AccentTipsTeal = Color(0xFF0D9488)
-val AccentTipsTealDark = Color(0xFF115E59)
-val AccentTipsTealSoft = Color(0xFFCCFBF1)
+val AccentTipsTeal = Color(0xFF1E9B84)
+val AccentTipsTealDark = Color(0xFF0D6B5A)
+val AccentTipsTealSoft = Color(0xFFE2F5F0)
 
 val AccentQuizYellow = WalkGoldCoin
 val AccentQuizYellowInk = RefGoldInk
-val AccentQuizYellowButtonText = WalkDarkGreenText
+val AccentQuizYellowButtonText = Color(0xFF2D230B)
 val AccentQuizYellowSoft = RefGoldCardBg
 
-val AccentChallengesPink = RefOrange
-val AccentChallengesPinkDark = RefOrangeDark
-val AccentChallengesPinkSoft = RefGoldCardBg
+val AccentChallengesPink = Color(0xFFE07A5F)      // Warm Terracotta Coral
+val AccentChallengesPinkDark = Color(0xFFC2583B)
+val AccentChallengesPinkSoft = Color(0xFFFDF0EB)
 
-val AccentInsuranceDarkBlue = ForestGreenPrimary
-val AccentInsuranceDarkBlueSoft = ForestGreenSoft
+val AccentInsuranceDarkBlue = Color(0xFF004742)   // Deep Petrol Teal (TATA AIA Card)
+val AccentInsuranceDarkBlueSoft = Color(0xFFE3F2EF)
 
 val AccentRewardGold = WalkGoldCoin
 val AccentRewardGoldInk = RefGoldInk
 val AccentRewardGoldSoft = RefGoldCardBg
 
-val AccentSosRed = Color(0xFFDC2626)
-val AccentSosRedSoft = Color(0xFFFEE2E2)
+val AccentSosRed = Color(0xFFD32F2F)              // Velvet SOS Red
+val AccentSosRedSoft = Color(0xFFFDECEC)
 
-val AccentBreathingLightBlue = ForestGreenMid
+val AccentBreathingLightBlue = Color(0xFF2B8C7E)
 val AccentBreathingLightBlueDark = ForestGreenDeep
 val AccentBreathingLightBlueSoft = ForestGreenSoft
 
-// Dark Mode Tokens aligned to Locked Global Dark Green + White Card Design System
+// Dark Mode Tokens aligned to Locked Peacock-Emerald + Warm Ivory System
 val DarkCanvas = WalkBgTop
-val DarkSurface = PureWhite
+val DarkSurface = WalkCardWhite
 val DarkSurfaceElevated = PureWhite
 val DarkSurfaceBorder = ForestGreenBorder
 val DarkInkPrimary = WalkCardInk
 val DarkInkSecondary = InkSecondary
 
 // ============================================================================
-// SEMANTIC FEATURE-RELATED BUTTON COLOR SYSTEM
-// Gives every action category its own vibrant, high-contrast, attractive color
-// instead of making every button the same flat lime green.
+// REFERENCE-EXACT SEMANTIC BUTTON COLOR SYSTEM
+// Every button harmonizes with the Peacock Emerald + Brushed Gold + Ivory theme:
 // ============================================================================
-// 1. Walk / Live Fitness (Energetic Lime-Emerald)
-val BtnWalkStart = Color(0xFFB5F256)
-val BtnWalkEnd = Color(0xFF65D44E)
-val BtnWalkInk = Color(0xFF0A3D2A)
+// 1. Walk / View Details / Manage (Soft Jade Mint)
+val BtnWalkStart = Color(0xFF6BC995)
+val BtnWalkEnd = Color(0xFF3EA573)
+val BtnWalkInk = Color(0xFFFFFFFF)
 
-// 2. Hydration / Water (Refreshing Ocean Blue)
-val BtnWaterStart = Color(0xFF38BDF8)
-val BtnWaterEnd = Color(0xFF0284C7)
-val BtnWaterSolid = Color(0xFF0284C7)
+// 2. Hydration / Water (Calm Aqua Teal-Blue)
+val BtnWaterStart = Color(0xFF38A5C7)
+val BtnWaterEnd = Color(0xFF0C7496)
+val BtnWaterSolid = Color(0xFF1485AA)
 
-// 3. Sleep / Calm / Breathing (Serene Royal Violet)
-val BtnSleepStart = Color(0xFF818CF8)
-val BtnSleepEnd = Color(0xFF5B21B6)
-val BtnSleepSolid = Color(0xFF6D28D9)
+// 3. Sleep / Calm / Breathing (Muted Royal Plum-Slate)
+val BtnSleepStart = Color(0xFF8B72C9)
+val BtnSleepEnd = Color(0xFF5B4397)
+val BtnSleepSolid = Color(0xFF6D52AE)
 
-// 4. Health Tips / Medicine / Wellness (Clinical Fresh Teal)
-val BtnHealthStart = Color(0xFF2DD4BF)
-val BtnHealthEnd = Color(0xFF0F766E)
-val BtnHealthSolid = Color(0xFF0D9488)
+// 4. Health Tips / Medicine / Wellness (Jade Emerald Teal)
+val BtnHealthStart = Color(0xFF47B89B)
+val BtnHealthEnd = Color(0xFF0D7D69)
+val BtnHealthSolid = Color(0xFF1B8F78)
 
-// 5. Food / Diet / Challenges / Streaks (Vibrant Sunset Orange)
-val BtnEnergyStart = Color(0xFFFB923C)
-val BtnEnergyEnd = Color(0xFFEA580C)
-val BtnEnergySolid = Color(0xFFEA580C)
+// 5. Food / Diet / Challenges / Streaks (Warm Antique Terracotta-Gold)
+val BtnEnergyStart = Color(0xFFEB9866)
+val BtnEnergyEnd = Color(0xFFD06A37)
+val BtnEnergySolid = Color(0xFFD4743E)
 
-// 6. Safety / Kids Guard / Parental / Family (Protective Royal Indigo)
-val BtnSafetyStart = Color(0xFF6366F1)
-val BtnSafetyEnd = Color(0xFF3730A3)
-val BtnSafetySolid = Color(0xFF4F46E5)
+// 6. Safety / Kids Guard / Parental / Family (Deep Petrol Teal-Slate)
+val BtnSafetyStart = Color(0xFF1B6E68)
+val BtnSafetyEnd = Color(0xFF00423D)
+val BtnSafetySolid = Color(0xFF0F5C56)
 
-// 7. Insurance / TATA AIA (Trust Sapphire-Emerald)
-val BtnInsuranceStart = Color(0xFF2563EB)
-val BtnInsuranceEnd = Color(0xFF0F766E)
-val BtnInsuranceSolid = Color(0xFF1D4ED8)
+// 7. Insurance / TATA AIA (Signature Deep Petrol Teal from Reference)
+val BtnInsuranceStart = Color(0xFF005C55)
+val BtnInsuranceEnd = Color(0xFF003834)
+val BtnInsuranceSolid = Color(0xFF004944)
 
-// 8. Rewards / Coins / Premium / Leaderboard (Luxury Gold-Amber)
-val BtnGoldStart = Color(0xFFFDE047)
-val BtnGoldEnd = Color(0xFFD97706)
-val BtnGoldSolid = Color(0xFFD4AF37)
-val BtnGoldInk = Color(0xFF1C1917)
+// 8. Rewards / Coins / Redeem / Premium (Signature Champagne Gold from Reference)
+val BtnGoldStart = Color(0xFFF6E298)
+val BtnGoldEnd = Color(0xFFC8982B)
+val BtnGoldSolid = Color(0xFFE5C158)
+val BtnGoldInk = Color(0xFF2D230B)
 
-// 9. AI / Voice Assistant (Modern Aqua-Violet)
-val BtnAiStart = Color(0xFF10B981)
-val BtnAiEnd = Color(0xFF7C3AED)
-val BtnAiSolid = Color(0xFF0F766E)
+// 9. WhatsApp Share (Official WhatsApp Emerald Green from Reference)
+val BtnWhatsAppStart = Color(0xFF25D366)
+val BtnWhatsAppEnd = Color(0xFF128C7E)
+val BtnWhatsAppSolid = Color(0xFF1EA952)
 
-// 10. Emergency / SOS / Block / Danger (Crisp Crimson Red)
-val BtnSosStart = Color(0xFFF87171)
-val BtnSosEnd = Color(0xFFDC2626)
-val BtnSosSolid = Color(0xFFDC2626)
+// 10. AI / Voice Assistant (Emerald Teal to Brushed Gold-Jade)
+val BtnAiStart = Color(0xFF39A978)
+val BtnAiEnd = Color(0xFF004D47)
+val BtnAiSolid = Color(0xFF006B58)
 
+// 11. Emergency / SOS / Block / Danger (Signature Velvet Crimson Red from Reference)
+val BtnSosStart = Color(0xFFE53935)
+val BtnSosEnd = Color(0xFFB71C1C)
+val BtnSosSolid = Color(0xFFD32F2F)

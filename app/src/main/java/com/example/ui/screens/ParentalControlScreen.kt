@@ -124,7 +124,7 @@ import com.example.ui.theme.WalkTheme
 import kotlinx.coroutines.launch
 
 // Reference card icon tile accents
-private val TileDarkForest = Brush.linearGradient(listOf(Color(0xFF0A3D2A), Color(0xFF14593E)))
+private val TileDarkForest = Brush.linearGradient(listOf(Color(0xFF003B36), Color(0xFF005C52)))
 private val TileMirrorBlue = Brush.linearGradient(listOf(Color(0xFF2196F3), Color(0xFF0D63C7)))
 private val TileAppsLime = Brush.linearGradient(listOf(Color(0xFF91E043), Color(0xFF4CAF26)))
 private val TileWebRoyalBlue = Brush.linearGradient(listOf(Color(0xFF2377EA), Color(0xFF0E53C2)))
