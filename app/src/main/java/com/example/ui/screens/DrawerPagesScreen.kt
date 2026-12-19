@@ -170,6 +170,9 @@ import com.example.ui.theme.SurakshaGreenDark
 import com.example.ui.theme.SurakshaGreenSoft
 import com.example.ui.theme.SurakshaOrange
 import com.example.ui.theme.SurakshaOrangeSoft
+import com.example.ui.theme.WalkDarkGreenText
+import com.example.ui.theme.WalkLimeGreen
+import com.example.ui.theme.WalkSubLightGreen
 import com.example.ui.theme.WalkTheme
 import com.example.ui.theme.bilingualText
 import kotlinx.coroutines.launch
@@ -192,7 +195,7 @@ private fun SubPageScaffold(
     val walkPalette = WalkTheme.colors
 
     Scaffold(
-        containerColor = walkPalette.canvasBg,
+        containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = {
             SnackbarHost(
@@ -204,11 +207,7 @@ private fun SubPageScaffold(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(
-                        Brush.horizontalGradient(
-                            colors = listOf(walkPalette.heroTop, walkPalette.heroMid)
-                        )
-                    )
+                    .background(Color.Transparent)
                     .statusBarsPadding()
                     .padding(horizontal = 14.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -316,7 +315,6 @@ private fun SubPageScaffold(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(walkPalette.canvasBg)
                 .padding(innerPadding)
         ) {
             Column(
@@ -547,12 +545,12 @@ fun ChallengesScreen(
             Text(
                 text = "Leaderboard",
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
-                color = walkPalette.inkPrimary
+                color = PureWhite
             )
             Text(
                 text = "View All",
                 style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                color = accentForest,
+                color = WalkLimeGreen,
                 modifier = Modifier
                     .clip(RoundedCornerShape(8.dp))
                     .clickable { onNavigate(AppDestination.Leaderboard) }
@@ -887,10 +885,10 @@ fun ChallengesScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(48.dp),
-            shape = RoundedCornerShape(20.dp),
+            shape = RoundedCornerShape(50),
             colors = ButtonDefaults.buttonColors(
-                containerColor = LimeAccent,
-                contentColor = LimeDeepInk
+                containerColor = WalkLimeGreen,
+                contentColor = WalkDarkGreenText
             )
         ) {
             Text("+1,000 Steps Walk Log", fontWeight = FontWeight.Bold)
@@ -1070,7 +1068,7 @@ fun RewardScreen(
     var historyOffsetInSheet by remember { mutableIntStateOf(0) }
 
     Scaffold(
-        containerColor = walkPalette.heroTop,
+        containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = {
             SnackbarHost(
@@ -1092,11 +1090,6 @@ fun RewardScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(walkPalette.heroTop, walkPalette.heroMid, walkPalette.heroBottom)
-                    )
-                )
                 .padding(innerPadding)
         ) {
             Column(
@@ -1386,7 +1379,7 @@ fun RewardScreen(
                 // Wallet Details, Rewards History & Gift Vouchers Store below on scroll
                 Surface(
                     shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-                    color = walkPalette.canvasBg,
+                    color = Color.Transparent,
                     modifier = Modifier
                         .fillMaxWidth()
                         .onGloballyPositioned { sheetTopY = it.positionInParent().y.toInt() }
@@ -1415,8 +1408,8 @@ fun RewardScreen(
                                 },
                                 shape = RoundedCornerShape(50),
                                 colors = ButtonDefaults.buttonColors(
-                                    containerColor = ForestGreenPrimary,
-                                    contentColor = PureWhite
+                                    containerColor = WalkLimeGreen,
+                                    contentColor = WalkDarkGreenText
                                 ),
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -1425,7 +1418,7 @@ fun RewardScreen(
                             ) {
                                 Text(
                                     text = "Redeem Gift Voucher",
-                                    style = MaterialTheme.typography.labelLarge
+                                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Icon(
@@ -1443,13 +1436,13 @@ fun RewardScreen(
                             ) {
                                 Text(
                                     text = "Redeem & Win",
-                                    style = MaterialTheme.typography.titleLarge,
-                                    color = walkPalette.inkPrimary
+                                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                                    color = PureWhite
                                 )
                                 Text(
                                     text = "View all",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = accentForest
+                                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                                    color = WalkLimeGreen
                                 )
                             }
 
@@ -1631,23 +1624,26 @@ fun RewardScreen(
 
                             OutlinedButton(
                                 onClick = onOpenRewardAd,
-                                shape = RoundedCornerShape(20.dp),
-                                border = BorderStroke(1.dp, walkPalette.goldBorder),
-                                colors = ButtonDefaults.outlinedButtonColors(containerColor = walkPalette.goldSoft),
+                                shape = RoundedCornerShape(50),
+                                border = BorderStroke(1.dp, PureWhite.copy(alpha = 0.7f)),
+                                colors = ButtonDefaults.outlinedButtonColors(
+                                    containerColor = Color.Transparent,
+                                    contentColor = PureWhite
+                                ),
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(48.dp)
                                     .testTag("reward_watch_ad_button")
                             ) {
-                                Icon(Icons.Rounded.PlayCircle, contentDescription = null, tint = RefOrange, modifier = Modifier.size(18.dp))
+                                Icon(Icons.Rounded.PlayCircle, contentDescription = null, tint = WalkLimeGreen, modifier = Modifier.size(18.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text(bilingualText(strings.watchAdGetCoins), style = MaterialTheme.typography.labelLarge, color = walkPalette.inkPrimary)
+                                Text(bilingualText(strings.watchAdGetCoins), style = MaterialTheme.typography.labelLarge, color = PureWhite)
                             }
 
                             Text(
                                 text = "Gift Vouchers Store",
-                                style = MaterialTheme.typography.titleLarge,
-                                color = walkPalette.inkPrimary,
+                                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                                color = PureWhite,
                                 modifier = Modifier.padding(top = 4.dp)
                             )
 
@@ -1810,10 +1806,10 @@ fun RewardScreen(
                                                     .fillMaxWidth()
                                                     .height(48.dp)
                                                     .testTag("redeem_btn_${voucher.id}"),
-                                                shape = RoundedCornerShape(16.dp),
+                                                shape = RoundedCornerShape(50),
                                                 colors = ButtonDefaults.buttonColors(
-                                                    containerColor = ForestGreenPrimary,
-                                                    contentColor = PureWhite
+                                                    containerColor = WalkLimeGreen,
+                                                    contentColor = WalkDarkGreenText
                                                 )
                                             ) {
                                                 Icon(Icons.Rounded.CardGiftcard, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -1824,7 +1820,7 @@ fun RewardScreen(
                                                     } else {
                                                         "Need ${voucher.costCoins - uiState.coins} more Coins"
                                                     },
-                                                    style = MaterialTheme.typography.labelLarge
+                                                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
                                                 )
                                             }
                                         }
@@ -1837,13 +1833,16 @@ fun RewardScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(48.dp),
-                                shape = RoundedCornerShape(20.dp),
-                                border = BorderStroke(1.dp, walkPalette.cardBorder),
-                                colors = ButtonDefaults.outlinedButtonColors(containerColor = walkPalette.cardSurface)
+                                shape = RoundedCornerShape(50),
+                                border = BorderStroke(1.dp, PureWhite.copy(alpha = 0.7f)),
+                                colors = ButtonDefaults.outlinedButtonColors(
+                                    containerColor = Color.Transparent,
+                                    contentColor = PureWhite
+                                )
                             ) {
-                                Icon(Icons.Rounded.Share, contentDescription = null, tint = accentForest)
+                                Icon(Icons.Rounded.Share, contentDescription = null, tint = WalkLimeGreen)
                                 Spacer(modifier = Modifier.width(8.dp))
-                                Text("Refer & Earn +10 Coins", style = MaterialTheme.typography.labelLarge, color = accentForest)
+                                Text("Refer & Earn +10 Coins", style = MaterialTheme.typography.labelLarge, color = PureWhite)
                             }
                             Spacer(modifier = Modifier.height(8.dp))
                         }

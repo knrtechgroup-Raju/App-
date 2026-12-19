@@ -151,7 +151,7 @@ fun FamilyGroupScreen(
     val displayedMembers = if (showAllMembers) adultMembers else adultMembers.take(2)
 
     Scaffold(
-        containerColor = ForestGreenDeep,
+        containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = {
@@ -167,11 +167,6 @@ fun FamilyGroupScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(ForestGreenDeep, ForestGreenMid, ForestGreenPrimary, ForestGreenDeep)
-                    )
-                )
                 .padding(innerPadding)
         ) {
             Column(
@@ -254,21 +249,15 @@ fun FamilyGroupScreen(
                         }
                     }
 
-                    // Status Card Green: Shield tick + "All Members Safe" + "4 Members • Live • Synced 2 min ago"
+                    // Status Card White: Shield tick + "All Members Safe" + "4 Members • Live • Synced 2 min ago"
                     Surface(
                         onClick = { showZoneAlertsSheet = true },
-                        shape = RoundedCornerShape(18.dp),
-                        color = Color.Transparent,
-                        border = BorderStroke(1.dp, LimeAccent.copy(alpha = 0.45f)),
-                        shadowElevation = 4.dp,
+                        shape = RoundedCornerShape(20.dp),
+                        color = PureWhite,
+                        border = BorderStroke(1.dp, LimeAccent.copy(alpha = 0.5f)),
+                        shadowElevation = 5.dp,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(18.dp))
-                            .background(
-                                Brush.horizontalGradient(
-                                    colors = listOf(Color(0xFF146746), Color(0xFF0E4D35), Color(0xFF0A3A28))
-                                )
-                            )
                             .testTag("family_status_safe_card")
                     ) {
                         Row(
@@ -282,13 +271,13 @@ fun FamilyGroupScreen(
                                 modifier = Modifier
                                     .size(40.dp)
                                     .clip(RoundedCornerShape(12.dp))
-                                    .background(PureWhite.copy(alpha = 0.16f)),
+                                    .background(LimeAccent.copy(alpha = 0.28f)),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
                                     imageVector = Icons.Rounded.VerifiedUser,
                                     contentDescription = "All Members Safe",
-                                    tint = PureWhite,
+                                    tint = ForestGreenDeep,
                                     modifier = Modifier.size(24.dp)
                                 )
                             }
@@ -297,12 +286,12 @@ fun FamilyGroupScreen(
                                 Text(
                                     text = "All Members Safe",
                                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
-                                    color = PureWhite
+                                    color = ForestGreenDeep
                                 )
                                 Text(
                                     text = "${adultMembers.size} Members • Live • Synced 2 min ago ($activeSharingCount Sharing ON)",
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = LimeAccent,
+                                    color = ForestGreenPrimary,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
@@ -316,12 +305,12 @@ fun FamilyGroupScreen(
                                     modifier = Modifier
                                         .size(10.dp)
                                         .clip(CircleShape)
-                                        .background(Color(0xFF4ADE80))
+                                        .background(Color(0xFF16A34A))
                                 )
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
                                     contentDescription = "View Safe Zone alerts",
-                                    tint = PureWhite,
+                                    tint = ForestGreenDeep,
                                     modifier = Modifier.size(18.dp)
                                 )
                             }

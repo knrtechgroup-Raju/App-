@@ -71,6 +71,8 @@ import com.example.ui.theme.AccentTipsTealDark
 import com.example.ui.theme.AccentTipsTealSoft
 import com.example.ui.theme.PureWhite
 import com.example.ui.theme.SurakshaGreen
+import com.example.ui.theme.WalkDarkGreenText
+import com.example.ui.theme.WalkLimeGreen
 import com.example.ui.theme.WalkTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -114,7 +116,7 @@ fun HealthTipsScreen(
     val walkPalette = WalkTheme.colors
 
     Scaffold(
-        containerColor = walkPalette.canvasBg,
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = {
             SnackbarHost(hostState = snackbarHostState, modifier = Modifier.navigationBarsPadding())
@@ -204,12 +206,12 @@ fun HealthTipsScreen(
                         Text(
                             text = "Previous 7 Days Tips",
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                            color = AccentTipsTealDark
+                            color = PureWhite
                         )
                         Text(
                             text = "Scroll Cheyandi ↓",
                             style = MaterialTheme.typography.labelMedium,
-                            color = AccentTipsTeal
+                            color = WalkLimeGreen
                         )
                     }
                 }
@@ -354,15 +356,15 @@ private fun TodayHealthTipCard(
                         .weight(1f)
                         .height(48.dp)
                         .testTag("today_tip_read_button"),
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(50),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = if (isRead) AccentTipsTealDark else AccentTipsTeal,
-                        contentColor = PureWhite
+                        containerColor = if (isRead) AccentTipsTealSoft else WalkLimeGreen,
+                        contentColor = WalkDarkGreenText
                     )
                 ) {
                     Icon(Icons.Rounded.CheckCircle, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text(if (isRead) "Read ✓ (+2)" else "Read (+2 Coins)")
+                    Text(if (isRead) "Read ✓ (+2)" else "Read (+2 Coins)", fontWeight = FontWeight.Bold)
                 }
 
                 OutlinedButton(

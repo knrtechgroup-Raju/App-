@@ -482,9 +482,10 @@ fun MyJoinedChallengesBanner(
     if (joinedEvents.isEmpty()) return
 
     Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = Color(0xFFECFCCB),
+        shape = RoundedCornerShape(20.dp),
+        color = PureWhite,
         border = BorderStroke(1.dp, EmeraldProgress.copy(alpha = 0.5f)),
+        shadowElevation = 4.dp,
         modifier = Modifier
             .fillMaxWidth()
             .testTag("my_joined_challenges_strip")
@@ -609,7 +610,7 @@ fun ChallengeEventCard(
     }
 
     Surface(
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(20.dp),
         color = PureWhite,
         border = BorderStroke(
             width = 1.dp,
@@ -1137,7 +1138,7 @@ fun EventDayLiveRoutePreviewCard(
 ) {
     Surface(
         onClick = onLaunchFullMap,
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(20.dp),
         color = PureWhite,
         border = BorderStroke(1.dp, Color(0xFFBFDBFE)),
         shadowElevation = 4.dp,
@@ -1257,7 +1258,7 @@ fun FriendsAreInBannerCard(
     onInviteClick: () -> Unit
 ) {
     Surface(
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(20.dp),
         color = PureWhite,
         border = BorderStroke(1.dp, ForestGreenBorder.copy(alpha = 0.6f)),
         shadowElevation = 4.dp,
@@ -1350,67 +1351,59 @@ fun ChallengeEventsBottomNavBar(
         Triple("Insurance", Icons.Rounded.Security, AppDestination.InsurancePlans),
         Triple("Profile", Icons.Outlined.Person, AppDestination.Account)
     )
+    val inactiveColor = Color(0xFF6B7280)
 
     Surface(
         color = PureWhite,
-        shadowElevation = 12.dp,
-        border = BorderStroke(0.5.dp, Color(0xFFE2E8F0)),
+        shadowElevation = 14.dp,
+        border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
-                .padding(horizontal = 4.dp, vertical = 4.dp),
-            horizontalArrangement = Arrangement.SpaceEvenly,
+                .padding(horizontal = 4.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
             navItems.forEach { (label, icon, dest) ->
                 val selected = dest == AppDestination.ChallengeEvents
-                Column(
+                Surface(
+                    onClick = { onNavigate(dest) },
+                    shape = RoundedCornerShape(16.dp),
+                    color = if (selected) LimeBright else Color.Transparent,
                     modifier = Modifier
                         .weight(1f)
-                        .height(56.dp)
-                        .clip(RoundedCornerShape(14.dp))
-                        .clickable { onNavigate(dest) }
-                        .testTag("challenge_nav_${label.lowercase()}"),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
+                        .height(54.dp)
+                        .testTag("challenge_nav_${label.lowercase()}")
                 ) {
-                    if (selected) {
-                        Box(
-                            modifier = Modifier
-                                .size(34.dp)
-                                .clip(CircleShape)
-                                .background(LimeBright),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = icon,
-                                contentDescription = label,
-                                tint = ForestGreenDeep,
-                                modifier = Modifier.size(19.dp)
-                            )
-                        }
-                    } else {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = 2.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
                         Icon(
                             imageVector = icon,
                             contentDescription = label,
-                            tint = InkMuted,
-                            modifier = Modifier.size(20.dp)
+                            tint = if (selected) ForestGreenDeep else inactiveColor,
+                            modifier = Modifier.size(21.dp)
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = label,
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontSize = 9.5.sp,
+                                fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Medium
+                            ),
+                            color = if (selected) ForestGreenDeep else inactiveColor,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = label,
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = 9.5.sp,
-                            fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Medium
-                        ),
-                        color = if (selected) ForestGreenPrimary else InkMuted,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
                 }
             }
         }

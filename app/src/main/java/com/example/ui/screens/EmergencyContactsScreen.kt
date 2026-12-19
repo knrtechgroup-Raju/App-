@@ -161,7 +161,7 @@ fun EmergencyContactsScreen(
     val displayContacts = contacts.take(5)
 
     Scaffold(
-        containerColor = ForestGreenDeep,
+        containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = {
@@ -177,11 +177,6 @@ fun EmergencyContactsScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(ForestGreenDeep, ForestGreenMid, ForestGreenPrimary, ForestGreenDeep)
-                    )
-                )
                 .padding(innerPadding)
         ) {
             Column(
@@ -397,7 +392,7 @@ fun EmergencyContactsScreen(
                     )
 
                     // Lime Green Button: "+ Add Emergency Contact" + "Add family member or friend" + Arrow >
-                    val addBtnShape = RoundedCornerShape(20.dp)
+                    val addBtnShape = RoundedCornerShape(50)
                     Surface(
                         shape = addBtnShape,
                         shadowElevation = 6.dp,
@@ -407,7 +402,7 @@ fun EmergencyContactsScreen(
                             .clip(addBtnShape)
                             .background(
                                 Brush.horizontalGradient(
-                                    colors = listOf(LimeAccent, LimeBright, Color(0xFF7FD14C))
+                                    colors = listOf(LimeAccent, LimeBright)
                                 )
                             )
                             .clickable {
@@ -468,11 +463,12 @@ fun EmergencyContactsScreen(
                         }
                     }
 
-                    // Light Green Safety Tip Card
+                    // White Safety Tip Card
                     Surface(
-                        shape = RoundedCornerShape(18.dp),
-                        color = Color(0xFFEBF6EA),
-                        border = BorderStroke(1.dp, Color(0xFFC5E5C3)),
+                        shape = RoundedCornerShape(20.dp),
+                        color = PureWhite,
+                        shadowElevation = 4.dp,
+                        border = BorderStroke(1.dp, Color(0xFFE2ECE6)),
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("emergency_safety_tip_card")

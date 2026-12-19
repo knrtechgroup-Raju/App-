@@ -201,7 +201,7 @@ fun LiveGpsTrackerScreen(
     }
 
     Scaffold(
-        containerColor = ForestGreenDeep,
+        containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = {
@@ -217,11 +217,6 @@ fun LiveGpsTrackerScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(ForestGreenDeep, ForestGreenMid, ForestGreenPrimary, ForestGreenDeep)
-                    )
-                )
                 .padding(innerPadding)
         ) {
             Column(
@@ -266,25 +261,22 @@ fun LiveGpsTrackerScreen(
                         )
                     }
 
-                    // Clean rounded off-white container matching reference layout
                     Surface(
-                        shape = RoundedCornerShape(22.dp),
-                        color = RefCanvasBg,
-                        border = BorderStroke(1.dp, PureWhite.copy(alpha = 0.7f)),
-                        shadowElevation = 4.dp,
+                        shape = RoundedCornerShape(20.dp),
+                        color = PureWhite.copy(alpha = 0.12f),
+                        border = BorderStroke(1.dp, PureWhite.copy(alpha = 0.22f)),
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(
                             modifier = Modifier.padding(10.dp),
                             verticalArrangement = Arrangement.spacedBy(9.dp)
                         ) {
-                            // Subtle drag handle accent like reference
                             Box(
                                 modifier = Modifier
                                     .width(42.dp)
                                     .height(4.dp)
                                     .clip(RoundedCornerShape(50))
-                                    .background(Color(0xFFD5DFD9))
+                                    .background(PureWhite.copy(alpha = 0.35f))
                                     .align(Alignment.CenterHorizontally)
                             )
 

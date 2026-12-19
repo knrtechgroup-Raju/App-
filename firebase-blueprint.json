@@ -10,8 +10,10 @@
         "mobileNumber": { "type": "string" },
         "planId": { "type": "string" },
         "planName": { "type": "string" },
+        "company": { "type": "string" },
+        "source": { "type": "string" },
         "rewardCoins": { "type": "integer" },
-        "status": { "type": "string", "enum": ["new", "Pending", "Call Done"] },
+        "status": { "type": "string", "enum": ["New", "new", "Pending", "Call Done"] },
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["userId", "name", "mobileNumber", "planId", "planName", "rewardCoins", "status", "createdAt"]

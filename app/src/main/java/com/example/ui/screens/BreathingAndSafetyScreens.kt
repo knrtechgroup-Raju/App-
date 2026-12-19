@@ -217,7 +217,7 @@ fun BreathingExercisesScreen(
     val walkPalette = WalkTheme.colors
 
     Scaffold(
-        containerColor = walkPalette.canvasBg,
+        containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             WalkForestTopBar(

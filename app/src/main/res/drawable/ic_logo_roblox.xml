@@ -1,0 +1,18 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <!-- Classic Roblox dark charcoal badge -->
+    <path
+        android:fillColor="#191B1D"
+        android:pathData="M14,4h20c5.52,0 10,4.48 10,10v20c0,5.52 -4.48,10 -10,10H14C8.48,44 4,39.52 4,34V14C4,8.48 8.48,4 14,4z" />
+    <!-- Iconic tilted white square -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M16.3,9.8l21.9,6.5l-6.5,21.9l-21.9,-6.5z" />
+    <!-- Center dark square hole -->
+    <path
+        android:fillColor="#191B1D"
+        android:pathData="M21.8,20.3l6.2,1.8l-1.8,6.2l-6.2,-1.8z" />
+</vector>

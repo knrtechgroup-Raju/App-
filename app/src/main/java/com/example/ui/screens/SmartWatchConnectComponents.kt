@@ -100,10 +100,11 @@ fun BluetoothStatusBannerCard(
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Surface(
             shape = RoundedCornerShape(20.dp),
-            color = Color(0xFF104933),
+            color = PureWhite,
+            shadowElevation = 4.dp,
             border = BorderStroke(
-                width = 1.3.dp,
-                color = if (bluetoothEnabled) Color(0xFF66E274) else Color(0xFF7B9B8A)
+                width = 1.2.dp,
+                color = if (bluetoothEnabled) Color(0xFF4CD964) else Color(0xFFD5E0DA)
             ),
             modifier = Modifier
                 .fillMaxWidth()
@@ -121,8 +122,8 @@ fun BluetoothStatusBannerCard(
                         .size(46.dp)
                         .clip(CircleShape)
                         .background(
-                            if (bluetoothEnabled) Color(0xFF47C757).copy(alpha = 0.25f)
-                            else Color(0xFF475569).copy(alpha = 0.35f)
+                            if (bluetoothEnabled) Color(0xFF47C757).copy(alpha = 0.18f)
+                            else Color(0xFF64748B).copy(alpha = 0.15f)
                         ),
                     contentAlignment = Alignment.Center
                 ) {
@@ -146,12 +147,12 @@ fun BluetoothStatusBannerCard(
                     Text(
                         text = if (bluetoothEnabled) "Bluetooth is ON" else "Bluetooth is OFF",
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
-                        color = PureWhite
+                        color = ForestGreenDeep
                     )
                     Text(
                         text = if (bluetoothEnabled) "Turn on nearby devices to pair" else "Turn ON Bluetooth to connect your watch",
                         style = MaterialTheme.typography.bodySmall,
-                        color = Color(0xFFCDEBD7)
+                        color = InkSecondary
                     )
                 }
 
@@ -690,7 +691,7 @@ fun SelectYourWatchCarousel(
         }
 
         Surface(
-            shape = RoundedCornerShape(22.dp),
+            shape = RoundedCornerShape(20.dp),
             color = PureWhite,
             shadowElevation = 4.dp,
             modifier = Modifier.fillMaxWidth()
@@ -1001,7 +1002,7 @@ fun SyncDataChecklistCard(
         }
 
         Surface(
-            shape = RoundedCornerShape(22.dp),
+            shape = RoundedCornerShape(20.dp),
             color = PureWhite,
             shadowElevation = 4.dp,
             modifier = Modifier
@@ -1214,8 +1215,8 @@ fun SmartWatchActivityBottomNavBar(
 ) {
     Surface(
         color = PureWhite,
-        shape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp),
-        shadowElevation = 12.dp,
+        shadowElevation = 14.dp,
+        border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
@@ -1223,14 +1224,14 @@ fun SmartWatchActivityBottomNavBar(
                 .fillMaxWidth()
                 .navigationBarsPadding()
                 .padding(horizontal = 6.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.SpaceEvenly,
+            horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            SmartWatchBottomNavItem("Home", Icons.Rounded.Home, active = false, onClick = onHomeClick, testTag = "watch_nav_home")
-            SmartWatchBottomNavItem("Activity", Icons.AutoMirrored.Rounded.DirectionsRun, active = true, onClick = onActivityClick, testTag = "watch_nav_activity")
-            SmartWatchBottomNavItem("Rewards", Icons.Rounded.CardGiftcard, active = false, onClick = onRewardsClick, testTag = "watch_nav_rewards")
-            SmartWatchBottomNavItem("Insurance", Icons.Rounded.Shield, active = false, onClick = onInsuranceClick, testTag = "watch_nav_insurance")
-            SmartWatchBottomNavItem("Profile", Icons.Rounded.AccountCircle, active = false, onClick = onProfileClick, testTag = "watch_nav_profile")
+            SmartWatchBottomNavItem("Home", Icons.Rounded.Home, active = false, onClick = onHomeClick, testTag = "watch_nav_home", modifier = Modifier.weight(1f))
+            SmartWatchBottomNavItem("Activity", Icons.AutoMirrored.Rounded.DirectionsRun, active = true, onClick = onActivityClick, testTag = "watch_nav_activity", modifier = Modifier.weight(1f))
+            SmartWatchBottomNavItem("Rewards", Icons.Rounded.CardGiftcard, active = false, onClick = onRewardsClick, testTag = "watch_nav_rewards", modifier = Modifier.weight(1f))
+            SmartWatchBottomNavItem("Insurance", Icons.Rounded.Shield, active = false, onClick = onInsuranceClick, testTag = "watch_nav_insurance", modifier = Modifier.weight(1f))
+            SmartWatchBottomNavItem("Profile", Icons.Rounded.AccountCircle, active = false, onClick = onProfileClick, testTag = "watch_nav_profile", modifier = Modifier.weight(1f))
         }
     }
 }
@@ -1241,43 +1242,43 @@ private fun SmartWatchBottomNavItem(
     icon: ImageVector,
     active: Boolean,
     onClick: () -> Unit,
-    testTag: String
+    testTag: String,
+    modifier: Modifier = Modifier
 ) {
-    val activeColor = Color(0xFF1F7A4C)
-    val tint = if (active) activeColor else Color(0xFF6B7280)
-    Column(
-        modifier = Modifier
-            .clip(RoundedCornerShape(14.dp))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 6.dp)
-            .testTag(testTag),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(2.dp)
+    val inactiveColor = Color(0xFF6B7280)
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(16.dp),
+        color = if (active) LimeAccent else Color.Transparent,
+        modifier = modifier
+            .height(54.dp)
+            .testTag(testTag)
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = label,
-            tint = tint,
-            modifier = Modifier.size(22.dp)
-        )
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall.copy(
-                fontWeight = if (active) FontWeight.ExtraBold else FontWeight.Medium,
-                fontSize = 10.sp
-            ),
-            color = tint,
-            maxLines = 1
-        )
-        if (active) {
-            Box(
-                modifier = Modifier
-                    .size(width = 16.dp, height = 3.dp)
-                    .clip(CircleShape)
-                    .background(Color(0xFF4CD964))
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 4.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = label,
+                tint = if (active) ForestGreenDeep else inactiveColor,
+                modifier = Modifier.size(22.dp)
             )
-        } else {
-            Spacer(modifier = Modifier.height(3.dp))
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontWeight = if (active) FontWeight.ExtraBold else FontWeight.Medium,
+                    fontSize = 10.sp
+                ),
+                color = if (active) ForestGreenDeep else inactiveColor,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }

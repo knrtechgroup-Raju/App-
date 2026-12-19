@@ -120,22 +120,29 @@ import com.example.ui.theme.InkPrimary
 import com.example.ui.theme.InkSecondary
 import com.example.ui.theme.NotoSansTeluguFamily
 import com.example.ui.theme.PureWhite
+import com.example.ui.theme.WalkBgBottom
+import com.example.ui.theme.WalkBgTop
+import com.example.ui.theme.WalkCardBorder
+import com.example.ui.theme.WalkDarkGreenText
+import com.example.ui.theme.WalkLimeGreen
+import com.example.ui.theme.WalkNavInactiveGrey
+import com.example.ui.theme.WalkSubLightGreen
 import java.text.NumberFormat
 import java.util.Locale
 
-val AiV2MintBgTop = Color(0xFFF2F8F2)
-val AiV2MintBgBottom = Color(0xFFE7F4EA)
+val AiV2MintBgTop = WalkBgTop
+val AiV2MintBgBottom = WalkBgBottom
 val AiV2Green = Color(0xFF0A8A4A)
-val AiV2GreenDark = Color(0xFF0D4A2E)
-val AiV2GreenVibrant = Color(0xFF10B981)
+val AiV2GreenDark = WalkDarkGreenText
+val AiV2GreenVibrant = WalkLimeGreen
 val AiV2GreenSoft = Color(0xFFECFDF3)
 val AiV2GreenBorder = Color(0xFFBBE7CC)
-val AiV2CardBorder = Color(0xFFDCEEE2)
+val AiV2CardBorder = WalkCardBorder
 val AiV2Blue = Color(0xFF2563EB)
 val AiV2BlueSoft = Color(0xFFDBEAFE)
 val AiV2GoldBg = Color(0xFFFEF08A)
 val AiV2GoldText = Color(0xFF854D0E)
-val AiV2WarmCream = Color(0xFFFFFDF6)
+val AiV2WarmCream = PureWhite
 val AiV2OrangeTint = Color(0xFFF59E0B)
 
 @Composable
@@ -276,8 +283,8 @@ fun AiAgentV2TopHeader(
     var menuExpanded by remember { mutableStateOf(false) }
 
     Surface(
-        color = PureWhite,
-        shadowElevation = 3.dp,
+        color = Color.Transparent,
+        shadowElevation = 0.dp,
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
@@ -295,14 +302,14 @@ fun AiAgentV2TopHeader(
                     modifier = Modifier
                         .size(40.dp)
                         .clip(CircleShape)
-                        .background(Color(0xFFF3F6F4))
-                        .border(1.dp, Color(0xFFE1ECE4), CircleShape),
+                        .background(PureWhite.copy(alpha = 0.14f))
+                        .border(1.dp, PureWhite.copy(alpha = 0.22f), CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                         contentDescription = "Back",
-                        tint = AiV2GreenDark,
+                        tint = PureWhite,
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -317,10 +324,10 @@ fun AiAgentV2TopHeader(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = buildAnnotatedString {
-                        withStyle(SpanStyle(color = AiV2GreenDark, fontWeight = FontWeight.ExtraBold)) {
+                        withStyle(SpanStyle(color = PureWhite, fontWeight = FontWeight.ExtraBold)) {
                             append("Gemini ")
                         }
-                        withStyle(SpanStyle(color = AiV2Green, fontWeight = FontWeight.ExtraBold)) {
+                        withStyle(SpanStyle(color = WalkLimeGreen, fontWeight = FontWeight.ExtraBold)) {
                             append("AI Agent")
                         }
                     },
@@ -332,11 +339,11 @@ fun AiAgentV2TopHeader(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
-                    GeminiFourPointStarCanvas(color = AiV2GreenVibrant, size = 12.dp)
+                    GeminiFourPointStarCanvas(color = WalkLimeGreen, size = 12.dp)
                     Text(
                         text = "Your Health + Insurance Assistant",
                         style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.5.sp),
-                        color = InkSecondary,
+                        color = WalkSubLightGreen,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -351,14 +358,14 @@ fun AiAgentV2TopHeader(
                     modifier = Modifier
                         .size(40.dp)
                         .clip(CircleShape)
-                        .background(Color(0xFFF3F6F4))
-                        .border(1.dp, Color(0xFFE1ECE4), CircleShape),
+                        .background(PureWhite.copy(alpha = 0.14f))
+                        .border(1.dp, PureWhite.copy(alpha = 0.22f), CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.NotificationsNone,
                         contentDescription = "Safety notifications",
-                        tint = AiV2GreenDark,
+                        tint = PureWhite,
                         modifier = Modifier.size(20.dp)
                     )
                     Box(
@@ -382,14 +389,14 @@ fun AiAgentV2TopHeader(
                         modifier = Modifier
                             .size(40.dp)
                             .clip(CircleShape)
-                            .background(Color(0xFFF3F6F4))
-                            .border(1.dp, Color(0xFFE1ECE4), CircleShape),
+                            .background(PureWhite.copy(alpha = 0.14f))
+                            .border(1.dp, PureWhite.copy(alpha = 0.22f), CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.MoreVert,
                             contentDescription = "More AI options",
-                            tint = AiV2GreenDark,
+                            tint = PureWhite,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -591,7 +598,7 @@ fun AiAgentV2HeroOrbSection(
             }
         }
 
-        // Indicator dots (first green active)
+        // Indicator dots (first lime active)
         Row(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -601,19 +608,19 @@ fun AiAgentV2HeroOrbSection(
                     .width(20.dp)
                     .height(5.dp)
                     .clip(RoundedCornerShape(50))
-                    .background(AiV2Green)
+                    .background(WalkLimeGreen)
             )
             Box(
                 modifier = Modifier
                     .size(5.dp)
                     .clip(CircleShape)
-                    .background(Color(0xFFC2DDD0))
+                    .background(PureWhite.copy(alpha = 0.35f))
             )
             Box(
                 modifier = Modifier
                     .size(5.dp)
                     .clip(CircleShape)
-                    .background(Color(0xFFC2DDD0))
+                    .background(PureWhite.copy(alpha = 0.35f))
             )
         }
 
@@ -623,7 +630,7 @@ fun AiAgentV2HeroOrbSection(
             text = "Namaste!",
             fontSize = 25.sp,
             fontWeight = FontWeight.ExtraBold,
-            color = Color(0xFF111827),
+            color = PureWhite,
             textAlign = TextAlign.Center
         )
 
@@ -631,10 +638,10 @@ fun AiAgentV2HeroOrbSection(
 
         Text(
             text = buildAnnotatedString {
-                withStyle(SpanStyle(color = Color(0xFF111827), fontWeight = FontWeight.ExtraBold)) {
+                withStyle(SpanStyle(color = PureWhite, fontWeight = FontWeight.ExtraBold)) {
                     append("Nenu Mee ")
                 }
-                withStyle(SpanStyle(color = AiV2Green, fontWeight = FontWeight.ExtraBold)) {
+                withStyle(SpanStyle(color = WalkLimeGreen, fontWeight = FontWeight.ExtraBold)) {
                     append("WalkSuraksha AI")
                 }
             },
@@ -651,7 +658,7 @@ fun AiAgentV2HeroOrbSection(
                 fontSize = 13.5.sp,
                 fontWeight = FontWeight.Medium
             ),
-            color = Color(0xFF4B5563),
+            color = WalkSubLightGreen,
             textAlign = TextAlign.Center
         )
 
@@ -660,7 +667,7 @@ fun AiAgentV2HeroOrbSection(
         Text(
             text = "Ask me about walks, food, health tips & insurance.",
             style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp),
-            color = InkSecondary,
+            color = WalkSubLightGreen.copy(alpha = 0.9f),
             textAlign = TextAlign.Center
         )
     }
@@ -765,8 +772,8 @@ private fun FeatureTopicCard(
 ) {
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(18.dp),
-        color = containerColor,
+        shape = RoundedCornerShape(20.dp),
+        color = PureWhite,
         border = BorderStroke(1.dp, borderColor),
         shadowElevation = 3.dp,
         modifier = modifier
@@ -869,12 +876,12 @@ fun AiAgentV2UserBubble(
             Text(
                 text = message.timestampLabel,
                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp),
-                color = InkSecondary
+                color = WalkSubLightGreen
             )
             Icon(
                 imageVector = Icons.Rounded.DoneAll,
                 contentDescription = "Delivered",
-                tint = AiV2GreenVibrant,
+                tint = WalkLimeGreen,
                 modifier = Modifier.size(14.dp)
             )
         }
@@ -1299,10 +1306,10 @@ fun AiAgentV2AssistantCard(
 
                         Button(
                             onClick = onViewPlanClick,
-                            shape = RoundedCornerShape(24.dp),
+                            shape = RoundedCornerShape(50),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = AiV2Green,
-                                contentColor = PureWhite
+                                containerColor = WalkLimeGreen,
+                                contentColor = WalkDarkGreenText
                             ),
                             contentPadding = PaddingValues(vertical = 10.dp),
                             modifier = Modifier
@@ -1713,17 +1720,13 @@ fun AiAgentV2BottomNavBar(
                         modifier = Modifier
                             .offset(y = (-8).dp)
                             .size(48.dp)
-                            .shadow(elevation = 8.dp, shape = CircleShape, spotColor = AiV2Green)
+                            .shadow(elevation = 8.dp, shape = CircleShape, spotColor = WalkLimeGreen)
                             .clip(CircleShape)
-                            .background(
-                                Brush.linearGradient(
-                                    colors = listOf(Color(0xFF4ADE80), Color(0xFF0A8A4A))
-                                )
-                            )
+                            .background(WalkLimeGreen)
                             .border(2.5.dp, PureWhite, CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
-                        GeminiFourPointStarCanvas(color = PureWhite, size = 22.dp)
+                        GeminiFourPointStarCanvas(color = WalkDarkGreenText, size = 22.dp)
                     }
                     Text(
                         text = "AI Agent",
@@ -1731,7 +1734,7 @@ fun AiAgentV2BottomNavBar(
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 11.sp
                         ),
-                        color = AiV2Green,
+                        color = WalkDarkGreenText,
                         maxLines = 1,
                         modifier = Modifier.offset(y = (-4).dp)
                     )
@@ -1778,7 +1781,7 @@ private fun BottomV2NavItem(
         Icon(
             imageVector = icon,
             contentDescription = label,
-            tint = if (selected) AiV2Green else Color(0xFF64748B),
+            tint = if (selected) WalkDarkGreenText else WalkNavInactiveGrey,
             modifier = Modifier.size(22.dp)
         )
         Spacer(modifier = Modifier.height(2.dp))
@@ -1788,7 +1791,7 @@ private fun BottomV2NavItem(
                 fontSize = 11.sp,
                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
             ),
-            color = if (selected) AiV2Green else Color(0xFF64748B),
+            color = if (selected) WalkDarkGreenText else WalkNavInactiveGrey,
             maxLines = 1
         )
     }

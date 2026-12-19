@@ -90,7 +90,7 @@ fun PlayStoreBuildScreen(
     val walkPalette = WalkTheme.colors
 
     Scaffold(
-        containerColor = walkPalette.canvasBg,
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = { SnackbarHost(snackbarHostState, modifier = Modifier.navigationBarsPadding()) },
         topBar = {
@@ -120,7 +120,7 @@ fun PlayStoreBuildScreen(
                 // App Identity & 512x512 Green Walk Icon
                 Card(
                     shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = walkPalette.cardSurface),
+                    colors = CardDefaults.cardColors(containerColor = PureWhite),
                     border = BorderStroke(1.dp, walkPalette.cardBorder)
                 ) {
                     Row(
@@ -213,7 +213,7 @@ fun PlayStoreBuildScreen(
                 // AAB Build Guide
                 Card(
                     shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = SurakshaGreenSoft),
+                    colors = CardDefaults.cardColors(containerColor = PureWhite),
                     border = BorderStroke(1.dp, SurakshaGreen)
                 ) {
                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

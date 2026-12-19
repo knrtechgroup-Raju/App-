@@ -81,6 +81,12 @@ import com.example.ui.theme.LimeBright
 import com.example.ui.theme.PureWhite
 import com.example.ui.theme.RefGold
 import com.example.ui.theme.RefOrangeDark
+import com.example.ui.theme.WalkBgBottom
+import com.example.ui.theme.WalkBgMid
+import com.example.ui.theme.WalkBgTop
+import com.example.ui.theme.WalkDarkGreenText
+import com.example.ui.theme.WalkLimeGreen
+import com.example.ui.theme.WalkSurakshaBackgroundBrush
 import kotlinx.coroutines.delay
 
 @Composable
@@ -121,16 +127,7 @@ fun ClosingScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    colors = listOf(
-                        ForestGreenDeep,
-                        ForestGreenMid,
-                        ForestGreenPrimary,
-                        ForestGreenDeep
-                    )
-                )
-            )
+            .background(WalkSurakshaBackgroundBrush)
     ) {
         // Middle: Silhouette photo of father and 2 children walking towards sunset
         Image(
@@ -150,14 +147,14 @@ fun ClosingScreen(
                 .fillMaxSize()
                 .background(
                     Brush.verticalGradient(
-                        0.0f to ForestGreenDeep,
-                        0.23f to ForestGreenDeep,
-                        0.33f to ForestGreenMid.copy(alpha = 0.88f),
+                        0.0f to WalkBgTop,
+                        0.23f to WalkBgTop,
+                        0.33f to WalkBgMid.copy(alpha = 0.88f),
                         0.43f to Color.Transparent,
                         0.72f to Color.Transparent,
-                        0.82f to ForestGreenPrimary.copy(alpha = 0.82f),
-                        0.91f to ForestGreenDeep.copy(alpha = 0.97f),
-                        1.0f to ForestGreenDeep
+                        0.82f to WalkBgBottom.copy(alpha = 0.82f),
+                        0.91f to WalkBgBottom.copy(alpha = 0.97f),
+                        1.0f to WalkBgBottom
                     )
                 )
         )
@@ -353,8 +350,8 @@ fun ClosingScreen(
 
                     Surface(
                         shape = RoundedCornerShape(50),
-                        color = PureWhite.copy(alpha = 0.14f),
-                        border = BorderStroke(1.dp, LimeBright.copy(alpha = 0.48f)),
+                        color = WalkLimeGreen,
+                        shadowElevation = 6.dp,
                         modifier = Modifier
                             .defaultMinSize(minHeight = 48.dp)
                             .clip(RoundedCornerShape(50))
@@ -362,24 +359,24 @@ fun ClosingScreen(
                             .testTag("closing_back_home_button")
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 22.dp, vertical = 12.dp),
+                            modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.Center
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Home,
                                 contentDescription = null,
-                                tint = LimeAccent,
+                                tint = WalkDarkGreenText,
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
                                 text = stringResource(R.string.closing_back_home),
                                 style = MaterialTheme.typography.labelLarge.copy(
-                                    fontWeight = FontWeight.Bold,
+                                    fontWeight = FontWeight.ExtraBold,
                                     fontSize = 14.sp
                                 ),
-                                color = PureWhite
+                                color = WalkDarkGreenText
                             )
                         }
                     }

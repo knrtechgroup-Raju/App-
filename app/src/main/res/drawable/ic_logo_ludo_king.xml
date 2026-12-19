@@ -1,0 +1,33 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <!-- 4-quadrant Ludo Board colors -->
+    <path
+        android:fillColor="#E53935"
+        android:pathData="M14,4h10v20H4V14C4,8.48 8.48,4 14,4z" />
+    <path
+        android:fillColor="#43A047"
+        android:pathData="M24,4h10c5.52,0 10,4.48 10,10v10H24V4z" />
+    <path
+        android:fillColor="#1E88E5"
+        android:pathData="M4,24h20v20H14C8.48,44 4,39.52 4,34V24z" />
+    <path
+        android:fillColor="#FDD835"
+        android:pathData="M24,24h20v10c0,5.52 -4.48,10 -10,10H24V24z" />
+    <!-- Center crisp white diamond -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M24,14l10,10l-10,10l-10,-10z" />
+    <!-- Royal Gold Crown -->
+    <path
+        android:fillColor="#FFB300"
+        android:pathData="M17.5,28l-1.5,-7.5l4.8,3.6L24,18.5l3.2,5.6l4.8,-3.6L30.5,28z"
+        android:strokeColor="#6D4C00"
+        android:strokeLineJoin="round"
+        android:strokeWidth="1.2" />
+    <path
+        android:fillColor="#6D4C00"
+        android:pathData="M17.5,28h13v2h-13z" />
+</vector>

@@ -707,7 +707,7 @@ internal fun AdultFamilyMemberRowCard(
 
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(20.dp),
         color = PureWhite,
         shadowElevation = 3.dp,
         modifier = modifier
@@ -954,7 +954,7 @@ internal fun FamilySafeZonesRowSection(
                 }
                 Surface(
                     onClick = { onZoneClick(zone) },
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(20.dp),
                     color = PureWhite,
                     shadowElevation = 3.dp,
                     modifier = Modifier
@@ -1048,11 +1048,10 @@ internal fun FamilyBottomNavBar(
     onRewardsClick: () -> Unit,
     onProfileClick: () -> Unit
 ) {
-    val walkPalette = WalkTheme.colors
     Surface(
-        color = walkPalette.navBarSurface,
+        color = PureWhite,
         shadowElevation = 14.dp,
-        border = BorderStroke(1.dp, walkPalette.cardBorder),
+        border = BorderStroke(1.dp, com.example.ui.theme.ForestGreenBorder.copy(alpha = 0.65f)),
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
@@ -1120,11 +1119,11 @@ private fun FamilyNavTab(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val walkPalette = WalkTheme.colors
+    val inactiveGrey = Color(0xFF6B7280)
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(16.dp),
-        color = if (selected) Color(0xFFDFF7C6) else Color.Transparent,
+        color = if (selected) LimeAccent else Color.Transparent,
         modifier = modifier.height(54.dp)
     ) {
         Column(
@@ -1137,8 +1136,8 @@ private fun FamilyNavTab(
             Icon(
                 imageVector = icon,
                 contentDescription = label,
-                tint = if (selected) ForestGreenPrimary else walkPalette.inkSecondary,
-                modifier = Modifier.size(22.dp)
+                tint = if (selected) ForestGreenDeep else inactiveGrey,
+                modifier = Modifier.size(21.dp)
             )
             Spacer(modifier = Modifier.height(2.dp))
             Text(
@@ -1147,7 +1146,7 @@ private fun FamilyNavTab(
                     fontSize = 10.sp,
                     fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Medium
                 ),
-                color = if (selected) ForestGreenDeep else walkPalette.inkSecondary,
+                color = if (selected) ForestGreenDeep else inactiveGrey,
                 maxLines = 1,
                 softWrap = false,
                 overflow = TextOverflow.Ellipsis

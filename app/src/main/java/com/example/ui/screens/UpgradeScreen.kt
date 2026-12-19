@@ -217,18 +217,13 @@ fun UpgradeScreen(
     }
 
     Scaffold(
-        containerColor = ForestGreenDeep,
+        containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { innerPadding ->
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(ForestGreenDeep, ForestGreenMid, ForestGreenPrimary, ForestGreenDeep)
-                    )
-                )
                 .padding(innerPadding)
         ) {
             Column(
@@ -409,7 +404,7 @@ fun UpgradeScreen(
                             .clip(ctaShape)
                             .background(
                                 Brush.horizontalGradient(
-                                    colors = listOf(LimeAccent, LimeBright, Color(0xFF7FD14C))
+                                    colors = listOf(LimeAccent, LimeBright)
                                 )
                             )
                             .clickable(enabled = !paymentUiState.isProcessing) {
@@ -447,7 +442,7 @@ fun UpgradeScreen(
                                     Icon(
                                         imageVector = Icons.Rounded.WorkspacePremium,
                                         contentDescription = null,
-                                        tint = PureWhite,
+                                        tint = ForestGreenDeep,
                                         modifier = Modifier.size(22.dp)
                                     )
                                     Text(

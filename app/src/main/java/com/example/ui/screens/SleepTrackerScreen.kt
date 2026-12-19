@@ -301,7 +301,7 @@ fun SleepTrackerScreen(
     }
 
     Scaffold(
-        containerColor = ForestGreenDeep,
+        containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         bottomBar = {
@@ -318,11 +318,6 @@ fun SleepTrackerScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(ForestGreenDeep, ForestGreenMid, ForestGreenPrimary, ForestGreenDeep)
-                    )
-                )
                 .padding(innerPadding)
         ) {
             // Atmospheric starlight glow behind Sleep Score ring and moon
@@ -1473,18 +1468,12 @@ private fun SleepBonusAndPrimaryActionSection(
 @Composable
 private fun SleepTipHighlightCard() {
     Surface(
-        shape = RoundedCornerShape(22.dp),
-        color = Color.Transparent,
-        border = BorderStroke(1.dp, LimeAccent.copy(alpha = 0.45f)),
+        shape = RoundedCornerShape(20.dp),
+        color = PureWhite,
+        border = BorderStroke(1.dp, ForestGreenBorder.copy(alpha = 0.6f)),
         shadowElevation = 4.dp,
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(22.dp))
-            .background(
-                Brush.linearGradient(
-                    colors = listOf(ForestGreenDeep, ForestGreenPrimary, ForestGreenMid)
-                )
-            )
             .testTag("sleep_tip_card")
     ) {
         Row(
@@ -1498,13 +1487,13 @@ private fun SleepTipHighlightCard() {
                 modifier = Modifier
                     .size(46.dp)
                     .clip(CircleShape)
-                    .background(LimeBright),
+                    .background(LimeAccent),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Rounded.Lightbulb,
                     contentDescription = "Sleep Tip",
-                    tint = LimeDeepInk,
+                    tint = ForestGreenDeep,
                     modifier = Modifier.size(24.dp)
                 )
             }
@@ -1516,17 +1505,17 @@ private fun SleepTipHighlightCard() {
                 Text(
                     text = "Sleep Tip",
                     style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                    color = LimeAccent
+                    color = ForestGreenPrimary
                 )
                 Text(
                     text = "Manche nidra = Manche Arogyam",
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
-                    color = PureWhite
+                    color = ForestGreenDeep
                 )
                 Text(
                     text = "Consistent sleep improves recovery, energy & heart health.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = PureWhite.copy(alpha = 0.86f)
+                    color = InkSecondary
                 )
             }
         }

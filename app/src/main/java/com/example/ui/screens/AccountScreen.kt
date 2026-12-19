@@ -184,7 +184,7 @@ fun AccountScreen(
     val stepFormatter = remember { NumberFormat.getIntegerInstance(Locale("en", "IN")) }
 
     Scaffold(
-        containerColor = walkPalette.canvasBg,
+        containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = {
             SnackbarHost(
@@ -205,7 +205,6 @@ fun AccountScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(walkPalette.canvasBg)
                 .padding(innerPadding)
         ) {
             Column(
@@ -214,16 +213,8 @@ fun AccountScreen(
                     .verticalScroll(rememberScrollState()),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                // Curved Deep Forest Green Header (Reference My Profile #9)
                 Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(bottomStart = 32.dp, bottomEnd = 32.dp))
-                        .background(
-                            Brush.verticalGradient(
-                                colors = listOf(walkPalette.heroTop, walkPalette.heroMid, walkPalette.heroBottom)
-                            )
-                        )
+                    modifier = Modifier.fillMaxWidth()
                 ) {
                     Canvas(modifier = Modifier.matchParentSize()) {
                         drawCircle(
@@ -541,8 +532,9 @@ fun AccountScreen(
                         Surface(
                             onClick = { onNavigate(AppDestination.Reward) },
                             shape = RoundedCornerShape(20.dp),
-                            color = walkPalette.emeraldSoft,
+                            color = PureWhite,
                             border = BorderStroke(1.dp, walkPalette.cardBorder),
+                            shadowElevation = 3.dp,
                             modifier = Modifier
                                 .weight(1f)
                                 .height(68.dp)
@@ -581,8 +573,9 @@ fun AccountScreen(
                         Surface(
                             onClick = { onNavigate(AppDestination.ReferEarn) },
                             shape = RoundedCornerShape(20.dp),
-                            color = walkPalette.goldSoft,
-                            border = BorderStroke(1.dp, walkPalette.goldBorder),
+                            color = PureWhite,
+                            border = BorderStroke(1.dp, walkPalette.cardBorder),
+                            shadowElevation = 3.dp,
                             modifier = Modifier
                                 .weight(1f)
                                 .height(68.dp)
@@ -598,7 +591,7 @@ fun AccountScreen(
                                 Icon(
                                     imageVector = Icons.Rounded.GroupAdd,
                                     contentDescription = "Refer a friend",
-                                    tint = RefOrange,
+                                    tint = RefGold,
                                     modifier = Modifier.size(26.dp)
                                 )
                                 Column {
@@ -622,10 +615,10 @@ fun AccountScreen(
 
                     // Rounded Sheet Container with Account Menu Rows
                     Surface(
-                        shape = RoundedCornerShape(24.dp),
+                        shape = RoundedCornerShape(20.dp),
                         color = walkPalette.cardSurface,
                         border = BorderStroke(1.dp, walkPalette.cardBorder),
-                        shadowElevation = 2.dp,
+                        shadowElevation = 4.dp,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(

@@ -143,7 +143,7 @@ fun TsApEmergencyScreen(
     val walkPalette = WalkTheme.colors
 
     Scaffold(
-        containerColor = walkPalette.canvasBg,
+        containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             WalkForestTopBar(
@@ -379,7 +379,7 @@ fun TsApEmergencyDirectoryContent(
     val walkPalette = WalkTheme.colors
 
     Box(
-        modifier = modifier.background(walkPalette.canvasBg),
+        modifier = modifier,
         contentAlignment = Alignment.TopCenter
     ) {
         LazyColumn(
@@ -552,7 +552,7 @@ fun TsApEmergencyDirectoryContent(
                     Text(
                         text = "1-Tap All TS & AP Emergency Numbers",
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                        color = InkPrimary
+                        color = PureWhite
                     )
                     Row(
                         modifier = Modifier
@@ -578,17 +578,32 @@ fun TsApEmergencyDirectoryContent(
                     OutlinedTextField(
                         value = searchQuery,
                         onValueChange = { searchQuery = it },
-                        label = { Text("Search city, district, hospital, police, ACB...") },
-                        leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
+                        placeholder = {
+                            Text(
+                                text = "Search city, district, hospital, police, ACB...",
+                                color = InkSecondary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        },
+                        leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null, tint = SurakshaGreenDark) },
                         trailingIcon = {
                             if (searchQuery.isNotBlank()) {
                                 IconButton(onClick = { searchQuery = "" }) {
-                                    Icon(Icons.Rounded.Close, contentDescription = "Clear search")
+                                    Icon(Icons.Rounded.Close, contentDescription = "Clear search", tint = InkSecondary)
                                 }
                             }
                         },
                         singleLine = true,
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(16.dp),
+                        colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
+                            focusedContainerColor = PureWhite,
+                            unfocusedContainerColor = PureWhite,
+                            focusedTextColor = InkPrimary,
+                            unfocusedTextColor = InkPrimary,
+                            focusedBorderColor = com.example.ui.theme.LimeBright,
+                            unfocusedBorderColor = PureWhite.copy(alpha = 0.7f)
+                        ),
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("ts_ap_emergency_search")
@@ -665,7 +680,7 @@ fun TsApEmergencyDirectoryContent(
                     Text(
                         text = "Nearby Contacts (${rankedDirectory.size})",
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                        color = InkPrimary
+                        color = PureWhite
                     )
                     if (liveOsmEntries.isNotEmpty()) {
                         Surface(

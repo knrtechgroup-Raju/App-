@@ -4,6 +4,9 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.Canvas as AndroidCanvas
+import android.graphics.drawable.BitmapDrawable
+import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
@@ -70,6 +73,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -91,6 +95,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -99,6 +104,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.example.R
 import com.example.data.AppControlMode
 import com.example.data.BlockedNumberRule
 import com.example.data.KidsSafeZone
@@ -408,10 +414,30 @@ fun PlayStoreAppsControlDialog(
                     OutlinedTextField(
                         value = searchQuery,
                         onValueChange = { searchQuery = it },
-                        placeholder = { Text("Search Play Store apps (YouTube, Roblox...)") },
-                        leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null, tint = ForestGreenPrimary) },
+                        placeholder = {
+                            Text(
+                                text = "Search Play Store apps (YouTube, Roblox...)",
+                                color = InkSecondary
+                            )
+                        },
+                        leadingIcon = {
+                            Icon(
+                                Icons.Rounded.Search,
+                                contentDescription = null,
+                                tint = ForestGreenPrimary
+                            )
+                        },
                         singleLine = true,
                         shape = RoundedCornerShape(14.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedContainerColor = PureWhite,
+                            unfocusedContainerColor = PureWhite,
+                            focusedTextColor = InkPrimary,
+                            unfocusedTextColor = InkPrimary,
+                            focusedBorderColor = ForestGreenPrimary,
+                            unfocusedBorderColor = ForestGreenBorder,
+                            cursorColor = ForestGreenPrimary
+                        ),
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("playstore_apps_search_input")
@@ -424,13 +450,30 @@ fun PlayStoreAppsControlDialog(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         listOf("All", "Allowed", "Blocked").forEach { tab ->
+                            val isTabSelected = selectedFilter == tab
                             FilterChip(
-                                selected = selectedFilter == tab,
+                                selected = isTabSelected,
                                 onClick = { selectedFilter = tab },
-                                label = { Text(tab, fontWeight = FontWeight.Bold) },
+                                label = {
+                                    Text(
+                                        text = tab,
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (isTabSelected) ForestGreenDeep else InkPrimary
+                                    )
+                                },
                                 colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = LimeSoft,
+                                    containerColor = PureWhite,
+                                    labelColor = InkPrimary,
+                                    selectedContainerColor = LimeBright,
                                     selectedLabelColor = ForestGreenDeep
+                                ),
+                                border = FilterChipDefaults.filterChipBorder(
+                                    enabled = true,
+                                    selected = isTabSelected,
+                                    borderColor = ForestGreenBorder,
+                                    selectedBorderColor = LimeBright,
+                                    borderWidth = 1.dp,
+                                    selectedBorderWidth = 1.dp
                                 ),
                                 modifier = Modifier.heightIn(min = 48.dp)
                             )
@@ -481,50 +524,66 @@ private fun PlayStoreAppRuleRow(
     onLimitChanged: (Int) -> Unit
 ) {
     Surface(
-        color = when (app.mode) {
-            AppControlMode.BLOCK -> AccentSosRedSoft.copy(alpha = 0.5f)
-            AppControlMode.LIMIT -> RefGoldCardBg
-            AppControlMode.ALLOW -> SurfaceMuted.copy(alpha = 0.65f)
-        },
+        color = PureWhite,
         shape = RoundedCornerShape(16.dp),
         border = BorderStroke(
-            1.dp,
-            when (app.mode) {
-                AppControlMode.BLOCK -> AccentSosRed.copy(alpha = 0.35f)
-                AppControlMode.LIMIT -> RefGold.copy(alpha = 0.55f)
+            width = 1.2.dp,
+            color = when (app.mode) {
+                AppControlMode.BLOCK -> AccentSosRed.copy(alpha = 0.4f)
+                AppControlMode.LIMIT -> RefGold.copy(alpha = 0.7f)
                 AppControlMode.ALLOW -> ForestGreenBorder
             }
         ),
+        shadowElevation = 2.dp,
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
             modifier = Modifier.padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                OriginalAppLogoBadge(
+                    packageName = app.packageName,
+                    appName = app.appName,
+                    category = app.category
+                )
+
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = app.appName,
-                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                        color = InkPrimary
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.ExtraBold),
+                        color = InkPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                     Text(
                         text = "${app.category} • ${app.usedTodayMinutes}m used today",
                         style = MaterialTheme.typography.labelSmall,
-                        color = InkSecondary
+                        color = InkSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
+
                 Surface(
                     shape = RoundedCornerShape(50),
                     color = when (app.mode) {
                         AppControlMode.ALLOW -> ForestGreenSoft
                         AppControlMode.LIMIT -> RefGoldCardBg
                         AppControlMode.BLOCK -> AccentSosRedSoft
-                    }
+                    },
+                    border = BorderStroke(
+                        0.8.dp,
+                        when (app.mode) {
+                            AppControlMode.ALLOW -> ForestGreenBorder
+                            AppControlMode.LIMIT -> RefGold
+                            AppControlMode.BLOCK -> AccentSosRed.copy(alpha = 0.35f)
+                        }
+                    )
                 ) {
                     Text(
                         text = when (app.mode) {
@@ -556,35 +615,142 @@ private fun PlayStoreAppRuleRow(
                     } else {
                         app.mode == AppControlMode.BLOCK
                     }
-                    FilterChip(
-                        selected = isSelected,
+                    val selectedBg = if (mode == AppControlMode.ALLOW) LimeBright else AccentSosRedSoft
+                    val selectedInk = if (mode == AppControlMode.ALLOW) ForestGreenDeep else AccentSosRed
+                    val selectedBorder = if (mode == AppControlMode.ALLOW) ForestGreenPrimary.copy(alpha = 0.45f) else AccentSosRed
+                    val unselectedInk = InkPrimary
+
+                    Surface(
                         onClick = { onModeChanged(mode) },
-                        leadingIcon = {
-                            Icon(icon, contentDescription = null, modifier = Modifier.size(16.dp))
-                        },
-                        label = {
-                            Text(
-                                text = label,
-                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                                maxLines = 1
-                            )
-                        },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = when (mode) {
-                                AppControlMode.ALLOW -> LimeSoft
-                                else -> AccentSosRedSoft
-                            },
-                            selectedLabelColor = when (mode) {
-                                AppControlMode.ALLOW -> ForestGreenDeep
-                                else -> AccentSosRed
-                            }
+                        shape = RoundedCornerShape(12.dp),
+                        color = if (isSelected) selectedBg else PureWhite,
+                        border = BorderStroke(
+                            width = if (isSelected) 1.2.dp else 1.dp,
+                            color = if (isSelected) selectedBorder else ForestGreenBorder
                         ),
                         modifier = Modifier
                             .weight(1f)
                             .heightIn(min = 48.dp)
-                    )
+                            .testTag("app_rule_${app.packageName}_${mode.name.lowercase()}")
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = icon,
+                                contentDescription = null,
+                                tint = if (isSelected) selectedInk else InkSecondary,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = label,
+                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                                color = if (isSelected) selectedInk else unselectedInk,
+                                maxLines = 1
+                            )
+                        }
+                    }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun OriginalAppLogoBadge(
+    packageName: String,
+    appName: String,
+    category: String,
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    val installedAppBitmap = remember(packageName) {
+        loadInstalledAppIconBitmap(context = context, packageName = packageName)
+    }
+    val fallbackDrawableRes = remember(packageName, category) {
+        originalBrandLogoDrawableFor(packageName = packageName, category = category)
+    }
+
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = PureWhite,
+        border = BorderStroke(0.8.dp, ForestGreenBorder.copy(alpha = 0.7f)),
+        shadowElevation = 2.dp,
+        modifier = modifier.size(46.dp)
+    ) {
+        if (installedAppBitmap != null) {
+            Image(
+                bitmap = installedAppBitmap,
+                contentDescription = "$appName logo",
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clip(RoundedCornerShape(12.dp))
+            )
+        } else {
+            Image(
+                painter = painterResource(id = fallbackDrawableRes),
+                contentDescription = "$appName logo",
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clip(RoundedCornerShape(12.dp))
+            )
+        }
+    }
+}
+
+private fun loadInstalledAppIconBitmap(context: Context, packageName: String): ImageBitmap? {
+    return runCatching {
+        val drawable = context.packageManager.getApplicationIcon(packageName)
+        if (drawable is BitmapDrawable && drawable.bitmap != null) {
+            drawable.bitmap.asImageBitmap()
+        } else {
+            val sizePx = 128
+            val bitmap = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
+            val canvas = AndroidCanvas(bitmap)
+            drawable.setBounds(0, 0, canvas.width, canvas.height)
+            drawable.draw(canvas)
+            bitmap.asImageBitmap()
+        }
+    }.getOrNull()
+}
+
+@DrawableRes
+private fun originalBrandLogoDrawableFor(packageName: String, category: String): Int {
+    return when (packageName) {
+        "com.google.android.youtube" -> R.drawable.ic_logo_youtube
+        "com.google.android.apps.youtube.kids" -> R.drawable.ic_logo_youtube_kids
+        "com.instagram.android" -> R.drawable.ic_logo_instagram
+        "com.snapchat.android" -> R.drawable.ic_logo_snapchat
+        "com.whatsapp", "com.whatsapp.w4b" -> R.drawable.ic_logo_whatsapp
+        "com.android.chrome" -> R.drawable.ic_logo_browser
+        "com.android.vending" -> R.drawable.ic_logo_playstore
+        "com.dts.freefiremax", "com.dts.freefireth" -> R.drawable.ic_logo_freefire
+        "com.pubg.imobile" -> R.drawable.ic_logo_bgmi
+        "com.roblox.client" -> R.drawable.ic_logo_roblox
+        "com.kiloo.subwaysurf" -> R.drawable.ic_logo_subway_surfers
+        "com.ludo.king" -> R.drawable.ic_logo_ludo_king
+        "com.supercell.clashofclans" -> R.drawable.ic_logo_clash_of_clans
+        "com.netflix.mediaclient" -> R.drawable.ic_logo_netflix
+        "com.spotify.music" -> R.drawable.ic_logo_spotify
+        "com.discord" -> R.drawable.ic_logo_discord
+        "com.zhiliaoapp.musically" -> R.drawable.ic_logo_short_video
+        "com.duolingo" -> R.drawable.ic_logo_duolingo
+        "org.khanacademy.android" -> R.drawable.ic_logo_khan_kids
+        else -> when (category.lowercase()) {
+            "video", "kids video", "streaming" -> R.drawable.ic_logo_youtube
+            "social" -> R.drawable.ic_logo_instagram
+            "messaging", "chat" -> R.drawable.ic_logo_whatsapp
+            "browser" -> R.drawable.ic_logo_browser
+            "store" -> R.drawable.ic_logo_playstore
+            "education" -> R.drawable.ic_logo_khan_kids
+            else -> R.drawable.ic_logo_games
         }
     }
 }

@@ -83,6 +83,8 @@ import com.example.ui.theme.RefOrange
 import com.example.ui.theme.SurakshaGreen
 import com.example.ui.theme.SurakshaOrange
 import com.example.ui.theme.SurakshaOrangeSoft
+import com.example.ui.theme.WalkDarkGreenText
+import com.example.ui.theme.WalkLimeGreen
 import com.example.ui.theme.WalkTheme
 import com.example.ui.theme.bilingualText
 import kotlinx.coroutines.delay
@@ -145,17 +147,12 @@ fun DailyQuizScreen(
     val accentForest = if (walkPalette.isDark) walkPalette.limeAccent else ForestGreenPrimary
 
     Scaffold(
-        containerColor = walkPalette.heroTop,
+        containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets(0, 0, 0, 0)
     ) { innerPadding ->
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(walkPalette.heroTop, walkPalette.heroMid, walkPalette.heroBottom)
-                    )
-                )
                 .padding(innerPadding)
         ) {
             // Subtle radiant emerald-gold halo behind top Trophy
@@ -265,10 +262,10 @@ fun DailyQuizScreen(
 
                 Spacer(modifier = Modifier.height(10.dp))
 
-                // Main White Rounded Card (Reference Phone #5)
+                // Main White Rounded Card
                 Surface(
-                    shape = RoundedCornerShape(28.dp),
-                    color = if (walkPalette.isDark) walkPalette.cardSurface else PureWhite,
+                    shape = RoundedCornerShape(20.dp),
+                    color = PureWhite,
                     border = BorderStroke(1.dp, walkPalette.cardBorder),
                     shadowElevation = 6.dp,
                     modifier = Modifier
@@ -511,7 +508,7 @@ fun DailyQuizScreen(
                         }
 
                         if (!isQuestionCompleted) {
-                            // Bottom Dark Green Pill Button: "Submit Answer"
+                            // Bottom Lime Green Pill Button: "Submit Answer"
                             Button(
                                 onClick = {
                                     val choice = selectedOption
@@ -541,19 +538,13 @@ fun DailyQuizScreen(
                                 },
                                 shape = RoundedCornerShape(50),
                                 colors = ButtonDefaults.buttonColors(
-                                    containerColor = Color.Transparent,
-                                    contentColor = PureWhite
+                                    containerColor = WalkLimeGreen,
+                                    contentColor = WalkDarkGreenText
                                 ),
                                 contentPadding = PaddingValues(0.dp),
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(54.dp)
-                                    .clip(RoundedCornerShape(50))
-                                    .background(
-                                        Brush.horizontalGradient(
-                                            colors = listOf(ForestGreenDeep, ForestGreenPrimary)
-                                        )
-                                    )
                                     .testTag("quiz_submit_button")
                             ) {
                                 Text(
@@ -619,13 +610,13 @@ fun DailyQuizScreen(
                                                 .testTag("quiz_next_button"),
                                             shape = RoundedCornerShape(50),
                                             colors = ButtonDefaults.buttonColors(
-                                                containerColor = ForestGreenPrimary,
-                                                contentColor = PureWhite
+                                                containerColor = WalkLimeGreen,
+                                                contentColor = WalkDarkGreenText
                                             )
                                         ) {
                                             Text(
                                                 text = "Next Question (${nextUnansweredIdx + 1} of ${effectiveQuestions.size})",
-                                                style = MaterialTheme.typography.labelLarge
+                                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
                                             )
                                         }
                                     }

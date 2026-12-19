@@ -57,6 +57,13 @@
         <package android:name="com.supercell.clashofclans" />
         <package android:name="com.kiloo.subwaysurf" />
         <package android:name="com.ludo.king" />
+        <package android:name="com.snapchat.android" />
+        <package android:name="com.netflix.mediaclient" />
+        <package android:name="com.spotify.music" />
+        <package android:name="com.discord" />
+        <package android:name="com.zhiliaoapp.musically" />
+        <package android:name="com.duolingo" />
+        <package android:name="org.khanacademy.android" />
         <intent>
             <action android:name="android.intent.action.VIEW" />
             <data android:scheme="whatsapp" />

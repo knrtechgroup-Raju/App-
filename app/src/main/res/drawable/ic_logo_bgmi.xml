@@ -1,0 +1,48 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <path android:pathData="M14,4h20c5.52,0 10,4.48 10,10v20c0,5.52 -4.48,10 -10,10H14C8.48,44 4,39.52 4,34V14C4,8.48 8.48,4 14,4z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="44"
+                android:endY="44"
+                android:startX="4"
+                android:startY="4"
+                android:type="linear">
+                <item android:color="#FF1A1B20" android:offset="0.0" />
+                <item android:color="#FF2D2514" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- Tactical amber border frame -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M14,8h20c3.3,0 6,2.7 6,6v20c0,3.3 -2.7,6 -6,6H14c-3.3,0 -6,-2.7 -6,-6V14c0,-3.3 2.7,-6 6,-6z"
+        android:strokeColor="#F5B700"
+        android:strokeWidth="2.2" />
+    <!-- Helmet dome -->
+    <path
+        android:fillColor="#E5A900"
+        android:pathData="M14,25c0,-6.6 4.5,-11.5 10,-11.5s10,4.9 10,11.5v5H14z" />
+    <!-- Helmet dark visor slit -->
+    <path
+        android:fillColor="#18181B"
+        android:pathData="M16,22.5h16v4.2h-16z" />
+    <!-- Bright visor eye glint -->
+    <path
+        android:fillColor="#FFE066"
+        android:pathData="M18,23.8h5v1.6h-5zM25,23.8h5v1.6h-5z" />
+    <!-- Bottom golden tricolor accent bar -->
+    <path
+        android:fillColor="#FF9933"
+        android:pathData="M13,33.5h7.3v2.8h-7.3z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M20.3,33.5h7.4v2.8h-7.4z" />
+    <path
+        android:fillColor="#138808"
+        android:pathData="M27.7,33.5h7.3v2.8h-7.3z" />
+</vector>

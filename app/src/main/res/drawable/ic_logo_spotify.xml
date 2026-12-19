@@ -1,0 +1,29 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <!-- Iconic Spotify green background -->
+    <path
+        android:fillColor="#1DB954"
+        android:pathData="M14,4h20c5.52,0 10,4.48 10,10v20c0,5.52 -4.48,10 -10,10H14C8.48,44 4,39.52 4,34V14C4,8.48 8.48,4 14,4z" />
+    <!-- Curved Spotify sound waves -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M11.5,18.2c8.3,-2.5 17.8,-2.1 25.1,2.2"
+        android:strokeColor="#191414"
+        android:strokeLineCap="round"
+        android:strokeWidth="3.6" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M13.5,24.7c6.8,-2 14.5,-1.6 20.6,1.9"
+        android:strokeColor="#191414"
+        android:strokeLineCap="round"
+        android:strokeWidth="3.1" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M15.4,30.8c5.3,-1.5 11.4,-1.2 16.4,1.5"
+        android:strokeColor="#191414"
+        android:strokeLineCap="round"
+        android:strokeWidth="2.6" />
+</vector>

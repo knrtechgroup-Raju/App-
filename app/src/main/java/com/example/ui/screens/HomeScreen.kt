@@ -135,7 +135,7 @@ fun HomeScreen(
     }
 
     Scaffold(
-        containerColor = walkPalette.canvasBg,
+        containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = {
             SnackbarHost(hostState = snackbarHostState)
@@ -154,7 +154,6 @@ fun HomeScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(walkPalette.canvasBg)
                 .padding(innerPadding)
         ) {
             Column(

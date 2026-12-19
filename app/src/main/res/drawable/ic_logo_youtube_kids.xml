@@ -1,0 +1,29 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <!-- White card base -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M14,4h20c5.52,0 10,4.48 10,10v20c0,5.52 -4.48,10 -10,10H14C8.48,44 4,39.52 4,34V14C4,8.48 8.48,4 14,4z" />
+    <!-- Black playful outline behind tilted red TV -->
+    <path
+        android:fillColor="#212121"
+        android:pathData="M9.5,14.8c0,-2.1 1.5,-3.9 3.6,-4.2l20.2,-2.9c2.5,-0.35 4.8,1.5 5.1,4l1.8,16.5c0.3,2.5 -1.5,4.8 -4,5.1l-20.3,3.8c-2.5,0.45 -4.9,-1.3 -5.3,-3.8l-1.1,-18.5z" />
+    <!-- Bright Red tilted rounded screen -->
+    <path
+        android:fillColor="#FF0000"
+        android:pathData="M12,16.2c0,-1.5 1.1,-2.8 2.6,-3l18,-2.6c1.7,-0.25 3.3,1 3.5,2.7l1.4,13.5c0.2,1.7 -1,3.3 -2.7,3.5l-18.1,3.3c-1.7,0.3 -3.3,-0.9 -3.6,-2.6l-1.1,-14.8z" />
+    <!-- Crisp white play triangle -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M21,17.2l9.2,4.4L21.8,27.8z" />
+    <!-- Small black playful highlight dot -->
+    <path
+        android:fillColor="#212121"
+        android:pathData="M34.5,35.5m-1.6,0a1.6,1.6 0 1,1 3.2,0a1.6,1.6 0 1,1 -3.2,0" />
+    <path
+        android:fillColor="#FF0000"
+        android:pathData="M16.5,39.2l11.5,-2.1l0.4,1.9l-11.5,2.1z" />
+</vector>

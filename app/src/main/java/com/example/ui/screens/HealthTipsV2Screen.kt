@@ -56,6 +56,10 @@ import com.example.data.HealthTipV2Article
 import com.example.data.HealthTipV2Category
 import com.example.data.SafetyLocationHelper
 import com.example.data.WalkSurakshaUiState
+import com.example.ui.theme.PureWhite
+import com.example.ui.theme.WalkDarkGreenText
+import com.example.ui.theme.WalkLimeGreen
+import com.example.ui.theme.WalkSubLightGreen
 import java.util.Locale
 
 @Composable
@@ -193,7 +197,7 @@ fun HealthTipsV2Screen(
     }
 
     Scaffold(
-        containerColor = HealthV2Colors.BgCanvas,
+        containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = {
             SnackbarHost(hostState = snackbarHostState, modifier = Modifier.navigationBarsPadding())
@@ -278,13 +282,13 @@ fun HealthTipsV2Screen(
                                 text = "Health Tips For You",
                                 fontSize = 17.sp,
                                 fontWeight = FontWeight.ExtraBold,
-                                color = HealthV2Colors.TextPrimary
+                                color = PureWhite
                             )
                             Text(
                                 text = "మీ కోసం ఆరోగ్య చిట్కాలు",
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold,
-                                color = HealthV2Colors.TealPrimary
+                                color = WalkLimeGreen
                             )
                         }
 
@@ -295,8 +299,8 @@ fun HealthTipsV2Screen(
                             if (savedCount > 0) {
                                 Surface(
                                     onClick = { showSavedOnly = !showSavedOnly },
-                                    shape = RoundedCornerShape(18.dp),
-                                    color = if (showSavedOnly) HealthV2Colors.TealPrimary else HealthV2Colors.MintSoft,
+                                    shape = RoundedCornerShape(50),
+                                    color = if (showSavedOnly) WalkLimeGreen else PureWhite,
                                     modifier = Modifier
                                         .minimumInteractiveComponentSize()
                                         .testTag("health_v2_saved_filter_btn")
@@ -309,14 +313,14 @@ fun HealthTipsV2Screen(
                                         Icon(
                                             imageVector = Icons.Rounded.Bookmark,
                                             contentDescription = "Saved Tips",
-                                            tint = if (showSavedOnly) Color.White else HealthV2Colors.TealPrimary,
+                                            tint = WalkDarkGreenText,
                                             modifier = Modifier.size(14.dp)
                                         )
                                         Text(
                                             text = "Saved ($savedCount)",
                                             fontSize = 11.sp,
                                             fontWeight = FontWeight.Bold,
-                                            color = if (showSavedOnly) Color.White else HealthV2Colors.TealPrimary
+                                            color = WalkDarkGreenText
                                         )
                                     }
                                 }
@@ -330,7 +334,7 @@ fun HealthTipsV2Screen(
                                         showSavedOnly = false
                                     }
                                 },
-                                shape = RoundedCornerShape(16.dp),
+                                shape = RoundedCornerShape(50),
                                 color = Color.Transparent,
                                 modifier = Modifier
                                     .minimumInteractiveComponentSize()
@@ -344,12 +348,12 @@ fun HealthTipsV2Screen(
                                         text = if (showAllExpanded) "Show Less" else "See All",
                                         fontSize = 12.5.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = HealthV2Colors.TealPrimary
+                                        color = WalkLimeGreen
                                     )
                                     Icon(
                                         imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
                                         contentDescription = null,
-                                        tint = HealthV2Colors.TealPrimary,
+                                        tint = WalkLimeGreen,
                                         modifier = Modifier.size(17.dp)
                                     )
                                 }
@@ -363,9 +367,9 @@ fun HealthTipsV2Screen(
                     item {
                         Surface(
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(18.dp),
-                            color = HealthV2Colors.CardWhite,
-                            border = BorderStroke(1.dp, HealthV2Colors.BorderMint)
+                            shape = RoundedCornerShape(20.dp),
+                            color = PureWhite,
+                            shadowElevation = 3.dp
                         ) {
                             Column(
                                 modifier = Modifier
@@ -385,14 +389,19 @@ fun HealthTipsV2Screen(
                                     fontSize = 12.sp,
                                     color = HealthV2Colors.TextMuted
                                 )
-                                TextButton(
+                                Button(
                                     onClick = {
                                         selectedCategory = HealthTipV2Category.ALL
                                         showSavedOnly = false
                                         searchQuery = ""
-                                    }
+                                    },
+                                    shape = RoundedCornerShape(50),
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = WalkLimeGreen,
+                                        contentColor = WalkDarkGreenText
+                                    )
                                 ) {
-                                    Text("Reset Filters", color = HealthV2Colors.TealPrimary, fontWeight = FontWeight.Bold)
+                                    Text("Reset Filters", fontWeight = FontWeight.Bold)
                                 }
                             }
                         }
@@ -422,9 +431,9 @@ fun HealthTipsV2Screen(
                 item {
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(14.dp),
-                        color = HealthV2Colors.MintSoft.copy(alpha = 0.7f),
-                        border = BorderStroke(1.dp, HealthV2Colors.BorderMint)
+                        shape = RoundedCornerShape(20.dp),
+                        color = PureWhite.copy(alpha = 0.12f),
+                        border = BorderStroke(1.dp, PureWhite.copy(alpha = 0.25f))
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
@@ -434,13 +443,13 @@ fun HealthTipsV2Screen(
                             Icon(
                                 imageVector = Icons.Outlined.Info,
                                 contentDescription = "General health information disclaimer",
-                                tint = HealthV2Colors.TealPrimary,
+                                tint = WalkLimeGreen,
                                 modifier = Modifier.size(18.dp)
                             )
                             Text(
                                 text = "General health info only — not medical diagnosis. / ఇది సాధారణ ఆరోగ్య సమాచారం మాత్రమే.",
                                 fontSize = 11.sp,
-                                color = HealthV2Colors.TextMuted,
+                                color = WalkSubLightGreen,
                                 lineHeight = 15.sp
                             )
                         }
@@ -586,14 +595,18 @@ fun HealthTipsV2Screen(
                         onGenerateTodayTip()
                         showBellAlertDialog = false
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = HealthV2Colors.TealPrimary)
+                    shape = RoundedCornerShape(50),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = WalkLimeGreen,
+                        contentColor = WalkDarkGreenText
+                    )
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.AutoAwesome,
                         contentDescription = null,
                         modifier = Modifier.size(16.dp)
                     )
-                    Text(" Fresh Tip", fontSize = 12.sp)
+                    Text(" Fresh Tip", fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {

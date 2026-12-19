@@ -127,7 +127,7 @@ fun FoodDietScreen(
     }
 
     Scaffold(
-        containerColor = ForestGreenDeep,
+        containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         bottomBar = {
@@ -140,15 +140,6 @@ fun FoodDietScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(
-                            ForestGreenDeep,
-                            ForestGreenPrimary,
-                            ForestGreenMid
-                        )
-                    )
-                )
                 .padding(innerPadding)
         ) {
             // Subtle sunlit emerald backdrop glow
@@ -231,8 +222,8 @@ fun FoodDietScreen(
                                     ?: foodDietState.meals.firstOrNull()
                             },
                             shape = RoundedCornerShape(50),
-                            color = PureWhite.copy(alpha = 0.14f),
-                            border = BorderStroke(1.dp, LimeBright.copy(alpha = 0.55f)),
+                            color = Color.Transparent,
+                            border = BorderStroke(1.2.dp, PureWhite),
                             modifier = Modifier
                                 .heightIn(min = 48.dp)
                                 .testTag("food_diet_edit_plan_button")
@@ -245,7 +236,7 @@ fun FoodDietScreen(
                                 Icon(
                                     imageVector = Icons.Rounded.Edit,
                                     contentDescription = "Edit Plan",
-                                    tint = LimeBright,
+                                    tint = PureWhite,
                                     modifier = Modifier.size(14.dp)
                                 )
                                 Text(
@@ -253,7 +244,7 @@ fun FoodDietScreen(
                                     style = MaterialTheme.typography.labelMedium.copy(
                                         fontWeight = FontWeight.Bold
                                     ),
-                                    color = LimeBright
+                                    color = PureWhite
                                 )
                             }
                         }
@@ -275,12 +266,12 @@ fun FoodDietScreen(
                                 style = MaterialTheme.typography.labelMedium.copy(
                                     fontWeight = FontWeight.Bold
                                 ),
-                                color = PureWhite
+                                color = LimeAccent
                             )
                             Icon(
                                 imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
                                 contentDescription = "See all Indian foods",
-                                tint = PureWhite,
+                                tint = LimeAccent,
                                 modifier = Modifier.size(16.dp)
                             )
                         }
@@ -328,7 +319,7 @@ fun FoodDietScreen(
                             .fillMaxSize()
                             .background(
                                 Brush.horizontalGradient(
-                                    colors = listOf(LimeBright, LimeAccent, EmeraldProgress)
+                                    colors = listOf(LimeAccent, LimeBright)
                                 )
                             ),
                         contentAlignment = Alignment.Center

@@ -92,21 +92,29 @@ import com.example.R
 import com.example.data.AppDestination
 import com.example.data.HealthTipV2Article
 import com.example.data.HealthTipV2Category
+import com.example.ui.theme.PureWhite
+import com.example.ui.theme.WalkBgTop
+import com.example.ui.theme.WalkCardBorder
+import com.example.ui.theme.WalkCardInk
+import com.example.ui.theme.WalkDarkGreenText
+import com.example.ui.theme.WalkLimeGreen
+import com.example.ui.theme.WalkNavInactiveGrey
+import com.example.ui.theme.WalkSubLightGreen
 import kotlinx.coroutines.launch
 import java.text.NumberFormat
 import java.util.Locale
 
 internal object HealthV2Colors {
-    val BgCanvas = Color(0xFFF7FBF9)
-    val CardWhite = Color(0xFFFFFFFF)
-    val MintSoft = Color(0xFFE7F7F0)
-    val MintBannerStart = Color(0xFFF1FBF6)
-    val MintBannerEnd = Color(0xFFDCF3E9)
-    val TealPrimary = Color(0xFF0A8A6A)
-    val TealDark = Color(0xFF0B5D47)
-    val TextPrimary = Color(0xFF132A24)
+    val BgCanvas = WalkBgTop
+    val CardWhite = PureWhite
+    val MintSoft = Color(0xFFEAF7EE)
+    val MintBannerStart = PureWhite
+    val MintBannerEnd = PureWhite
+    val TealPrimary = WalkDarkGreenText
+    val TealDark = WalkDarkGreenText
+    val TextPrimary = WalkCardInk
     val TextMuted = Color(0xFF566E67)
-    val BorderMint = Color(0xFFE0EFE9)
+    val BorderMint = WalkCardBorder
     val WaterBlue = Color(0xFF2F9BFF)
     val WaterBlueSoft = Color(0xFFE5F2FF)
     val SleepPurple = Color(0xFF8B5CF6)
@@ -210,19 +218,12 @@ fun HealthTipsV2TopSection(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .background(
-                Brush.verticalGradient(
-                    colors = listOf(
-                        Color(0xFFEAF7F1),
-                        HealthV2Colors.BgCanvas
-                    )
-                )
-            )
+            .background(Color.Transparent)
             .statusBarsPadding()
             .padding(horizontal = 16.dp, vertical = 10.dp)
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            // Brand + Search + Notification row
+            // Brand + Search + Notification row + Profile
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -238,13 +239,13 @@ fun HealthTipsV2TopSection(
                             text = "WalkSuraksha",
                             fontSize = 18.sp,
                             fontWeight = FontWeight.ExtraBold,
-                            color = HealthV2Colors.TealPrimary
+                            color = PureWhite
                         )
                         Text(
                             text = "Walk • Health • Safety",
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Medium,
-                            color = HealthV2Colors.TextMuted
+                            color = WalkSubLightGreen
                         )
                     }
                 }
@@ -255,9 +256,8 @@ fun HealthTipsV2TopSection(
                 ) {
                     Surface(
                         shape = CircleShape,
-                        color = HealthV2Colors.CardWhite,
-                        shadowElevation = 2.dp,
-                        border = BorderStroke(1.dp, HealthV2Colors.BorderMint)
+                        color = PureWhite.copy(alpha = 0.14f),
+                        border = BorderStroke(1.dp, PureWhite.copy(alpha = 0.22f))
                     ) {
                         IconButton(
                             onClick = onToggleSearch,
@@ -266,16 +266,15 @@ fun HealthTipsV2TopSection(
                             Icon(
                                 imageVector = if (searchVisible) Icons.Rounded.Close else Icons.Rounded.Search,
                                 contentDescription = "Search Health Tips",
-                                tint = HealthV2Colors.TextPrimary
+                                tint = PureWhite
                             )
                         }
                     }
 
                     Surface(
                         shape = CircleShape,
-                        color = HealthV2Colors.CardWhite,
-                        shadowElevation = 2.dp,
-                        border = BorderStroke(1.dp, HealthV2Colors.BorderMint)
+                        color = PureWhite.copy(alpha = 0.14f),
+                        border = BorderStroke(1.dp, PureWhite.copy(alpha = 0.22f))
                     ) {
                         IconButton(
                             onClick = onNotificationClick,
@@ -285,14 +284,14 @@ fun HealthTipsV2TopSection(
                                 Icon(
                                     imageVector = Icons.Outlined.Notifications,
                                     contentDescription = "6 AM Health Tip Reminder",
-                                    tint = HealthV2Colors.TextPrimary,
+                                    tint = PureWhite,
                                     modifier = Modifier.size(22.dp)
                                 )
                                 Box(
                                     modifier = Modifier
                                         .size(8.dp)
                                         .clip(CircleShape)
-                                        .background(HealthV2Colors.TealPrimary)
+                                        .background(WalkLimeGreen)
                                 )
                             }
                         }
@@ -316,7 +315,7 @@ fun HealthTipsV2TopSection(
                         Icon(
                             imageVector = Icons.Rounded.Search,
                             contentDescription = null,
-                            tint = HealthV2Colors.TealPrimary
+                            tint = WalkDarkGreenText
                         )
                     },
                     trailingIcon = {
@@ -332,10 +331,10 @@ fun HealthTipsV2TopSection(
                     },
                     shape = RoundedCornerShape(16.dp),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = HealthV2Colors.CardWhite,
-                        unfocusedContainerColor = HealthV2Colors.CardWhite,
-                        focusedBorderColor = HealthV2Colors.TealPrimary,
-                        unfocusedBorderColor = HealthV2Colors.BorderMint
+                        focusedContainerColor = PureWhite,
+                        unfocusedContainerColor = PureWhite,
+                        focusedBorderColor = WalkLimeGreen,
+                        unfocusedBorderColor = PureWhite.copy(alpha = 0.85f)
                     ),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -343,7 +342,7 @@ fun HealthTipsV2TopSection(
                 )
             }
 
-            // Title + Telugu Title + Greeting + Wellness Avatar
+            // Title + Telugu Title + Greeting + Profile Avatar
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -361,20 +360,20 @@ fun HealthTipsV2TopSection(
                             text = "Health Tips",
                             fontSize = 24.sp,
                             fontWeight = FontWeight.ExtraBold,
-                            color = HealthV2Colors.TextPrimary
+                            color = PureWhite
                         )
                         Text(
                             text = "ఆరోగ్య చిట్కాలు",
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Bold,
-                            color = HealthV2Colors.TealPrimary,
+                            color = WalkLimeGreen,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                         Icon(
                             imageVector = Icons.Rounded.Eco,
                             contentDescription = null,
-                            tint = HealthV2Colors.TealPrimary.copy(alpha = 0.7f),
+                            tint = WalkLimeGreen,
                             modifier = Modifier.size(18.dp)
                         )
                     }
@@ -382,20 +381,16 @@ fun HealthTipsV2TopSection(
                         text = "నమస్తే 🙏 ఆరోగ్యంగా ఉండండి!",
                         fontSize = 13.5.sp,
                         fontWeight = FontWeight.Medium,
-                        color = HealthV2Colors.TextMuted
+                        color = WalkSubLightGreen
                     )
                 }
 
                 Box(
                     modifier = Modifier
-                        .size(66.dp)
+                        .size(60.dp)
                         .clip(CircleShape)
-                        .background(
-                            Brush.radialGradient(
-                                colors = listOf(Color(0xFFCFF2E3), Color(0xFFE7F7F0))
-                            )
-                        )
-                        .border(2.dp, HealthV2Colors.CardWhite, CircleShape),
+                        .background(PureWhite.copy(alpha = 0.16f))
+                        .border(2.dp, WalkLimeGreen, CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     Image(
@@ -417,18 +412,17 @@ private fun WalkSurakshaV2Emblem(modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .clip(CircleShape)
-            .background(
-                Brush.linearGradient(
-                    colors = listOf(Color(0xFF0A8A6A), Color(0xFF28C392))
-                )
-            ),
+            .background(PureWhite.copy(alpha = 0.14f))
+            .border(1.dp, WalkLimeGreen.copy(alpha = 0.7f), CircleShape),
         contentAlignment = Alignment.Center
     ) {
-        Icon(
-            imageVector = Icons.Rounded.DirectionsWalk,
+        Image(
+            painter = painterResource(id = R.drawable.app_logo),
             contentDescription = "WalkSuraksha Emblem",
-            tint = Color.White,
-            modifier = Modifier.size(22.dp)
+            contentScale = ContentScale.Crop,
+            modifier = Modifier
+                .fillMaxSize()
+                .clip(CircleShape)
         )
     }
 }
@@ -469,10 +463,9 @@ fun HealthTipsV2DailyGoalsCard(
         modifier = Modifier
             .fillMaxWidth()
             .testTag("health_v2_daily_goals_card"),
-        shape = RoundedCornerShape(22.dp),
-        color = HealthV2Colors.CardWhite,
-        shadowElevation = 3.dp,
-        border = BorderStroke(1.dp, HealthV2Colors.BorderMint)
+        shape = RoundedCornerShape(20.dp),
+        color = PureWhite,
+        shadowElevation = 4.dp
     ) {
         Column(
             modifier = Modifier.padding(14.dp),
@@ -500,8 +493,8 @@ fun HealthTipsV2DailyGoalsCard(
 
                 Surface(
                     onClick = onViewAllClick,
-                    shape = RoundedCornerShape(20.dp),
-                    color = HealthV2Colors.MintSoft,
+                    shape = RoundedCornerShape(50),
+                    color = WalkLimeGreen,
                     modifier = Modifier
                         .minimumInteractiveComponentSize()
                         .testTag("health_v2_view_all_goals_btn")
@@ -514,13 +507,13 @@ fun HealthTipsV2DailyGoalsCard(
                         Text(
                             text = "View All",
                             fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = HealthV2Colors.TealPrimary
+                            fontWeight = FontWeight.Bold,
+                            color = WalkDarkGreenText
                         )
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
                             contentDescription = null,
-                            tint = HealthV2Colors.TealPrimary,
+                            tint = WalkDarkGreenText,
                             modifier = Modifier.size(16.dp)
                         )
                     }
@@ -736,8 +729,8 @@ fun HealthTipsV2CategoriesRow(
     ) {
         HealthTipV2Category.entries.forEach { cat ->
             val isSelected = selectedCategory == cat
-            val bgColor = if (isSelected) HealthV2Colors.TealPrimary else HealthV2Colors.CardWhite
-            val borderColor = if (isSelected) HealthV2Colors.TealPrimary else HealthV2Colors.BorderMint
+            val bgColor = if (isSelected) WalkLimeGreen else PureWhite
+            val borderColor = if (isSelected) WalkLimeGreen else HealthV2Colors.BorderMint
             val catIcon: ImageVector = when (cat) {
                 HealthTipV2Category.ALL -> Icons.Rounded.GridView
                 HealthTipV2Category.NUTRITION -> Icons.Rounded.Restaurant
@@ -746,10 +739,10 @@ fun HealthTipsV2CategoriesRow(
                 HealthTipV2Category.MINDFULNESS -> Icons.Rounded.Spa
                 HealthTipV2Category.HYDRATION -> Icons.Rounded.WaterDrop
             }
-            val iconColor = if (isSelected) Color.White else when (cat) {
-                HealthTipV2Category.ALL -> HealthV2Colors.TealPrimary
+            val iconColor = if (isSelected) WalkDarkGreenText else when (cat) {
+                HealthTipV2Category.ALL -> WalkDarkGreenText
                 HealthTipV2Category.NUTRITION -> HealthV2Colors.NutritionOrange
-                HealthTipV2Category.FITNESS -> HealthV2Colors.TealPrimary
+                HealthTipV2Category.FITNESS -> WalkDarkGreenText
                 HealthTipV2Category.SLEEP -> HealthV2Colors.SleepPurple
                 HealthTipV2Category.MINDFULNESS -> HealthV2Colors.MindPink
                 HealthTipV2Category.HYDRATION -> HealthV2Colors.WaterBlue
@@ -757,7 +750,7 @@ fun HealthTipsV2CategoriesRow(
 
             Surface(
                 onClick = { onSelectCategory(cat) },
-                shape = RoundedCornerShape(22.dp),
+                shape = RoundedCornerShape(50),
                 color = bgColor,
                 border = BorderStroke(1.dp, borderColor),
                 shadowElevation = if (isSelected) 3.dp else 1.dp,
@@ -766,7 +759,7 @@ fun HealthTipsV2CategoriesRow(
                     .testTag("category_pill_${cat.name.lowercase()}")
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 13.dp, vertical = 8.dp),
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
@@ -781,7 +774,7 @@ fun HealthTipsV2CategoriesRow(
                             text = "All",
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold,
-                            color = if (isSelected) Color.White else HealthV2Colors.TextPrimary
+                            color = if (isSelected) WalkDarkGreenText else HealthV2Colors.TextPrimary
                         )
                     } else {
                         Column {
@@ -789,14 +782,14 @@ fun HealthTipsV2CategoriesRow(
                                 text = cat.labelEn,
                                 fontSize = 11.5.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = if (isSelected) Color.White else HealthV2Colors.TextPrimary,
+                                color = if (isSelected) WalkDarkGreenText else HealthV2Colors.TextPrimary,
                                 lineHeight = 13.sp
                             )
                             Text(
                                 text = cat.labelTe,
                                 fontSize = 9.5.sp,
                                 fontWeight = FontWeight.Medium,
-                                color = if (isSelected) Color.White.copy(alpha = 0.9f) else HealthV2Colors.TextMuted,
+                                color = if (isSelected) WalkDarkGreenText.copy(alpha = 0.85f) else HealthV2Colors.TextMuted,
                                 lineHeight = 11.sp
                             )
                         }
@@ -827,21 +820,14 @@ fun HealthTipsV2FeaturedCarousel(
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("featured_card_$page"),
-                shape = RoundedCornerShape(22.dp),
-                shadowElevation = 4.dp,
-                border = BorderStroke(1.dp, HealthV2Colors.BorderMint)
+                shape = RoundedCornerShape(20.dp),
+                color = PureWhite,
+                shadowElevation = 4.dp
             ) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(
-                            Brush.horizontalGradient(
-                                colors = listOf(
-                                    HealthV2Colors.MintBannerStart,
-                                    HealthV2Colors.MintBannerEnd
-                                )
-                            )
-                        )
+                        .background(PureWhite)
                         .padding(14.dp)
                 ) {
                     Row(
@@ -889,7 +875,7 @@ fun HealthTipsV2FeaturedCarousel(
                                 text = article.titleTe,
                                 fontSize = 13.5.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = HealthV2Colors.TealPrimary,
+                                color = WalkDarkGreenText,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -905,15 +891,15 @@ fun HealthTipsV2FeaturedCarousel(
                             Spacer(modifier = Modifier.height(2.dp))
                             Surface(
                                 onClick = { onReadArticle(article) },
-                                shape = RoundedCornerShape(24.dp),
-                                color = HealthV2Colors.CardWhite,
+                                shape = RoundedCornerShape(50),
+                                color = WalkLimeGreen,
                                 shadowElevation = 2.dp,
                                 modifier = Modifier
                                     .minimumInteractiveComponentSize()
                                     .testTag("featured_read_now_btn")
                             ) {
                                 Row(
-                                    modifier = Modifier.padding(start = 12.dp, end = 6.dp, top = 7.dp, bottom = 7.dp),
+                                    modifier = Modifier.padding(start = 14.dp, end = 8.dp, top = 7.dp, bottom = 7.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
@@ -921,20 +907,20 @@ fun HealthTipsV2FeaturedCarousel(
                                         text = "Read Now",
                                         fontSize = 12.5.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = HealthV2Colors.TextPrimary
+                                        color = WalkDarkGreenText
                                     )
                                     Box(
                                         modifier = Modifier
-                                            .size(24.dp)
+                                            .size(22.dp)
                                             .clip(CircleShape)
-                                            .background(HealthV2Colors.TealPrimary),
+                                            .background(WalkDarkGreenText),
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Icon(
                                             imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
                                             contentDescription = null,
-                                            tint = Color.White,
-                                            modifier = Modifier.size(14.dp)
+                                            tint = PureWhite,
+                                            modifier = Modifier.size(13.dp)
                                         )
                                     }
                                 }
@@ -998,8 +984,8 @@ fun HealthTipsV2FeaturedCarousel(
                         .height(6.dp)
                         .clip(RoundedCornerShape(4.dp))
                         .background(
-                            if (selected) HealthV2Colors.TealPrimary
-                            else HealthV2Colors.TealPrimary.copy(alpha = 0.25f)
+                            if (selected) WalkLimeGreen
+                            else PureWhite.copy(alpha = 0.32f)
                         )
                 )
             }
@@ -1020,10 +1006,9 @@ fun HealthTipsV2TipRowCard(
         modifier = Modifier
             .fillMaxWidth()
             .testTag("tip_row_${article.tipKey}"),
-        shape = RoundedCornerShape(18.dp),
-        color = HealthV2Colors.CardWhite,
-        shadowElevation = 2.dp,
-        border = BorderStroke(1.dp, HealthV2Colors.BorderMint)
+        shape = RoundedCornerShape(20.dp),
+        color = PureWhite,
+        shadowElevation = 3.dp
     ) {
         Row(
             modifier = Modifier
@@ -1196,20 +1181,14 @@ fun HealthTipsV2DailyQuizBanner(
         modifier = Modifier
             .fillMaxWidth()
             .testTag("health_v2_daily_quiz_banner"),
-        shape = RoundedCornerShape(22.dp),
+        shape = RoundedCornerShape(20.dp),
+        color = PureWhite,
         shadowElevation = 4.dp
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(
-                    Brush.horizontalGradient(
-                        colors = listOf(
-                            Color(0xFF0A8869),
-                            Color(0xFF1BB78B)
-                        )
-                    )
-                )
+                .background(PureWhite)
                 .padding(14.dp)
         ) {
             Row(
@@ -1222,15 +1201,15 @@ fun HealthTipsV2DailyQuizBanner(
                     modifier = Modifier
                         .size(46.dp)
                         .clip(CircleShape)
-                        .background(Color.White)
-                        .border(2.dp, Color(0xFFA7F3D0), CircleShape),
+                        .background(WalkLimeGreen.copy(alpha = 0.22f))
+                        .border(2.dp, WalkLimeGreen, CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
                         text = "?",
                         fontSize = 24.sp,
                         fontWeight = FontWeight.ExtraBold,
-                        color = HealthV2Colors.SleepPurple
+                        color = WalkDarkGreenText
                     )
                 }
 
@@ -1243,31 +1222,31 @@ fun HealthTipsV2DailyQuizBanner(
                         text = "Daily Quiz",
                         fontSize = 18.sp,
                         fontWeight = FontWeight.ExtraBold,
-                        color = Color.White
+                        color = WalkDarkGreenText
                     )
                     Text(
                         text = "రోజువారీ క్విజ్ • $completedCount/$totalCount Done",
                         fontSize = 12.5.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = Color(0xFFD8FFF1)
+                        color = WalkDarkGreenText
                     )
                     Text(
                         text = "How much water should you drink daily?\nరోజుకు ఎంత నీరు తాగాలి?",
                         fontSize = 11.sp,
-                        color = Color.White.copy(alpha = 0.94f),
+                        color = HealthV2Colors.TextMuted,
                         lineHeight = 14.sp
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Surface(
                         onClick = onPlayNowClick,
-                        shape = RoundedCornerShape(22.dp),
-                        color = Color.White,
+                        shape = RoundedCornerShape(50),
+                        color = WalkLimeGreen,
                         modifier = Modifier
                             .minimumInteractiveComponentSize()
                             .testTag("health_v2_play_quiz_btn")
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
@@ -1275,12 +1254,12 @@ fun HealthTipsV2DailyQuizBanner(
                                 text = "Play Now",
                                 fontSize = 12.5.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = HealthV2Colors.TextPrimary
+                                color = WalkDarkGreenText
                             )
                             Icon(
                                 imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
                                 contentDescription = null,
-                                tint = HealthV2Colors.TealPrimary,
+                                tint = WalkDarkGreenText,
                                 modifier = Modifier.size(16.dp)
                             )
                         }
@@ -1425,8 +1404,8 @@ private fun BottomNavItemV2(
 ) {
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(16.dp),
-        color = if (selected) Color(0xFFDDF6EC) else Color.Transparent,
+        shape = RoundedCornerShape(50),
+        color = if (selected) WalkLimeGreen else Color.Transparent,
         modifier = Modifier
             .minimumInteractiveComponentSize()
             .testTag(testTag)
@@ -1439,14 +1418,14 @@ private fun BottomNavItemV2(
             Icon(
                 imageVector = icon,
                 contentDescription = label,
-                tint = if (selected) HealthV2Colors.TealPrimary else HealthV2Colors.TextMuted,
+                tint = if (selected) WalkDarkGreenText else WalkNavInactiveGrey,
                 modifier = Modifier.size(22.dp)
             )
             Text(
                 text = label,
                 fontSize = 11.sp,
                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                color = if (selected) HealthV2Colors.TealPrimary else HealthV2Colors.TextMuted
+                color = if (selected) WalkDarkGreenText else WalkNavInactiveGrey
             )
         }
     }
@@ -1573,10 +1552,10 @@ fun HealthTipV2DetailSheet(
                 Button(
                     onClick = onMarkRead,
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = if (isRead) Color(0xFFE0F7EA) else HealthV2Colors.TealPrimary,
-                        contentColor = if (isRead) HealthV2Colors.TealPrimary else Color.White
+                        containerColor = if (isRead) HealthV2Colors.MintSoft else WalkLimeGreen,
+                        contentColor = WalkDarkGreenText
                     ),
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(50),
                     contentPadding = PaddingValues(vertical = 12.dp, horizontal = 12.dp),
                     modifier = Modifier
                         .weight(1f)

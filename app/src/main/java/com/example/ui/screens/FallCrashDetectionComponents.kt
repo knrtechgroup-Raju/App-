@@ -1656,9 +1656,10 @@ fun SideSafetyFeatureInfoCardsSection(
             ) {
                 pair.forEach { item ->
                     Surface(
-                        shape = RoundedCornerShape(16.dp),
-                        color = Color(0xFF104933),
-                        border = BorderStroke(1.dp, PureWhite.copy(alpha = 0.16f)),
+                        shape = RoundedCornerShape(20.dp),
+                        color = PureWhite,
+                        shadowElevation = 4.dp,
+                        border = BorderStroke(1.dp, ForestGreenBorder.copy(alpha = 0.5f)),
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight()
@@ -1684,7 +1685,7 @@ fun SideSafetyFeatureInfoCardsSection(
                             Text(
                                 text = item.title,
                                 style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.ExtraBold),
-                                color = PureWhite,
+                                color = InkPrimary,
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -1694,7 +1695,7 @@ fun SideSafetyFeatureInfoCardsSection(
                                     fontSize = 11.sp,
                                     lineHeight = 14.5.sp
                                 ),
-                                color = PureWhite.copy(alpha = 0.82f)
+                                color = InkSecondary
                             )
                         }
                     }
@@ -1704,9 +1705,10 @@ fun SideSafetyFeatureInfoCardsSection(
 
         val privacyItem = features.last()
         Surface(
-            shape = RoundedCornerShape(16.dp),
-            color = Color(0xFF104933),
-            border = BorderStroke(1.dp, LimeBright.copy(alpha = 0.35f)),
+            shape = RoundedCornerShape(20.dp),
+            color = PureWhite,
+            shadowElevation = 4.dp,
+            border = BorderStroke(1.dp, LimeBright.copy(alpha = 0.55f)),
             modifier = Modifier.fillMaxWidth()
         ) {
             Row(
@@ -1734,12 +1736,12 @@ fun SideSafetyFeatureInfoCardsSection(
                     Text(
                         text = privacyItem.title,
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.ExtraBold),
-                        color = LimeBright
+                        color = ForestGreenDeep
                     )
                     Text(
                         text = privacyItem.description,
                         style = MaterialTheme.typography.bodySmall,
-                        color = PureWhite.copy(alpha = 0.85f)
+                        color = InkSecondary
                     )
                 }
             }
@@ -1820,50 +1822,59 @@ fun FallCrashBottomNavBar(
         Triple("Insurance", Icons.Rounded.Security, AppDestination.InsurancePlans),
         Triple("Profile", Icons.Outlined.Person, AppDestination.Account)
     )
+    val inactiveGrey = Color(0xFF6B7280)
 
     Surface(
         color = PureWhite,
-        shadowElevation = 10.dp,
-        border = BorderStroke(0.5.dp, Color(0xFFE2E8F0)),
+        shadowElevation = 14.dp,
+        border = BorderStroke(1.dp, ForestGreenBorder.copy(alpha = 0.65f)),
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
-                .padding(horizontal = 6.dp, vertical = 4.dp),
+                .padding(horizontal = 6.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically
         ) {
             navItems.forEachIndexed { index, (label, icon, dest) ->
                 val isHome = index == 0
-                Column(
+                Surface(
+                    onClick = { onNavigate(dest) },
+                    shape = RoundedCornerShape(16.dp),
+                    color = if (isHome) LimeBright else Color.Transparent,
                     modifier = Modifier
                         .weight(1f)
                         .height(54.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .clickable { onNavigate(dest) }
-                        .testTag("fall_crash_nav_${label.lowercase()}"),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
+                        .testTag("fall_crash_nav_${label.lowercase()}")
                 ) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = label,
-                        tint = if (isHome) ForestGreenPrimary else InkMuted,
-                        modifier = Modifier.size(22.dp)
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = label,
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = 10.5.sp,
-                            fontWeight = if (isHome) FontWeight.ExtraBold else FontWeight.Medium
-                        ),
-                        color = if (isHome) ForestGreenPrimary else InkMuted,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = 2.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Icon(
+                            imageVector = icon,
+                            contentDescription = label,
+                            tint = if (isHome) ForestGreenDeep else inactiveGrey,
+                            modifier = Modifier.size(21.dp)
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = label,
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontSize = 10.sp,
+                                fontWeight = if (isHome) FontWeight.ExtraBold else FontWeight.Medium
+                            ),
+                            color = if (isHome) ForestGreenDeep else inactiveGrey,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
             }
         }

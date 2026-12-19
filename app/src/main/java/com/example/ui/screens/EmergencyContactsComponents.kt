@@ -1025,11 +1025,10 @@ internal fun EmergencyContactsBottomNavBar(
     onInsuranceClick: () -> Unit,
     onProfileClick: () -> Unit
 ) {
-    val walkPalette = WalkTheme.colors
     Surface(
-        color = walkPalette.navBarSurface,
+        color = PureWhite,
         shadowElevation = 14.dp,
-        border = BorderStroke(1.dp, walkPalette.cardBorder),
+        border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
@@ -1097,11 +1096,11 @@ private fun EmergencyNavTab(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val walkPalette = WalkTheme.colors
+    val inactiveColor = Color(0xFF6B7280)
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(16.dp),
-        color = if (selected) Color(0xFFDFF7C6) else Color.Transparent,
+        color = if (selected) LimeAccent else Color.Transparent,
         modifier = modifier.height(54.dp)
     ) {
         Column(
@@ -1114,7 +1113,7 @@ private fun EmergencyNavTab(
             Icon(
                 imageVector = icon,
                 contentDescription = label,
-                tint = if (selected) ForestGreenPrimary else walkPalette.inkSecondary,
+                tint = if (selected) ForestGreenDeep else inactiveColor,
                 modifier = Modifier.size(22.dp)
             )
             Spacer(modifier = Modifier.height(2.dp))
@@ -1124,7 +1123,7 @@ private fun EmergencyNavTab(
                     fontSize = 10.sp,
                     fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Medium
                 ),
-                color = if (selected) ForestGreenDeep else walkPalette.inkSecondary,
+                color = if (selected) ForestGreenDeep else inactiveColor,
                 maxLines = 1,
                 softWrap = false,
                 overflow = TextOverflow.Ellipsis

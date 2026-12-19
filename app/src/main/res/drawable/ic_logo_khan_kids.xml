@@ -1,0 +1,29 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <!-- Friendly Khan Academy Kids bright emerald/teal base -->
+    <path
+        android:fillColor="#14BF96"
+        android:pathData="M14,4h20c5.52,0 10,4.48 10,10v20c0,5.52 -4.48,10 -10,10H14C8.48,44 4,39.52 4,34V14C4,8.48 8.48,4 14,4z" />
+    <!-- Soft inner badge -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M24,9c-8.3,0 -15,6.7 -15,15s6.7,15 15,15s15,-6.7 15,-15S32.3,9 24,9z" />
+    <!-- Khan leaf sprout left & right -->
+    <path
+        android:fillColor="#14BF96"
+        android:pathData="M24,23c0,4.8 -3.7,8.7 -8.5,8.9C15.7,26.8 19.3,23 24,23z" />
+    <path
+        android:fillColor="#0A8A6A"
+        android:pathData="M24,23c0,4.8 3.7,8.7 8.5,8.9C32.3,26.8 28.7,23 24,23z" />
+    <!-- Smiling top seed dot -->
+    <path
+        android:fillColor="#14BF96"
+        android:pathData="M24,14.5m-4,0a4,4 0 1,0 8,0a4,4 0 1,0 -8,0" />
+    <!-- Kid-friendly yellow star sparkle -->
+    <path
+        android:fillColor="#FFC107"
+        android:pathData="M34.5,11.5l1.2,2.5l2.8,0.4l-2,2l0.5,2.7l-2.5,-1.3l-2.5,1.3l0.5,-2.7l-2,-2l2.8,-0.4z" />
+</vector>

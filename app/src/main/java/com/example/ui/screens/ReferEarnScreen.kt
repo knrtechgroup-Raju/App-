@@ -115,7 +115,7 @@ fun ReferEarnScreen(
     }
 
     Scaffold(
-        containerColor = ForestGreenDeep,
+        containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = {
             SnackbarHost(
@@ -137,15 +137,6 @@ fun ReferEarnScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(
-                            ForestGreenDeep,
-                            ForestGreenMid,
-                            ForestGreenPrimary
-                        )
-                    )
-                )
         ) {
             Column(
                 modifier = Modifier
@@ -208,7 +199,7 @@ fun ReferEarnScreen(
 
                     // MAIN WHITE ROUNDED CARD
                     Surface(
-                        shape = RoundedCornerShape(28.dp),
+                        shape = RoundedCornerShape(20.dp),
                         color = PureWhite,
                         shadowElevation = 12.dp,
                         border = BorderStroke(1.dp, ForestGreenBorder.copy(alpha = 0.55f)),
@@ -331,7 +322,7 @@ fun ReferEarnScreen(
                                 }
                             }
 
-                            // BELOW: Green WhatsApp Button "Share via WhatsApp"
+                            // BELOW: Lime Green Primary Button "Share via WhatsApp"
                             Button(
                                 onClick = shareReferral,
                                 shape = RoundedCornerShape(50),
@@ -340,8 +331,8 @@ fun ReferEarnScreen(
                                     pressedElevation = 2.dp
                                 ),
                                 colors = ButtonDefaults.buttonColors(
-                                    containerColor = Color(0xFF16A34A),
-                                    contentColor = PureWhite
+                                    containerColor = com.example.ui.theme.LimeAccent,
+                                    contentColor = ForestGreenDeep
                                 ),
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -351,7 +342,7 @@ fun ReferEarnScreen(
                                 Icon(
                                     imageVector = Icons.Rounded.Chat,
                                     contentDescription = "WhatsApp",
-                                    tint = PureWhite,
+                                    tint = ForestGreenDeep,
                                     modifier = Modifier.size(21.dp)
                                 )
                                 Spacer(modifier = Modifier.width(10.dp))

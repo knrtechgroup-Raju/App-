@@ -1,17 +1,66 @@
 package com.example.ui.theme
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Shapes
+import androidx.compose.material3.Surface
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.example.data.AppDestination
+
+/**
+ * Locked Global Dark Green Gradient Background (#0A3D2A top -> #0F5C3F bottom).
+ * Used on every screen in WalkSuraksha so existing and future screens share one visual foundation.
+ */
+val WalkSurakshaBackgroundBrush: Brush = Brush.verticalGradient(
+    colors = listOf(WalkBgTop, WalkBgBottom)
+)
+
+fun Modifier.walkSurakshaBackground(): Modifier =
+    this.background(brush = WalkSurakshaBackgroundBrush)
+
+@Composable
+fun WalkSurakshaScreenBox(
+    modifier: Modifier = Modifier,
+    content: @Composable BoxScope.() -> Unit
+) {
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .walkSurakshaBackground(),
+        content = content
+    )
+}
+
+@Immutable
+data class WalkGlobalNavCallbacks(
+    val onNavigate: (AppDestination) -> Unit = {},
+    val onOpenDrawer: () -> Unit = {},
+    val onOpenNotifications: () -> Unit = { onNavigate(AppDestination.Settings) }
+)
+
+val LocalWalkGlobalNav = staticCompositionLocalOf { WalkGlobalNavCallbacks() }
 
 @Immutable
 data class WalkSurakshaPalette(
@@ -30,66 +79,47 @@ data class WalkSurakshaPalette(
     val canvasBg: Color,
     val inkPrimary: Color,
     val inkSecondary: Color,
+    val headingOnDark: Color,
+    val subTextOnDark: Color,
     val goldAccent: Color,
     val goldSoft: Color,
     val goldBorder: Color,
     val goldInk: Color,
     val emerald: Color,
     val emeraldSoft: Color,
-    val navBarSurface: Color
+    val navBarSurface: Color,
+    val navInactiveGrey: Color
 )
 
-private val LightWalkPalette = WalkSurakshaPalette(
+private val UnifiedWalkPalette = WalkSurakshaPalette(
     isDark = false,
-    heroTop = ForestGreenHeroTop,
-    heroMid = ForestGreenMid,
-    heroBottom = ForestGreenHeroBottom,
+    heroTop = WalkBgTop,
+    heroMid = WalkBgMid,
+    heroBottom = WalkBgBottom,
     limeAccent = LimeAccent,
-    limeBright = LimeBright,
-    limeInk = LimeDeepInk,
+    limeBright = WalkLimeGreen,
+    limeInk = WalkDarkGreenText,
     limeSoft = LimeSoft,
     cardSurface = PureWhite,
     cardElevated = PureWhite,
     cardMuted = SurfaceMuted,
     cardBorder = ForestGreenBorder,
-    canvasBg = RefCanvasBg,
-    inkPrimary = InkPrimary,
+    canvasBg = WalkBgTop,
+    inkPrimary = WalkCardInk,
     inkSecondary = InkSecondary,
-    goldAccent = RefGold,
+    headingOnDark = WalkHeadingWhite,
+    subTextOnDark = WalkSubLightGreen,
+    goldAccent = WalkGoldCoin,
     goldSoft = RefGoldCardBg,
     goldBorder = RefGoldBorder,
     goldInk = RefGoldInk,
     emerald = EmeraldProgress,
     emeraldSoft = ForestGreenSoft,
-    navBarSurface = PureWhite
+    navBarSurface = PureWhite,
+    navInactiveGrey = WalkNavInactiveGrey
 )
 
-private val DarkWalkPalette = WalkSurakshaPalette(
-    isDark = true,
-    heroTop = Color(0xFF0A3D2A),
-    heroMid = Color(0xFF0C4D35),
-    heroBottom = Color(0xFF0F5C3F),
-    limeAccent = LimeAccent,
-    limeBright = LimeBright,
-    limeInk = Color(0xFF0A3D2A),
-    limeSoft = Color(0xFF1F3C15),
-    cardSurface = DarkSurface,
-    cardElevated = DarkSurfaceElevated,
-    cardMuted = Color(0xFF12291C),
-    cardBorder = DarkSurfaceBorder,
-    canvasBg = DarkCanvas,
-    inkPrimary = DarkInkPrimary,
-    inkSecondary = DarkInkSecondary,
-    goldAccent = RefGold,
-    goldSoft = Color(0xFF2B210B),
-    goldBorder = Color(0xFF5A4212),
-    goldInk = Color(0xFFFDE68A),
-    emerald = Color(0xFF4ADE80),
-    emeraldSoft = Color(0xFF113521),
-    navBarSurface = DarkSurface
-)
-
-val LocalWalkColors = staticCompositionLocalOf { LightWalkPalette }
+val LocalWalkColors = staticCompositionLocalOf { UnifiedWalkPalette }
 
 object WalkTheme {
     val colors: WalkSurakshaPalette
@@ -97,58 +127,124 @@ object WalkTheme {
         get() = LocalWalkColors.current
 }
 
-private val LightColorScheme = lightColorScheme(
-    primary = ForestGreenPrimary,
-    onPrimary = PureWhite,
+private val UnifiedColorScheme = lightColorScheme(
+    primary = WalkLimeGreen,
+    onPrimary = WalkDarkGreenText,
     primaryContainer = ForestGreenSoft,
-    onPrimaryContainer = ForestGreenDeep,
-    secondary = LimeBright,
-    onSecondary = LimeDeepInk,
+    onPrimaryContainer = WalkDarkGreenText,
+    secondary = WalkLimeGreen,
+    onSecondary = WalkDarkGreenText,
     secondaryContainer = LimeSoft,
-    onSecondaryContainer = ForestGreenDeep,
-    tertiary = RefGold,
-    onTertiary = InkPrimary,
+    onSecondaryContainer = WalkDarkGreenText,
+    tertiary = WalkGoldCoin,
+    onTertiary = WalkCardInk,
     tertiaryContainer = RefGoldCardBg,
     onTertiaryContainer = RefGoldInk,
-    background = RefCanvasBg,
-    onBackground = InkPrimary,
+    background = WalkBgTop,
+    onBackground = PureWhite,
     surface = PureWhite,
-    onSurface = InkPrimary,
+    onSurface = WalkCardInk,
     surfaceVariant = SurfaceMuted,
     onSurfaceVariant = InkSecondary,
     outline = ForestGreenBorder,
     outlineVariant = RefGoldBorder
 )
 
-private val DarkColorScheme = darkColorScheme(
-    primary = LimeBright,
-    onPrimary = LimeDeepInk,
-    primaryContainer = ForestGreenPrimary,
-    onPrimaryContainer = DarkInkPrimary,
-    secondary = LimeAccent,
-    onSecondary = LimeDeepInk,
-    secondaryContainer = DarkSurfaceElevated,
-    onSecondaryContainer = DarkInkPrimary,
-    tertiary = RefGold,
-    onTertiary = InkPrimary,
-    tertiaryContainer = Color(0xFF2B210B),
-    onTertiaryContainer = Color(0xFFFDE68A),
-    background = DarkCanvas,
-    onBackground = DarkInkPrimary,
-    surface = DarkSurface,
-    onSurface = DarkInkPrimary,
-    surfaceVariant = DarkSurfaceElevated,
-    onSurfaceVariant = DarkInkSecondary,
-    outline = DarkSurfaceBorder,
-    outlineVariant = Color(0xFF2A5840)
+private val UnifiedDarkColorScheme = darkColorScheme(
+    primary = WalkLimeGreen,
+    onPrimary = WalkDarkGreenText,
+    primaryContainer = ForestGreenSoft,
+    onPrimaryContainer = WalkDarkGreenText,
+    secondary = WalkLimeGreen,
+    onSecondary = WalkDarkGreenText,
+    secondaryContainer = LimeSoft,
+    onSecondaryContainer = WalkDarkGreenText,
+    tertiary = WalkGoldCoin,
+    onTertiary = WalkCardInk,
+    tertiaryContainer = RefGoldCardBg,
+    onTertiaryContainer = RefGoldInk,
+    background = WalkBgTop,
+    onBackground = PureWhite,
+    surface = PureWhite,
+    onSurface = WalkCardInk,
+    surfaceVariant = SurfaceMuted,
+    onSurfaceVariant = InkSecondary,
+    outline = ForestGreenBorder,
+    outlineVariant = RefGoldBorder
 )
 
 val WalkSurakshaShapes = Shapes(
     small = RoundedCornerShape(12.dp),
     medium = RoundedCornerShape(20.dp),
-    large = RoundedCornerShape(22.dp),
+    large = RoundedCornerShape(20.dp),
     extraLarge = RoundedCornerShape(28.dp)
 )
+
+@Composable
+fun WalkGlobalCard(
+    modifier: Modifier = Modifier,
+    cornerRadius: Dp = 20.dp,
+    border: BorderStroke? = BorderStroke(1.dp, ForestGreenBorder.copy(alpha = 0.65f)),
+    content: @Composable () -> Unit
+) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(cornerRadius),
+        color = PureWhite,
+        shadowElevation = 5.dp,
+        border = border,
+        content = content
+    )
+}
+
+@Composable
+fun WalkGlobalPrimaryButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    contentPadding: PaddingValues = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
+    content: @Composable RowScope.() -> Unit
+) {
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        shape = RoundedCornerShape(50),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = WalkLimeGreen,
+            contentColor = WalkDarkGreenText,
+            disabledContainerColor = WalkLimeGreen.copy(alpha = 0.45f),
+            disabledContentColor = WalkDarkGreenText.copy(alpha = 0.6f)
+        ),
+        contentPadding = contentPadding,
+        modifier = modifier.heightIn(min = 48.dp),
+        content = content
+    )
+}
+
+@Composable
+fun WalkGlobalSecondaryButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    onDarkBackground: Boolean = true,
+    contentPadding: PaddingValues = PaddingValues(horizontal = 18.dp, vertical = 12.dp),
+    content: @Composable RowScope.() -> Unit
+) {
+    val tint = if (onDarkBackground) PureWhite else WalkDarkGreenText
+    OutlinedButton(
+        onClick = onClick,
+        enabled = enabled,
+        shape = RoundedCornerShape(50),
+        border = BorderStroke(1.2.dp, if (onDarkBackground) PureWhite.copy(alpha = 0.85f) else WalkBgBottom),
+        colors = ButtonDefaults.outlinedButtonColors(
+            containerColor = Color.Transparent,
+            contentColor = tint
+        ),
+        contentPadding = contentPadding,
+        modifier = modifier.heightIn(min = 48.dp),
+        content = content
+    )
+}
 
 @Composable
 fun WalkSurakshaTheme(
@@ -156,15 +252,14 @@ fun WalkSurakshaTheme(
     teluguPrimary: Boolean = false,
     content: @Composable () -> Unit
 ) {
-    val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
-    val palette = if (darkTheme) DarkWalkPalette else LightWalkPalette
+    val colorScheme = if (darkTheme) UnifiedDarkColorScheme else UnifiedColorScheme
     val typography = if (teluguPrimary) {
         buildWalkSurakshaTypography(teluguPrimary = true)
     } else {
         WalkSurakshaTypography
     }
 
-    CompositionLocalProvider(LocalWalkColors provides palette) {
+    CompositionLocalProvider(LocalWalkColors provides UnifiedWalkPalette) {
         MaterialTheme(
             colorScheme = colorScheme,
             typography = typography,

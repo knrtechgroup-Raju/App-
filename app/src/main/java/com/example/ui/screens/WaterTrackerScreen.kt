@@ -254,7 +254,7 @@ fun WaterTrackerScreen(
     }
 
     Scaffold(
-        containerColor = ForestGreenDeep,
+        containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         bottomBar = {
@@ -271,11 +271,6 @@ fun WaterTrackerScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(ForestGreenDeep, ForestGreenMid, ForestGreenPrimary, ForestGreenDeep)
-                    )
-                )
                 .padding(innerPadding)
         ) {
             // Subtle atmospheric radial glows matching the reference dark green aesthetic
@@ -1190,12 +1185,12 @@ private fun WaterPrimaryAddCard(
                 }
 
                 Surface(
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(50),
                     shadowElevation = 4.dp,
                     modifier = Modifier
                         .weight(1f)
                         .height(52.dp)
-                        .clip(RoundedCornerShape(16.dp))
+                        .clip(RoundedCornerShape(50))
                         .background(
                             Brush.horizontalGradient(listOf(LimeAccent, LimeBright))
                         )
@@ -1475,18 +1470,12 @@ private fun WaterSevenDayHistoryCard(
 @Composable
 private fun HydrationTipBannerCard() {
     Surface(
-        shape = RoundedCornerShape(22.dp),
-        color = Color.Transparent,
-        border = BorderStroke(1.dp, LimeAccent.copy(alpha = 0.45f)),
+        shape = RoundedCornerShape(20.dp),
+        color = PureWhite,
+        border = BorderStroke(1.dp, ForestGreenBorder.copy(alpha = 0.6f)),
         shadowElevation = 4.dp,
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(22.dp))
-            .background(
-                Brush.linearGradient(
-                    colors = listOf(ForestGreenDeep, ForestGreenPrimary, ForestGreenMid)
-                )
-            )
             .testTag("water_hydration_tip_card")
     ) {
         Row(
@@ -1500,13 +1489,13 @@ private fun HydrationTipBannerCard() {
                 modifier = Modifier
                     .size(46.dp)
                     .clip(CircleShape)
-                    .background(LimeBright),
+                    .background(LimeAccent),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Rounded.Lightbulb,
                     contentDescription = "Hydration Tip",
-                    tint = LimeDeepInk,
+                    tint = ForestGreenDeep,
                     modifier = Modifier.size(24.dp)
                 )
             }
@@ -1518,17 +1507,17 @@ private fun HydrationTipBannerCard() {
                 Text(
                     text = "Hydration Tip",
                     style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                    color = LimeAccent
+                    color = ForestGreenPrimary
                 )
                 Text(
                     text = "Roju 8 glasses water tagandi",
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
-                    color = PureWhite
+                    color = ForestGreenDeep
                 )
                 Text(
                     text = "Drink a glass of water 30 mins before meals to boost metabolism & earn daily coins!",
                     style = MaterialTheme.typography.bodySmall,
-                    color = PureWhite.copy(alpha = 0.86f)
+                    color = InkSecondary
                 )
             }
         }

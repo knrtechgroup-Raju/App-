@@ -45,7 +45,7 @@ fun AccentLeftBorderCard(
             )
         }
 
-    val colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+    val colors = CardDefaults.cardColors(containerColor = Color.White)
     val border = BorderStroke(1.dp, accentColor.copy(alpha = 0.24f))
     val cardElevation = CardDefaults.cardElevation(defaultElevation = elevation)
 

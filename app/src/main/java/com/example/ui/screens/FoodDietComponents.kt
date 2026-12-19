@@ -1486,10 +1486,10 @@ internal fun HealthyTipCard(
 
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(18.dp),
-        color = HealthyTipBg,
-        border = BorderStroke(1.dp, LimeBright.copy(alpha = 0.65f)),
-        shadowElevation = 2.dp,
+        shape = RoundedCornerShape(20.dp),
+        color = PureWhite,
+        border = BorderStroke(1.dp, LimeAccent.copy(alpha = 0.55f)),
+        shadowElevation = 4.dp,
         modifier = Modifier
             .fillMaxWidth()
             .testTag("food_diet_healthy_tip_card")
@@ -1624,10 +1624,11 @@ private fun FoodDietNavTab(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val inactiveGrey = Color(0xFF6B7280)
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(16.dp),
-        color = if (selected) Color(0xFFD9F99D) else Color.Transparent,
+        color = if (selected) LimeAccent else Color.Transparent,
         modifier = modifier.height(54.dp)
     ) {
         Column(
@@ -1640,7 +1641,7 @@ private fun FoodDietNavTab(
             Icon(
                 imageVector = icon,
                 contentDescription = label,
-                tint = if (selected) ForestGreenDeep else InkSecondary,
+                tint = if (selected) ForestGreenDeep else inactiveGrey,
                 modifier = Modifier.size(22.dp)
             )
             Text(
@@ -1649,7 +1650,7 @@ private fun FoodDietNavTab(
                     fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Medium,
                     fontSize = 11.sp
                 ),
-                color = if (selected) ForestGreenDeep else InkSecondary,
+                color = if (selected) ForestGreenDeep else inactiveGrey,
                 maxLines = 1,
                 softWrap = false,
                 overflow = TextOverflow.Ellipsis

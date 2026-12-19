@@ -191,7 +191,7 @@ fun BpSugarTrackerScreen(
     val latestRecord = savedHistory.firstOrNull() ?: BpSugarRecord("default", activeSystolic, activeDiastolic, activeSugar)
 
     Scaffold(
-        containerColor = ForestGreenDeep,
+        containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         bottomBar = {
@@ -208,11 +208,6 @@ fun BpSugarTrackerScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(ForestGreenDeep, ForestGreenMid, ForestGreenPrimary, ForestGreenDeep)
-                    )
-                )
                 .padding(innerPadding)
         ) {
             // Subtle emerald & lime ambient glow
@@ -1219,18 +1214,12 @@ private fun BpSugarSevenDayDualLineChartCard(
 @Composable
 private fun BpSugarHealthyTipCard() {
     Surface(
-        shape = RoundedCornerShape(22.dp),
-        color = Color.Transparent,
-        border = BorderStroke(1.dp, LimeAccent.copy(alpha = 0.45f)),
+        shape = RoundedCornerShape(20.dp),
+        color = PureWhite,
+        border = BorderStroke(1.dp, ForestGreenBorder.copy(alpha = 0.65f)),
         shadowElevation = 4.dp,
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(22.dp))
-            .background(
-                Brush.linearGradient(
-                    colors = listOf(ForestGreenDeep, ForestGreenPrimary, ForestGreenMid)
-                )
-            )
             .testTag("bp_sugar_healthy_tip_card")
     ) {
         Row(
@@ -1244,13 +1233,13 @@ private fun BpSugarHealthyTipCard() {
                 modifier = Modifier
                     .size(46.dp)
                     .clip(CircleShape)
-                    .background(LimeBright),
+                    .background(LimeAccent),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Rounded.Lightbulb,
                     contentDescription = "Healthy Tip",
-                    tint = LimeDeepInk,
+                    tint = ForestGreenDeep,
                     modifier = Modifier.size(24.dp)
                 )
             }
@@ -1262,17 +1251,17 @@ private fun BpSugarHealthyTipCard() {
                 Text(
                     text = "Healthy Tip",
                     style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                    color = LimeAccent
+                    color = ForestGreenPrimary
                 )
                 Text(
                     text = "Track daily for better control & rewards!",
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
-                    color = PureWhite
+                    color = ForestGreenDeep
                 )
                 Text(
                     text = "Check BP & Sugar regularly and enjoy a 30-min daily walk.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = PureWhite.copy(alpha = 0.86f)
+                    color = InkSecondary
                 )
             }
         }

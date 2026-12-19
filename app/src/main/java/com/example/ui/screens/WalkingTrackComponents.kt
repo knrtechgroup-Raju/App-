@@ -1817,17 +1817,16 @@ fun WalkingTrackActionButtons(
     onStartRun: () -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        // Row 1: Pause (Dark Green) | Stop (Lime Green)
+        // Row 1: Pause (Secondary White Outline) | Stop (Primary Lime Green)
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Surface(
                 onClick = onPauseOrResume,
-                shape = RoundedCornerShape(14.dp),
-                color = ForestGreenPrimary,
-                border = BorderStroke(1.dp, LimeAccent.copy(alpha = 0.35f)),
-                shadowElevation = 3.dp,
+                shape = RoundedCornerShape(50),
+                color = Color.Transparent,
+                border = BorderStroke(1.2.dp, PureWhite),
                 modifier = Modifier
                     .weight(1f)
                     .height(50.dp)
@@ -1855,99 +1854,82 @@ fun WalkingTrackActionButtons(
 
             Surface(
                 onClick = onStop,
-                shape = RoundedCornerShape(14.dp),
-                color = Color.Transparent,
+                shape = RoundedCornerShape(50),
+                color = LimeAccent,
                 shadowElevation = 3.dp,
                 modifier = Modifier
                     .weight(1f)
                     .height(50.dp)
                     .testTag("gps_stop_button")
             ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(
-                            Brush.horizontalGradient(listOf(LimeAccent, Color(0xFF7FD13B)))
-                        ),
-                    contentAlignment = Alignment.Center
+                Row(
+                    modifier = Modifier.fillMaxSize(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Stop,
-                            contentDescription = "Stop",
-                            tint = PureWhite,
-                            modifier = Modifier.size(22.dp)
-                        )
-                        Spacer(Modifier.width(6.dp))
-                        Text(
-                            text = "Stop",
-                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.ExtraBold),
-                            color = ForestGreenDeep
-                        )
-                    }
+                    Icon(
+                        imageVector = Icons.Rounded.Stop,
+                        contentDescription = "Stop",
+                        tint = ForestGreenDeep,
+                        modifier = Modifier.size(22.dp)
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = "Stop",
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.ExtraBold),
+                        color = ForestGreenDeep
+                    )
                 }
             }
         }
 
-        // Row 2: Start Walk -> (Lime Green) | Start Run -> (Dark Green)
+        // Row 2: Start Walk -> (Primary Lime Green) | Start Run -> (Secondary White Outline)
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Surface(
                 onClick = onStartWalk,
-                shape = RoundedCornerShape(14.dp),
-                color = Color.Transparent,
+                shape = RoundedCornerShape(50),
+                color = LimeAccent,
                 shadowElevation = 3.dp,
                 modifier = Modifier
                     .weight(1f)
                     .height(50.dp)
                     .testTag("gps_start_walk_button")
             ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(
-                            Brush.horizontalGradient(listOf(LimeAccent, Color(0xFF7FD13B)))
-                        ),
-                    contentAlignment = Alignment.Center
+                Row(
+                    modifier = Modifier.fillMaxSize(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.DirectionsWalk,
-                            contentDescription = null,
-                            tint = ForestGreenDeep,
-                            modifier = Modifier.size(19.dp)
-                        )
-                        Spacer(Modifier.width(6.dp))
-                        Text(
-                            text = "Start Walk",
-                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.ExtraBold),
-                            color = ForestGreenDeep
-                        )
-                        Spacer(Modifier.width(4.dp))
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
-                            contentDescription = null,
-                            tint = ForestGreenDeep,
-                            modifier = Modifier.size(16.dp)
-                        )
-                    }
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.DirectionsWalk,
+                        contentDescription = null,
+                        tint = ForestGreenDeep,
+                        modifier = Modifier.size(19.dp)
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = "Start Walk",
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.ExtraBold),
+                        color = ForestGreenDeep
+                    )
+                    Spacer(Modifier.width(4.dp))
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                        contentDescription = null,
+                        tint = ForestGreenDeep,
+                        modifier = Modifier.size(16.dp)
+                    )
                 }
             }
 
             Surface(
                 onClick = onStartRun,
-                shape = RoundedCornerShape(14.dp),
-                color = ForestGreenDeep,
-                border = BorderStroke(1.dp, LimeAccent.copy(alpha = 0.45f)),
-                shadowElevation = 3.dp,
+                shape = RoundedCornerShape(50),
+                color = Color.Transparent,
+                border = BorderStroke(1.2.dp, PureWhite),
                 modifier = Modifier
                     .weight(1f)
                     .height(50.dp)
@@ -2045,19 +2027,21 @@ private fun WalkingNavTab(
     selected: Boolean,
     onClick: () -> Unit
 ) {
+    val inactiveGrey = Color(0xFF6B7280)
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
             .minimumInteractiveComponentSize()
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(16.dp))
+            .background(if (selected) LimeAccent else Color.Transparent)
             .clickable(onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 4.dp)
+            .padding(horizontal = 12.dp, vertical = 6.dp)
             .testTag("walking_track_nav_${label.lowercase()}")
     ) {
         Icon(
             imageVector = icon,
             contentDescription = label,
-            tint = if (selected) ForestGreenPrimary else InkSecondary,
+            tint = if (selected) ForestGreenDeep else inactiveGrey,
             modifier = Modifier.size(22.dp)
         )
         Spacer(Modifier.height(2.dp))
@@ -2066,16 +2050,7 @@ private fun WalkingNavTab(
             style = MaterialTheme.typography.labelSmall.copy(
                 fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Medium
             ),
-            color = if (selected) ForestGreenPrimary else InkSecondary
+            color = if (selected) ForestGreenDeep else inactiveGrey
         )
-        if (selected) {
-            Spacer(Modifier.height(2.dp))
-            Box(
-                modifier = Modifier
-                    .size(5.dp)
-                    .clip(CircleShape)
-                    .background(EmeraldProgress)
-            )
-        }
     }
 }

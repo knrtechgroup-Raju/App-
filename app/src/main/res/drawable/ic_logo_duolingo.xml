@@ -1,0 +1,42 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <!-- Classic Duolingo owl green -->
+    <path
+        android:fillColor="#58CC02"
+        android:pathData="M14,4h20c5.52,0 10,4.48 10,10v20c0,5.52 -4.48,10 -10,10H14C8.48,44 4,39.52 4,34V14C4,8.48 8.48,4 14,4z" />
+    <!-- Owl ear tufts -->
+    <path
+        android:fillColor="#89E219"
+        android:pathData="M11,14l6,-3l3,8l-8,1z" />
+    <path
+        android:fillColor="#89E219"
+        android:pathData="M37,14l-6,-3l-3,8l8,1z" />
+    <!-- Owl face mask -->
+    <path
+        android:fillColor="#89E219"
+        android:pathData="M24,13c-7.5,0 -13,5.2 -13,12.5S16.5,38 24,38s13,-5.2 13,-12.5S31.5,13 24,13z" />
+    <!-- Big white owl eyes -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M18.2,22.2m-5.2,0a5.2,5.6 0 1,0 10.4,0a5.2,5.6 0 1,0 -10.4,0" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M29.8,22.2m-5.2,0a5.2,5.6 0 1,0 10.4,0a5.2,5.6 0 1,0 -10.4,0" />
+    <!-- Pupils -->
+    <path
+        android:fillColor="#2B2B2B"
+        android:pathData="M18.5,22.5m-2.3,0a2.3,2.7 0 1,0 4.6,0a2.3,2.7 0 1,0 -4.6,0" />
+    <path
+        android:fillColor="#2B2B2B"
+        android:pathData="M29.5,22.5m-2.3,0a2.3,2.7 0 1,0 4.6,0a2.3,2.7 0 1,0 -4.6,0" />
+    <!-- Orange owl beak -->
+    <path
+        android:fillColor="#FFC800"
+        android:pathData="M24,25.2c-2.6,0 -4.2,1.6 -4.2,3.4c0,2.2 2,4.4 4.2,4.4s4.2,-2.2 4.2,-4.4c0,-1.8 -1.6,-3.4 -4.2,-3.4z" />
+    <path
+        android:fillColor="#FF9600"
+        android:pathData="M19.8,28.8c0,2.1 1.9,4.2 4.2,4.2s4.2,-2.1 4.2,-4.2H19.8z" />
+</vector>

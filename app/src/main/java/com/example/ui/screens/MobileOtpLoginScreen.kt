@@ -118,6 +118,9 @@ import com.example.ui.theme.LimeDeepInk
 import com.example.ui.theme.LimeSoft
 import com.example.ui.theme.PureWhite
 import com.example.ui.theme.RefGold
+import com.example.ui.theme.WalkDarkGreenText
+import com.example.ui.theme.WalkLimeGreen
+import com.example.ui.theme.WalkSurakshaBackgroundBrush
 import com.example.ui.theme.WalkTheme
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -283,15 +286,7 @@ fun MobileOtpLoginScreen(
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    colors = listOf(
-                        ForestGreenDeep,
-                        ForestGreenMid,
-                        ForestGreenPrimary
-                    )
-                )
-            )
+            .background(WalkSurakshaBackgroundBrush)
     ) {
         val logoSize: Dp = when {
             maxHeight < 660.dp -> 148.dp
@@ -363,9 +358,9 @@ fun MobileOtpLoginScreen(
             ) {
                 Surface(
                     color = PureWhite,
-                    shape = RoundedCornerShape(28.dp),
-                    shadowElevation = 18.dp,
-                    border = BorderStroke(1.2.dp, EmblemGoldStroke.copy(alpha = 0.45f)),
+                    shape = RoundedCornerShape(20.dp),
+                    shadowElevation = 12.dp,
+                    border = BorderStroke(1.dp, EmblemGoldStroke.copy(alpha = 0.35f)),
                     modifier = Modifier
                         .widthIn(max = 460.dp)
                         .fillMaxWidth()
@@ -562,12 +557,12 @@ fun MobileOtpLoginScreen(
                                 Button(
                                     onClick = { dispatchOtpAndProceed() },
                                     enabled = !isSendingOtp,
-                                    shape = RoundedCornerShape(16.dp),
+                                    shape = RoundedCornerShape(50),
                                     colors = ButtonDefaults.buttonColors(
-                                        containerColor = LimeBright,
-                                        contentColor = LimeDeepInk,
-                                        disabledContainerColor = LimeBright.copy(alpha = 0.65f),
-                                        disabledContentColor = LimeDeepInk
+                                        containerColor = WalkLimeGreen,
+                                        contentColor = WalkDarkGreenText,
+                                        disabledContainerColor = WalkLimeGreen.copy(alpha = 0.65f),
+                                        disabledContentColor = WalkDarkGreenText
                                     ),
                                     elevation = ButtonDefaults.buttonElevation(
                                         defaultElevation = 4.dp,
@@ -932,10 +927,10 @@ fun MobileOtpLoginScreen(
 
                                 Button(
                                     onClick = { verifyOtpAndLogin() },
-                                    shape = RoundedCornerShape(16.dp),
+                                    shape = RoundedCornerShape(50),
                                     colors = ButtonDefaults.buttonColors(
-                                        containerColor = LimeBright,
-                                        contentColor = LimeDeepInk
+                                        containerColor = WalkLimeGreen,
+                                        contentColor = WalkDarkGreenText
                                     ),
                                     modifier = Modifier
                                         .fillMaxWidth()

@@ -2,7 +2,9 @@ package com.example.ui.components
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,6 +15,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -21,11 +24,14 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,7 +43,9 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -45,12 +53,17 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
+import com.example.data.AppDestination
 import com.example.ui.theme.EmeraldProgress
 import com.example.ui.theme.ForestGreenDeep
 import com.example.ui.theme.LimeAccent
 import com.example.ui.theme.LimeBright
 import com.example.ui.theme.LimeDeepInk
+import com.example.ui.theme.LocalWalkGlobalNav
 import com.example.ui.theme.PureWhite
+import com.example.ui.theme.WalkBgTop
+import com.example.ui.theme.WalkGoldCoin
+import com.example.ui.theme.WalkSubLightGreen
 import com.example.ui.theme.WalkTheme
 import com.example.ui.theme.bilingualText
 
@@ -327,7 +340,9 @@ fun WalkSurakshaBrandTopHeader(
 }
 
 /**
- * Unified Dark Forest Green Top Bar (#0A3D2A -> #0F5C3F) used across all screens for visual consistency.
+ * Unified Dark Forest Green Top Header (#0A3D2A -> #0F5C3F) used across all screens:
+ * Left: WalkSuraksha Logo (+ Back button & screen Title / #C8E6C9 Subtitle)
+ * Right: Optional Coins / Trailing Actions + Bell + Profile Avatar
  */
 @Composable
 fun WalkForestTopBar(
@@ -342,32 +357,31 @@ fun WalkForestTopBar(
     bottomContent: (@Composable () -> Unit)? = null
 ) {
     val walkPalette = WalkTheme.colors
+    val globalNav = LocalWalkGlobalNav.current
+    val logoAction = onOpenDrawer ?: globalNav.onOpenDrawer
+
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .background(
-                Brush.horizontalGradient(
-                    colors = listOf(walkPalette.heroTop, walkPalette.heroMid, walkPalette.heroBottom)
-                )
-            )
+            .background(Color.Transparent)
             .statusBarsPadding()
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 12.dp),
+                .padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.weight(1f)
             ) {
                 Surface(
                     onClick = onBack,
                     shape = CircleShape,
-                    color = PureWhite.copy(alpha = 0.16f),
+                    color = PureWhite.copy(alpha = 0.14f),
                     border = BorderStroke(1.dp, PureWhite.copy(alpha = 0.22f)),
                     modifier = Modifier.size(44.dp)
                 ) {
@@ -381,48 +395,58 @@ fun WalkForestTopBar(
                     }
                 }
 
+                Box(
+                    modifier = Modifier
+                        .minimumInteractiveComponentSize()
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(PureWhite.copy(alpha = 0.10f))
+                        .clickable(onClick = logoAction),
+                    contentAlignment = Alignment.Center
+                ) {
+                    WalkingManWithLeavesLogo(modifier = Modifier.size(32.dp))
+                }
+
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = bilingualText(title),
-                        style = MaterialTheme.typography.headlineMedium,
+                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
                         color = PureWhite,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = if (titleTestTag != null) Modifier.testTag(titleTestTag) else Modifier
                     )
-                    if (subtitle.isNotBlank()) {
-                        Text(
-                            text = bilingualText(subtitle),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = LimeAccent.copy(alpha = 0.92f),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
+                    Text(
+                        text = bilingualText(subtitle.ifBlank { "WalkSuraksha • ఆరోగ్యం & రక్షణ" }),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = WalkSubLightGreen,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
             }
 
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 if (coins != null) {
                     Surface(
                         shape = RoundedCornerShape(50),
                         color = PureWhite.copy(alpha = 0.15f),
-                        border = BorderStroke(1.dp, walkPalette.goldAccent.copy(alpha = 0.65f)),
-                        modifier = Modifier.height(36.dp)
+                        border = BorderStroke(1.dp, WalkGoldCoin.copy(alpha = 0.70f)),
+                        modifier = Modifier.height(34.dp)
                     ) {
                         Row(
-                            modifier = Modifier.padding(start = 6.dp, end = 10.dp),
+                            modifier = Modifier.padding(start = 6.dp, end = 9.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .size(20.dp)
+                                    .size(18.dp)
                                     .clip(CircleShape)
-                                    .background(walkPalette.goldAccent),
+                                    .background(WalkGoldCoin),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
@@ -442,31 +466,166 @@ fun WalkForestTopBar(
 
                 if (trailingActions != null) {
                     trailingActions()
-                }
-
-                if (onOpenDrawer != null) {
-                    Surface(
-                        onClick = onOpenDrawer,
-                        shape = CircleShape,
-                        color = PureWhite.copy(alpha = 0.16f),
-                        border = BorderStroke(1.dp, PureWhite.copy(alpha = 0.22f)),
-                        modifier = Modifier.size(44.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
+                } else {
+                    Box(contentAlignment = Alignment.Center) {
+                        IconButton(onClick = globalNav.onOpenNotifications) {
                             Icon(
-                                imageVector = Icons.Rounded.Menu,
-                                contentDescription = "Open menu",
+                                imageVector = Icons.Outlined.Notifications,
+                                contentDescription = "Notifications",
                                 tint = PureWhite,
-                                modifier = Modifier.size(20.dp)
+                                modifier = Modifier.size(22.dp)
                             )
                         }
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .offset(x = (-10).dp, y = 11.dp)
+                                .size(8.dp)
+                                .clip(CircleShape)
+                                .background(LimeBright)
+                                .border(1.dp, WalkBgTop, CircleShape)
+                        )
                     }
+                }
+
+                Box(
+                    modifier = Modifier
+                        .minimumInteractiveComponentSize()
+                        .size(44.dp)
+                        .clickable { globalNav.onNavigate(AppDestination.Account) },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Image(
+                        painter = painterResource(id = R.drawable.img_ramesh_avatar_1797412449484),
+                        contentDescription = "Profile",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(CircleShape)
+                            .border(1.6.dp, walkPalette.limeBright.copy(alpha = 0.9f), CircleShape)
+                    )
                 }
             }
         }
 
         if (bottomContent != null) {
             bottomContent()
+        }
+    }
+}
+
+@Composable
+fun WalkSurakshaUnifiedBrandTopHeader(
+    subtitle: String = "నడవండి • ఆరోగ్యం • రక్షణ",
+    hasAlerts: Boolean = true,
+    onLogoOrMenuClick: () -> Unit,
+    onBack: (() -> Unit)? = null,
+    onBellClick: () -> Unit,
+    onProfileClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .statusBarsPadding()
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.weight(1f)
+        ) {
+            if (onBack != null) {
+                Surface(
+                    onClick = onBack,
+                    shape = CircleShape,
+                    color = PureWhite.copy(alpha = 0.14f),
+                    border = BorderStroke(1.dp, PureWhite.copy(alpha = 0.22f)),
+                    modifier = Modifier.size(44.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                            contentDescription = stringResource(R.string.cd_back),
+                            tint = PureWhite,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+            }
+
+            Row(
+                modifier = Modifier
+                    .minimumInteractiveComponentSize()
+                    .clip(RoundedCornerShape(14.dp))
+                    .clickable(onClick = onLogoOrMenuClick)
+                    .padding(end = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                WalkingManWithLeavesLogo(modifier = Modifier.size(38.dp))
+                Column {
+                    Text(
+                        text = "WalkSuraksha",
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
+                        color = PureWhite,
+                        maxLines = 1
+                    )
+                    Text(
+                        text = bilingualText(subtitle),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = WalkSubLightGreen,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
+
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                IconButton(onClick = onBellClick) {
+                    Icon(
+                        imageVector = Icons.Outlined.Notifications,
+                        contentDescription = "Notifications",
+                        tint = PureWhite,
+                        modifier = Modifier.size(24.dp)
+                    )
+                }
+                if (hasAlerts) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .offset(x = (-10).dp, y = 11.dp)
+                            .size(8.dp)
+                            .clip(CircleShape)
+                            .background(Color(0xFFEF4444))
+                            .border(1.2.dp, WalkBgTop, CircleShape)
+                    )
+                }
+            }
+
+            Box(
+                modifier = Modifier
+                    .minimumInteractiveComponentSize()
+                    .size(48.dp)
+                    .clickable(onClick = onProfileClick),
+                contentAlignment = Alignment.Center
+            ) {
+                Image(
+                    painter = painterResource(id = R.drawable.img_ramesh_avatar_1797412449484),
+                    contentDescription = "Profile",
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .size(38.dp)
+                        .clip(CircleShape)
+                        .border(2.dp, LimeBright, CircleShape)
+                )
+            }
         }
     }
 }

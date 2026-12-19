@@ -99,11 +99,16 @@ data class LeadRecord(
     @DocumentId val id: String = "",
     val userId: String = "",
     val name: String = "",
+    val age: Int = 0,
     val mobileNumber: String = "",
+    val city: String = "",
     val planId: String = "",
     val planName: String = "",
+    val company: String = "TATA AIA Life",
+    val source: String = "WalkSuraksha App",
+    val date: String = "",
     val rewardCoins: Int = 145,
-    val status: String = "new",
+    val status: String = "New",
     @ServerTimestamp val createdAt: Timestamp? = null
 )
 
@@ -511,10 +516,12 @@ class FirebaseManager(context: Context) {
                 "city" to cleanCity,
                 "planId" to planId,
                 "planName" to planName.take(100),
+                "company" to "TATA AIA Life",
+                "source" to "WalkSuraksha App",
                 "date" to dateFormat.format(now),
                 "time" to timeFormat.format(now),
                 "rewardCoins" to rewardCoins.coerceIn(0, 1000000),
-                "status" to "Pending",
+                "status" to "New",
                 "createdAt" to FieldValue.serverTimestamp()
             )
             docRef.set(payload).await()
@@ -532,7 +539,7 @@ class FirebaseManager(context: Context) {
     suspend fun updateLeadStatus(leadId: String, newStatus: String): Result<Unit> {
         return try {
             requireUserId()
-            val cleanStatus = if (newStatus == "Call Done") "Call Done" else "Pending"
+            val cleanStatus = if (newStatus == "Call Done") "Call Done" else "New"
             db.collection("walk_leads").document(leadId).update("status", cleanStatus).await()
             try {
                 db.collection("leads").document(leadId).update("status", cleanStatus).await()

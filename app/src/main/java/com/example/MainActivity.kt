@@ -94,8 +94,12 @@ import com.example.ui.screens.TsApEmergencyScreen
 import com.example.ui.screens.UpgradeScreen
 import com.example.ui.screens.WaterTrackerScreen
 import com.example.ui.screens.WhatsAppVoiceAgentSosScreen
+import com.example.ui.theme.LocalWalkGlobalNav
 import com.example.ui.theme.SurakshaGreenDark
+import com.example.ui.theme.WalkGlobalNavCallbacks
+import com.example.ui.theme.WalkSurakshaScreenBox
 import com.example.ui.theme.WalkSurakshaTheme
+import androidx.compose.runtime.CompositionLocalProvider
 import com.razorpay.PaymentData
 import com.razorpay.PaymentResultWithDataListener
 import kotlinx.coroutines.launch
@@ -298,65 +302,62 @@ fun WalkSurakshaApp(
         )
     }
 
-    AnimatedContent(
-        targetState = when {
-            showSplash -> 0
-            uiState.isAuthLoading -> 1
-            !uiState.isMobileOtpLoggedIn -> 2
-            else -> 3
-        },
-        transitionSpec = {
-            (fadeIn(tween(420)) + scaleIn(initialScale = 0.96f))
-                .togetherWith(fadeOut(tween(260)))
-        },
-        label = "authGateTransition"
-    ) { gateState ->
-        if (gateState == 0) {
-            SplashScreen(
-                onGetStarted = { showSplash = false }
-            )
-        } else if (gateState == 1) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(
-                        Brush.verticalGradient(
-                            listOf(
-                                com.example.ui.theme.ForestGreenDeep,
-                                com.example.ui.theme.ForestGreenPrimary,
-                                com.example.ui.theme.ForestGreenDeep
-                            )
-                        )
+    CompositionLocalProvider(
+        LocalWalkGlobalNav provides WalkGlobalNavCallbacks(
+            onNavigate = { dest -> viewModel.navigateTo(dest) },
+            onOpenDrawer = openDrawer,
+            onOpenNotifications = { viewModel.navigateTo(AppDestination.HealthTips) }
+        )
+    ) {
+        WalkSurakshaScreenBox {
+            AnimatedContent(
+                targetState = when {
+                    showSplash -> 0
+                    uiState.isAuthLoading -> 1
+                    !uiState.isMobileOtpLoggedIn -> 2
+                    else -> 3
+                },
+                transitionSpec = {
+                    (fadeIn(tween(420)) + scaleIn(initialScale = 0.96f))
+                        .togetherWith(fadeOut(tween(260)))
+                },
+                label = "authGateTransition"
+            ) { gateState ->
+                if (gateState == 0) {
+                    SplashScreen(
+                        onGetStarted = { showSplash = false }
                     )
-            )
-        } else if (gateState == 2) {
-            MobileOtpLoginScreen(
-                initialName = uiState.userName,
-                initialMobile = uiState.userMobile,
-                onLoginSuccess = { name, mobile ->
-                    viewModel.completeMobileOtpLogin(name, mobile)
-                }
-            )
-        } else {
-            ModalNavigationDrawer(
-                drawerState = drawerState,
-                drawerContent = {
-                    WalkSurakshaDrawerSheet(
-                        currentDestination = uiState.activeDestination,
-                        coins = uiState.coins,
-                        strings = strings,
-                        onSelectDestination = { destination ->
-                            scope.launch { drawerState.close() }
-                            viewModel.navigateTo(destination)
+                } else if (gateState == 1) {
+                    WalkSurakshaScreenBox {}
+                } else if (gateState == 2) {
+                    MobileOtpLoginScreen(
+                        initialName = uiState.userName,
+                        initialMobile = uiState.userMobile,
+                        onLoginSuccess = { name, mobile ->
+                            viewModel.completeMobileOtpLogin(name, mobile)
                         }
                     )
-                }
-            ) {
-        AnimatedContent(
-            targetState = uiState.activeDestination,
-            transitionSpec = { fadeIn() togetherWith fadeOut() },
-            label = "screenNavigation"
-        ) { destination ->
+                } else {
+                    ModalNavigationDrawer(
+                        drawerState = drawerState,
+                        drawerContent = {
+                            WalkSurakshaDrawerSheet(
+                                currentDestination = uiState.activeDestination,
+                                coins = uiState.coins,
+                                strings = strings,
+                                onSelectDestination = { destination ->
+                                    scope.launch { drawerState.close() }
+                                    viewModel.navigateTo(destination)
+                                }
+                            )
+                        }
+                    ) {
+                        WalkSurakshaScreenBox {
+                            AnimatedContent(
+                                targetState = uiState.activeDestination,
+                                transitionSpec = { fadeIn() togetherWith fadeOut() },
+                                label = "screenNavigation"
+                            ) { destination ->
             when (destination) {
                 AppDestination.WalkAndRun -> {
                     HomeScreen(
@@ -929,8 +930,12 @@ fun WalkSurakshaApp(
                     )
                 }
             }
-        }
+                        }
+                    }
+                }
             }
         }
     }
 }
+}
+

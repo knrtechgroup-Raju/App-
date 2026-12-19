@@ -169,18 +169,7 @@ fun HomeForestHeroDashboard(
     }
 
     Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp))
-            .background(
-                Brush.verticalGradient(
-                    colors = listOf(
-                        walkPalette.heroTop,
-                        walkPalette.heroMid,
-                        walkPalette.heroBottom
-                    )
-                )
-            )
+        modifier = Modifier.fillMaxWidth()
     ) {
         // Subtle sunlit radial glow behind the step ring
         Canvas(modifier = Modifier.matchParentSize()) {
@@ -219,15 +208,17 @@ fun HomeForestHeroDashboard(
                         color = PureWhite.copy(alpha = 0.14f),
                         border = BorderStroke(1.dp, PureWhite.copy(alpha = 0.22f)),
                         modifier = Modifier
-                            .size(40.dp)
+                            .size(48.dp)
                             .testTag("hamburger_menu_button")
                     ) {
                         Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.Rounded.Menu,
-                                contentDescription = "Open menu",
-                                tint = PureWhite,
-                                modifier = Modifier.size(20.dp)
+                            Image(
+                                painter = painterResource(id = R.drawable.app_logo),
+                                contentDescription = "WalkSuraksha Menu",
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .size(34.dp)
+                                    .clip(CircleShape)
                             )
                         }
                     }
@@ -310,9 +301,9 @@ fun HomeForestHeroDashboard(
                         onClick = onOpenAccount,
                         shape = CircleShape,
                         color = PureWhite.copy(alpha = 0.14f),
-                        border = BorderStroke(1.dp, PureWhite.copy(alpha = 0.2f)),
+                        border = BorderStroke(1.dp, PureWhite.copy(alpha = 0.22f)),
                         modifier = Modifier
-                            .size(38.dp)
+                            .size(42.dp)
                             .testTag("home_profile_account_button")
                     ) {
                         Box(contentAlignment = Alignment.Center) {
@@ -320,12 +311,12 @@ fun HomeForestHeroDashboard(
                                 imageVector = Icons.Rounded.Notifications,
                                 contentDescription = "Notifications & Account",
                                 tint = PureWhite,
-                                modifier = Modifier.size(19.dp)
+                                modifier = Modifier.size(20.dp)
                             )
                             Box(
                                 modifier = Modifier
                                     .align(Alignment.TopEnd)
-                                    .padding(top = 7.dp, end = 8.dp)
+                                    .padding(top = 8.dp, end = 9.dp)
                                     .size(7.dp)
                                     .clip(CircleShape)
                                     .background(LimeAccent)
@@ -334,12 +325,31 @@ fun HomeForestHeroDashboard(
                     }
 
                     Surface(
+                        onClick = onOpenAccount,
+                        shape = CircleShape,
+                        color = PureWhite.copy(alpha = 0.16f),
+                        border = BorderStroke(1.5.dp, LimeAccent),
+                        modifier = Modifier
+                            .size(42.dp)
+                            .testTag("home_profile_avatar_button")
+                    ) {
+                        Image(
+                            painter = painterResource(id = R.drawable.img_ramesh_avatar_1797412449484),
+                            contentDescription = "Profile",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .clip(CircleShape)
+                        )
+                    }
+
+                    Surface(
                         onClick = onOpenSettings,
                         shape = CircleShape,
                         color = PureWhite.copy(alpha = 0.14f),
                         border = BorderStroke(1.dp, PureWhite.copy(alpha = 0.2f)),
                         modifier = Modifier
-                            .size(38.dp)
+                            .size(40.dp)
                             .testTag("home_settings_button")
                     ) {
                         Box(contentAlignment = Alignment.Center) {
@@ -1136,56 +1146,48 @@ fun FamilySafetyStatusBannerCard(
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(20.dp),
-        shadowElevation = 3.dp,
+        color = PureWhite,
+        border = BorderStroke(1.dp, walkPalette.cardBorder),
+        shadowElevation = 4.dp,
         modifier = Modifier
             .fillMaxWidth()
             .testTag("home_family_safety_banner")
     ) {
-        Box(
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(
-                    Brush.horizontalGradient(
-                        colors = listOf(walkPalette.heroTop, walkPalette.heroMid)
-                    )
-                )
-                .padding(horizontal = 18.dp, vertical = 15.dp)
+                .padding(horizontal = 18.dp, vertical = 15.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Text(
-                        text = "Family Safety Status • $memberCount Members",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = LimeAccent
-                    )
-                    Text(
-                        text = "All Family Members are Safe ✓",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = PureWhite
-                    )
-                }
+                Text(
+                    text = "Family Safety Status • $memberCount Members",
+                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                    color = ForestGreenPrimary
+                )
+                Text(
+                    text = "All Family Members are Safe ✓",
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
+                    color = walkPalette.inkPrimary
+                )
+            }
 
-                Surface(
-                    shape = CircleShape,
-                    color = PureWhite,
-                    shadowElevation = 2.dp,
-                    modifier = Modifier.size(46.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.Rounded.VerifiedUser,
-                            contentDescription = "Family Safe Shield",
-                            tint = ForestGreenPrimary,
-                            modifier = Modifier.size(26.dp)
-                        )
-                    }
+            Surface(
+                shape = CircleShape,
+                color = ForestGreenDeep,
+                modifier = Modifier.size(46.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.Rounded.VerifiedUser,
+                        contentDescription = "Family Safe Shield",
+                        tint = LimeAccent,
+                        modifier = Modifier.size(25.dp)
+                    )
                 }
             }
         }
@@ -1200,9 +1202,9 @@ fun DailyChallengePromoCard(
     Surface(
         onClick = onJoinChallenge,
         shape = RoundedCornerShape(20.dp),
-        color = walkPalette.goldSoft,
-        border = BorderStroke(1.dp, walkPalette.goldBorder),
-        shadowElevation = 2.dp,
+        color = PureWhite,
+        border = BorderStroke(1.dp, walkPalette.cardBorder),
+        shadowElevation = 4.dp,
         modifier = Modifier
             .fillMaxWidth()
             .testTag("home_daily_challenge_card")
@@ -1218,7 +1220,7 @@ fun DailyChallengePromoCard(
                 modifier = Modifier
                     .size(46.dp)
                     .clip(CircleShape)
-                    .background(RefGold.copy(alpha = 0.22f)),
+                    .background(RefGold.copy(alpha = 0.18f)),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
@@ -1235,12 +1237,12 @@ fun DailyChallengePromoCard(
             ) {
                 Text(
                     text = "Daily Challenge",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = walkPalette.goldInk
+                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                    color = ForestGreenPrimary
                 )
                 Text(
                     text = "10,000 Steps Challenge",
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
                     color = walkPalette.inkPrimary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -1265,17 +1267,17 @@ fun DailyChallengePromoCard(
             Surface(
                 onClick = onJoinChallenge,
                 shape = RoundedCornerShape(50),
-                color = ForestGreenPrimary,
-                modifier = Modifier.height(38.dp)
+                color = LimeAccent,
+                modifier = Modifier.height(40.dp)
             ) {
                 Box(
                     contentAlignment = Alignment.Center,
-                    modifier = Modifier.padding(horizontal = 14.dp)
+                    modifier = Modifier.padding(horizontal = 16.dp)
                 ) {
                     Text(
                         text = "Join",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = PureWhite
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.ExtraBold),
+                        color = ForestGreenDeep
                     )
                 }
             }
@@ -1438,8 +1440,8 @@ fun TodaysHealthCardsRow(
         ) {
             Text(
                 text = "Today's Health",
-                style = MaterialTheme.typography.titleLarge,
-                color = walkPalette.inkPrimary
+                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
+                color = PureWhite
             )
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -1450,13 +1452,13 @@ fun TodaysHealthCardsRow(
             ) {
                 Text(
                     text = "View all",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = if (walkPalette.isDark) LimeAccent else ForestGreenPrimary
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                    color = LimeAccent
                 )
                 Icon(
                     imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
                     contentDescription = null,
-                    tint = if (walkPalette.isDark) LimeAccent else ForestGreenPrimary,
+                    tint = LimeAccent,
                     modifier = Modifier.size(18.dp)
                 )
             }
@@ -1528,22 +1530,22 @@ fun TodaysHealthCardsRow(
 
                     Button(
                         onClick = onAddGlass,
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(50),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = ForestGreenPrimary,
-                            contentColor = PureWhite
+                            containerColor = LimeAccent,
+                            contentColor = ForestGreenDeep
                         ),
-                        contentPadding = PaddingValues(horizontal = 8.dp),
+                        contentPadding = PaddingValues(horizontal = 10.dp),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(40.dp)
+                            .height(42.dp)
                             .testTag("home_water_add_glass_button")
                     ) {
                         Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(15.dp))
-                        Spacer(modifier = Modifier.width(3.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
                         Text(
                             text = "Add Water",
-                            style = MaterialTheme.typography.labelLarge,
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.ExtraBold),
                             maxLines = 1,
                             softWrap = false
                         )
@@ -1635,20 +1637,20 @@ fun TodaysHealthCardsRow(
 
                     Button(
                         onClick = onOpenBpSugarScreen,
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(50),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = RefCoralRed,
-                            contentColor = PureWhite
+                            containerColor = LimeAccent,
+                            contentColor = ForestGreenDeep
                         ),
-                        contentPadding = PaddingValues(horizontal = 8.dp),
+                        contentPadding = PaddingValues(horizontal = 10.dp),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(40.dp)
+                            .height(42.dp)
                             .testTag("home_measure_heart_button")
                     ) {
                         Text(
                             text = "Measure",
-                            style = MaterialTheme.typography.labelLarge,
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.ExtraBold),
                             maxLines = 1,
                             softWrap = false
                         )
@@ -1913,16 +1915,12 @@ private fun BottomBarNavTab(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val walkPalette = WalkTheme.colors
-    val activeInk = if (walkPalette.isDark) LimeAccent else ForestGreenPrimary
+    val activeInk = ForestGreenDeep
+    val inactiveGrey = Color(0xFF6B7280)
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(14.dp),
-        color = if (selected) {
-            if (walkPalette.isDark) walkPalette.emeraldSoft else LimeAccent.copy(alpha = 0.28f)
-        } else {
-            Color.Transparent
-        },
+        shape = RoundedCornerShape(16.dp),
+        color = if (selected) LimeBright else Color.Transparent,
         modifier = modifier.height(52.dp)
     ) {
         Column(
@@ -1935,7 +1933,7 @@ private fun BottomBarNavTab(
             Icon(
                 imageVector = icon,
                 contentDescription = label,
-                tint = if (selected) activeInk else walkPalette.inkSecondary,
+                tint = if (selected) activeInk else inactiveGrey,
                 modifier = Modifier.size(22.dp)
             )
             Text(
@@ -1943,7 +1941,7 @@ private fun BottomBarNavTab(
                 style = MaterialTheme.typography.labelSmall.copy(
                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
                 ),
-                color = if (selected) activeInk else walkPalette.inkSecondary,
+                color = if (selected) activeInk else inactiveGrey,
                 maxLines = 1,
                 softWrap = false,
                 overflow = TextOverflow.Ellipsis

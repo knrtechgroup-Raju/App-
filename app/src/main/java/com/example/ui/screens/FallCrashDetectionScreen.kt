@@ -111,16 +111,11 @@ fun FallCrashDetectionScreen(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         bottomBar = { FallCrashBottomNavBar(onNavigate = onNavigate) },
-        containerColor = ForestGreenDeep
+        containerColor = Color.Transparent
     ) { innerPadding ->
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        listOf(ForestGreenDeep, ForestGreenPrimary, ForestGreenMid, ForestGreenDeep)
-                    )
-                )
                 .padding(innerPadding),
             contentAlignment = Alignment.TopCenter
         ) {

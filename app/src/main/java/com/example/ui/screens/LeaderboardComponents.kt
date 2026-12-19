@@ -788,7 +788,7 @@ internal fun RankListWhiteCard(
     onRowClick: (RankedWalkerDisplay) -> Unit
 ) {
     Surface(
-        shape = RoundedCornerShape(22.dp),
+        shape = RoundedCornerShape(20.dp),
         color = PureWhite,
         border = BorderStroke(1.dp, Color(0xFFE4ECE7)),
         shadowElevation = 4.dp,
@@ -1282,22 +1282,23 @@ fun LeaderboardBottomNavBar(
 ) {
     Surface(
         color = PureWhite,
-        shadowElevation = 10.dp,
-        border = BorderStroke(1.dp, Color(0xFFE4ECE7))
+        shadowElevation = 14.dp,
+        border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+        modifier = Modifier.fillMaxWidth()
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
-                .padding(horizontal = 8.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.SpaceEvenly,
+                .padding(horizontal = 6.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            LeaderboardNavTab("Home", Icons.Rounded.Home, false, onHomeClick)
-            LeaderboardNavTab("Activity", Icons.AutoMirrored.Rounded.DirectionsWalk, false, onActivityClick)
-            LeaderboardNavTab("Leaderboard", Icons.Rounded.EmojiEvents, true, {})
-            LeaderboardNavTab("Rewards", Icons.Rounded.CardGiftcard, false, onRewardsClick)
-            LeaderboardNavTab("Profile", Icons.Rounded.AccountCircle, false, onProfileClick)
+            LeaderboardNavTab("Home", Icons.Rounded.Home, false, onHomeClick, Modifier.weight(1f))
+            LeaderboardNavTab("Activity", Icons.AutoMirrored.Rounded.DirectionsWalk, false, onActivityClick, Modifier.weight(1f))
+            LeaderboardNavTab("Leaderboard", Icons.Rounded.EmojiEvents, true, {}, Modifier.weight(1f))
+            LeaderboardNavTab("Rewards", Icons.Rounded.CardGiftcard, false, onRewardsClick, Modifier.weight(1f))
+            LeaderboardNavTab("Profile", Icons.Rounded.AccountCircle, false, onProfileClick, Modifier.weight(1f))
         }
     }
 }
@@ -1307,49 +1308,43 @@ private fun LeaderboardNavTab(
     label: String,
     icon: ImageVector,
     selected: Boolean,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier
-            .minimumInteractiveComponentSize()
-            .clip(RoundedCornerShape(14.dp))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 8.dp, vertical = 3.dp)
+    val inactiveColor = Color(0xFF6B7280)
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(16.dp),
+        color = if (selected) LimeAccent else Color.Transparent,
+        modifier = modifier
+            .height(54.dp)
             .testTag("leaderboard_nav_${label.lowercase()}")
     ) {
-        if (selected) {
-            Surface(
-                shape = CircleShape,
-                color = LimeBright,
-                border = BorderStroke(1.5.dp, ForestGreenPrimary),
-                shadowElevation = 3.dp,
-                modifier = Modifier.size(34.dp)
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = label,
-                        tint = ForestGreenDeep,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-            }
-        } else {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 4.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
             Icon(
                 imageVector = icon,
                 contentDescription = label,
-                tint = InkSecondary,
+                tint = if (selected) ForestGreenDeep else inactiveColor,
                 modifier = Modifier.size(22.dp)
             )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontSize = 10.sp,
+                    fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Medium
+                ),
+                color = if (selected) ForestGreenDeep else inactiveColor,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis
+            )
         }
-        Spacer(Modifier.height(2.dp))
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall.copy(
-                fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Medium
-            ),
-            color = if (selected) ForestGreenPrimary else InkSecondary
-        )
     }
 }

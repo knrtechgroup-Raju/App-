@@ -146,7 +146,7 @@ fun KidsGuardChatCheckScreen(
     }
 
     Scaffold(
-        containerColor = ForestGreenDeep,
+        containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         bottomBar = {
@@ -158,27 +158,8 @@ fun KidsGuardChatCheckScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(
-                            ForestGreenDeep,
-                            ForestGreenPrimary,
-                            ForestGreenMid
-                        )
-                    )
-                )
                 .padding(innerPadding)
         ) {
-            Canvas(modifier = Modifier.matchParentSize()) {
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(LimeAccent.copy(alpha = 0.13f), Color.Transparent),
-                        center = Offset(size.width * 0.85f, size.height * 0.10f),
-                        radius = size.width * 0.65f
-                    )
-                )
-            }
-
             Column(
                 modifier = Modifier
                     .fillMaxSize()

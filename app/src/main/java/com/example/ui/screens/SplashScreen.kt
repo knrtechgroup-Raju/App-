@@ -62,13 +62,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.ui.components.WalkingManWithLeavesLogo
-import com.example.ui.theme.ForestGreenDeep
-import com.example.ui.theme.ForestGreenMid
 import com.example.ui.theme.ForestGreenPrimary
 import com.example.ui.theme.LimeAccent
 import com.example.ui.theme.LimeBright
 import com.example.ui.theme.LimeDeepInk
 import com.example.ui.theme.PureWhite
+import com.example.ui.theme.WalkBgBottom
+import com.example.ui.theme.WalkBgMid
+import com.example.ui.theme.WalkBgTop
+import com.example.ui.theme.WalkSurakshaBackgroundBrush
 import kotlinx.coroutines.delay
 
 @Composable
@@ -97,16 +99,7 @@ fun SplashScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    colors = listOf(
-                        ForestGreenDeep,
-                        ForestGreenMid,
-                        ForestGreenPrimary,
-                        ForestGreenDeep
-                    )
-                )
-            )
+            .background(WalkSurakshaBackgroundBrush)
     ) {
         // Middle real photo of a man and woman jogging in a park road
         Image(
@@ -125,14 +118,14 @@ fun SplashScreen(
                 .fillMaxSize()
                 .background(
                     Brush.verticalGradient(
-                        0.0f to ForestGreenDeep,
-                        0.23f to ForestGreenDeep,
-                        0.32f to ForestGreenMid.copy(alpha = 0.90f),
+                        0.0f to WalkBgTop,
+                        0.23f to WalkBgTop,
+                        0.32f to WalkBgMid.copy(alpha = 0.90f),
                         0.43f to Color.Transparent,
                         0.68f to Color.Transparent,
-                        0.79f to ForestGreenPrimary.copy(alpha = 0.78f),
-                        0.89f to ForestGreenDeep.copy(alpha = 0.96f),
-                        1.0f to ForestGreenDeep
+                        0.79f to WalkBgBottom.copy(alpha = 0.80f),
+                        0.89f to WalkBgBottom.copy(alpha = 0.96f),
+                        1.0f to WalkBgBottom
                     )
                 )
         )

@@ -72,6 +72,7 @@ import com.example.ui.theme.ForestGreenPrimary
 import com.example.ui.theme.ForestGreenSoft
 import com.example.ui.theme.InkPrimary
 import com.example.ui.theme.InkSecondary
+import com.example.ui.theme.LimeAccent
 import com.example.ui.theme.LimeBright
 import com.example.ui.theme.LimeDeepInk
 import com.example.ui.theme.PureWhite
@@ -118,7 +119,7 @@ fun MedicationReminderScreen(
     }
 
     Scaffold(
-        containerColor = ScreenCanvasMint,
+        containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         bottomBar = {
@@ -129,7 +130,6 @@ fun MedicationReminderScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .background(ScreenCanvasMint)
         ) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
@@ -143,11 +143,6 @@ fun MedicationReminderScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(276.dp)
-                                .background(
-                                    Brush.verticalGradient(
-                                        listOf(ForestGreenDeep, ForestGreenPrimary)
-                                    )
-                                )
                         ) {
                             MedicationBackgroundDecorOverlay()
                         }
@@ -197,7 +192,7 @@ fun MedicationReminderScreen(
                                 fontWeight = FontWeight.ExtraBold,
                                 fontSize = 18.sp
                             ),
-                            color = InkPrimary
+                            color = PureWhite
                         )
 
                         Row(
@@ -213,12 +208,12 @@ fun MedicationReminderScreen(
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 13.5.sp
                                 ),
-                                color = Color(0xFF2E8B57)
+                                color = LimeAccent
                             )
                             Icon(
                                 imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
                                 contentDescription = null,
-                                tint = Color(0xFF2E8B57),
+                                tint = LimeAccent,
                                 modifier = Modifier.size(18.dp)
                             )
                         }

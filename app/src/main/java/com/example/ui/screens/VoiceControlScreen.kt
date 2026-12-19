@@ -250,7 +250,7 @@ fun VoiceControlScreen(
     }
 
     Scaffold(
-        containerColor = AiV2MintBgTop,
+        containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
@@ -336,11 +336,6 @@ fun VoiceControlScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(AiV2MintBgTop, AiV2MintBgBottom)
-                    )
-                )
                 .padding(innerPadding),
             contentAlignment = Alignment.TopCenter
         ) {

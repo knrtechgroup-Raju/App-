@@ -67,6 +67,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -151,7 +152,7 @@ fun SettingsScreen(
     val walkPalette = WalkTheme.colors
 
     Scaffold(
-        containerColor = walkPalette.canvasBg,
+        containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = { SnackbarHost(snackbarHostState, modifier = Modifier.navigationBarsPadding()) },
         topBar = {
@@ -386,10 +387,10 @@ fun SettingsScreen(
                                     .weight(1f)
                                     .height(48.dp)
                                     .testTag("save_user_profile_button"),
-                                colors = ButtonDefaults.buttonColors(containerColor = SurakshaGreen, contentColor = PureWhite),
-                                shape = RoundedCornerShape(14.dp)
+                                colors = ButtonDefaults.buttonColors(containerColor = LimeAccent, contentColor = LimeDeepInk),
+                                shape = RoundedCornerShape(50)
                             ) {
-                                Text("Save Profile")
+                                Text("Save Profile", fontWeight = FontWeight.ExtraBold)
                             }
                             if (!uiState.isSignedIn) {
                                 OutlinedButton(
@@ -561,12 +562,15 @@ fun SettingsScreen(
                                 .fillMaxWidth()
                                 .height(48.dp)
                                 .testTag("settings_watch_ad_button"),
-                            colors = ButtonDefaults.buttonColors(containerColor = SurakshaOrange, contentColor = PureWhite),
-                            shape = RoundedCornerShape(14.dp)
+                            colors = ButtonDefaults.buttonColors(containerColor = LimeAccent, contentColor = LimeDeepInk),
+                            shape = RoundedCornerShape(50)
                         ) {
                             Icon(Icons.Rounded.PlayCircle, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text(bilingualText(strings.watchAdGetCoins), style = MaterialTheme.typography.labelLarge)
+                            Text(
+                                text = bilingualText(strings.watchAdGetCoins),
+                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.ExtraBold)
+                            )
                         }
                     }
                 }

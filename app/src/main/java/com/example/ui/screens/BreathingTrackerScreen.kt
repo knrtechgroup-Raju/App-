@@ -528,7 +528,7 @@ fun BreathingTrackerScreen(
     }
 
     Scaffold(
-        containerColor = ForestGreenDeep,
+        containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = {
             SnackbarHost(
@@ -549,15 +549,6 @@ fun BreathingTrackerScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(
-                            ForestGreenDeep,
-                            ForestGreenMid,
-                            ForestGreenPrimary
-                        )
-                    )
-                )
         ) {
             Column(
                 modifier = Modifier
@@ -915,7 +906,7 @@ fun BreathingTrackerScreen(
                         )
                     }
 
-                    // 4. BUTTONS: Lime Green "Pause" button, Dark "Stop" button
+                    // 4. BUTTONS: Lime Green Primary button, White-bordered Transparent Secondary "Stop" button
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -931,10 +922,10 @@ fun BreathingTrackerScreen(
                                 }
                             },
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = LimeBright,
+                                containerColor = LimeAccent,
                                 contentColor = LimeDeepInk
                             ),
-                            shape = RoundedCornerShape(18.dp),
+                            shape = RoundedCornerShape(50),
                             elevation = ButtonDefaults.buttonElevation(defaultElevation = 4.dp),
                             modifier = Modifier
                                 .weight(1f)
@@ -964,9 +955,9 @@ fun BreathingTrackerScreen(
                                     showStopConfirmDialog = true
                                 }
                             },
-                            color = BreathStopDarkBg,
-                            shape = RoundedCornerShape(18.dp),
-                            border = BorderStroke(1.dp, PureWhite.copy(alpha = 0.25f)),
+                            color = Color.Transparent,
+                            shape = RoundedCornerShape(50),
+                            border = BorderStroke(1.2.dp, PureWhite),
                             modifier = Modifier
                                 .weight(1f)
                                 .height(52.dp)
@@ -1150,9 +1141,9 @@ fun BreathingTrackerScreen(
 
                     // 7. TIP OF THE DAY CARD
                     Surface(
-                        color = TipCreamBg,
+                        color = PureWhite,
                         shape = RoundedCornerShape(20.dp),
-                        border = BorderStroke(1.dp, LimeBright.copy(alpha = 0.55f)),
+                        border = BorderStroke(1.dp, ForestGreenBorder.copy(alpha = 0.6f)),
                         shadowElevation = 4.dp,
                         modifier = Modifier
                             .fillMaxWidth()
@@ -1683,16 +1674,11 @@ private fun BreathingNavTab(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val walkPalette = WalkTheme.colors
-    val activeInk = if (walkPalette.isDark) LimeAccent else ForestGreenPrimary
+    val inactiveGrey = Color(0xFF6B7280)
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(14.dp),
-        color = if (selected) {
-            if (walkPalette.isDark) walkPalette.emeraldSoft else LimeAccent.copy(alpha = 0.28f)
-        } else {
-            Color.Transparent
-        },
+        shape = RoundedCornerShape(16.dp),
+        color = if (selected) LimeAccent else Color.Transparent,
         modifier = modifier.height(52.dp)
     ) {
         Column(
@@ -1705,7 +1691,7 @@ private fun BreathingNavTab(
             Icon(
                 imageVector = icon,
                 contentDescription = label,
-                tint = if (selected) activeInk else walkPalette.inkSecondary,
+                tint = if (selected) ForestGreenDeep else inactiveGrey,
                 modifier = Modifier.size(22.dp)
             )
             Spacer(modifier = Modifier.height(2.dp))
@@ -1715,7 +1701,7 @@ private fun BreathingNavTab(
                     fontSize = 10.sp,
                     fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Medium
                 ),
-                color = if (selected) activeInk else walkPalette.inkSecondary,
+                color = if (selected) ForestGreenDeep else inactiveGrey,
                 maxLines = 1,
                 softWrap = false,
                 overflow = TextOverflow.Ellipsis

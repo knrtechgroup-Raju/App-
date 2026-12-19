@@ -183,7 +183,7 @@ fun AdminCrmScreen(
     val walkPalette = WalkTheme.colors
 
     Scaffold(
-        containerColor = walkPalette.canvasBg,
+        containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = { SnackbarHost(snackbarHostState, modifier = Modifier.navigationBarsPadding()) },
         topBar = {
@@ -218,8 +218,8 @@ fun AdminCrmScreen(
                 // RevInsure CRM Auth / Portal Banner
                 Card(
                     shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = SurakshaGreenSoft),
-                    border = BorderStroke(1.2.dp, SurakshaGreenBorder)
+                    colors = CardDefaults.cardColors(containerColor = PureWhite),
+                    border = BorderStroke(1.dp, SurakshaGreenBorder)
                 ) {
                     Column(
                         modifier = Modifier.padding(16.dp),
@@ -351,10 +351,12 @@ fun AdminCrmScreen(
                         FilterChip(
                             selected = selectedTab == idx,
                             onClick = { selectedTab = idx },
-                            label = { Text(label) },
+                            label = { Text(label, fontWeight = FontWeight.Bold) },
                             colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = SurakshaGreen,
-                                selectedLabelColor = PureWhite
+                                selectedContainerColor = com.example.ui.theme.LimeAccent,
+                                selectedLabelColor = com.example.ui.theme.ForestGreenDeep,
+                                containerColor = PureWhite,
+                                labelColor = com.example.ui.theme.InkPrimary
                             ),
                             modifier = Modifier.testTag("crm_tab_$idx")
                         )
@@ -504,6 +506,9 @@ fun AdminCrmScreen(
                         } else {
                             crm.leads.forEach { lead ->
                                 val callDone = lead.status == "Call Done"
+                                val displayStatus = if (callDone) "Call Done" else lead.status.ifBlank { "New" }
+                                val displayCompany = lead.company.ifBlank { "TATA AIA Life" }
+                                val displaySource = lead.source.ifBlank { "WalkSuraksha App" }
                                 Card(
                                     shape = RoundedCornerShape(16.dp),
                                     colors = CardDefaults.cardColors(containerColor = PureWhite),
@@ -515,16 +520,28 @@ fun AdminCrmScreen(
                                             horizontalArrangement = Arrangement.SpaceBetween,
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
-                                            Column(modifier = Modifier.weight(1f)) {
+                                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                                 Text("${lead.name} (${lead.mobileNumber})", style = MaterialTheme.typography.titleSmall)
                                                 Text("Plan: ${lead.planName}", style = MaterialTheme.typography.bodySmall, color = SurakshaGreenDark)
+                                                val metaParts = buildList {
+                                                    add(displayCompany)
+                                                    add(displaySource)
+                                                    if (lead.age > 0) add("Age ${lead.age}")
+                                                    if (lead.city.isNotBlank()) add(lead.city)
+                                                    if (lead.date.isNotBlank()) add(lead.date)
+                                                }
+                                                Text(
+                                                    text = metaParts.joinToString(" • "),
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
                                             }
                                             Surface(
                                                 color = if (callDone) SurakshaGreenSoft else SurakshaOrangeSoft,
                                                 shape = RoundedCornerShape(8.dp)
                                             ) {
                                                 Text(
-                                                    text = if (callDone) "Call Done" else "Pending",
+                                                    text = displayStatus,
                                                     style = MaterialTheme.typography.labelMedium,
                                                     color = if (callDone) SurakshaGreenDark else SurakshaOrange,
                                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
@@ -540,7 +557,7 @@ fun AdminCrmScreen(
                                                     contentColor = PureWhite
                                                 )
                                             ) {
-                                                Text(if (callDone) "Mark Pending" else "Mark Call Done")
+                                                Text(if (callDone) "Mark New" else "Mark Call Done")
                                             }
                                             OutlinedButton(
                                                 onClick = { SafetyLocationHelper.launchDialIntent(context, lead.mobileNumber) },

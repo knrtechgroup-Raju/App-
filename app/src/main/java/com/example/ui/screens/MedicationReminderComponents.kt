@@ -600,9 +600,10 @@ fun MedicationDoctorDisclaimerStrip(modifier: Modifier = Modifier) {
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp),
-        shape = RoundedCornerShape(14.dp),
-        color = ForestGreenSoft,
-        border = BorderStroke(1.dp, Color(0xFFB7DEC4))
+        shape = RoundedCornerShape(20.dp),
+        color = PureWhite,
+        border = BorderStroke(1.dp, Color(0xFFD8E6DD)),
+        shadowElevation = 3.dp
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
@@ -885,28 +886,23 @@ fun MedicationScheduleCard(
                     when (medication.status) {
                         MedicationDoseStatus.TAKEN -> {
                             Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = Color.Transparent,
+                                shape = RoundedCornerShape(50),
+                                color = LimeAccent,
                                 modifier = Modifier
                                     .minimumInteractiveComponentSize()
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(
-                                        Brush.horizontalGradient(
-                                            listOf(Color(0xFFB4EC51), Color(0xFF6DD43E))
-                                        )
-                                    )
+                                    .clip(RoundedCornerShape(50))
                                     .clickable(onClick = onActionClick)
                                     .testTag("medicine_status_btn_${medication.id}")
                             ) {
                                 Row(
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(5.dp)
                                 ) {
                                     Icon(
                                         imageVector = Icons.Rounded.Check,
                                         contentDescription = "Taken",
-                                        tint = PureWhite,
+                                        tint = LimeDeepInk,
                                         modifier = Modifier.size(16.dp)
                                     )
                                     Text(
@@ -915,7 +911,7 @@ fun MedicationScheduleCard(
                                             fontWeight = FontWeight.ExtraBold,
                                             fontSize = 13.sp
                                         ),
-                                        color = PureWhite
+                                        color = LimeDeepInk
                                     )
                                 }
                             }
@@ -1083,18 +1079,13 @@ fun MedicationNextAlarmCard(
             .padding(horizontal = 16.dp)
             .testTag("medicine_next_alarm_card"),
         shape = RoundedCornerShape(20.dp),
-        color = Color.Transparent,
+        color = PureWhite,
+        border = BorderStroke(1.dp, Color(0xFFE1ECE4)),
         shadowElevation = 4.dp
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(
-                    Brush.horizontalGradient(
-                        listOf(Color(0xFF176645), Color(0xFF0A3D2A))
-                    )
-                )
-                .border(1.dp, LimeBright.copy(alpha = 0.25f), RoundedCornerShape(20.dp))
                 .padding(horizontal = 14.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -1102,14 +1093,14 @@ fun MedicationNextAlarmCard(
                 modifier = Modifier
                     .size(46.dp)
                     .clip(CircleShape)
-                    .background(Color(0xFF34A853)),
+                    .background(LimeAccent),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Rounded.Alarm,
                     contentDescription = "Next Alarm",
-                    tint = PureWhite,
-                    modifier = Modifier.size(26.dp)
+                    tint = ForestGreenDeep,
+                    modifier = Modifier.size(25.dp)
                 )
             }
 
@@ -1122,7 +1113,7 @@ fun MedicationNextAlarmCard(
                 Text(
                     text = "Next Alarm",
                     style = MaterialTheme.typography.labelMedium.copy(fontSize = 11.5.sp),
-                    color = PureWhite.copy(alpha = 0.85f)
+                    color = InkSecondary
                 )
                 Text(
                     text = headline,
@@ -1130,7 +1121,7 @@ fun MedicationNextAlarmCard(
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 15.5.sp
                     ),
-                    color = PureWhite,
+                    color = ForestGreenDeep,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -1140,7 +1131,7 @@ fun MedicationNextAlarmCard(
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 12.sp
                     ),
-                    color = LimeBright
+                    color = ForestGreenPrimary
                 )
             }
 
@@ -1150,9 +1141,9 @@ fun MedicationNextAlarmCard(
                 modifier = Modifier.testTag("medicine_master_alarm_switch"),
                 colors = SwitchDefaults.colors(
                     checkedThumbColor = PureWhite,
-                    checkedTrackColor = Color(0xFF3BD15B),
+                    checkedTrackColor = ForestGreenPrimary,
                     uncheckedThumbColor = PureWhite,
-                    uncheckedTrackColor = PureWhite.copy(alpha = 0.28f)
+                    uncheckedTrackColor = Color(0xFFCBD5E1)
                 )
             )
         }
@@ -1225,7 +1216,7 @@ fun AddMedicineCtaSection(
                 fontWeight = FontWeight.Medium,
                 fontSize = 12.sp
             ),
-            color = InkSecondary
+            color = PureWhite.copy(alpha = 0.85f)
         )
     }
 }
@@ -1296,11 +1287,12 @@ private fun MedBottomTab(
     testTag: String,
     onClick: () -> Unit
 ) {
+    val inactiveGrey = Color(0xFF6B7280)
     Column(
         modifier = Modifier
             .minimumInteractiveComponentSize()
-            .clip(RoundedCornerShape(14.dp))
-            .background(if (selected) Color(0xFFE5F6D3) else Color.Transparent)
+            .clip(RoundedCornerShape(16.dp))
+            .background(if (selected) LimeAccent else Color.Transparent)
             .clickable(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 6.dp)
             .testTag(testTag),
@@ -1310,7 +1302,7 @@ private fun MedBottomTab(
         Icon(
             imageVector = icon,
             contentDescription = label,
-            tint = if (selected) ForestGreenDeep else InkSecondary,
+            tint = if (selected) ForestGreenDeep else inactiveGrey,
             modifier = Modifier.size(22.dp)
         )
         Text(
@@ -1319,7 +1311,7 @@ private fun MedBottomTab(
                 fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Medium,
                 fontSize = 11.sp
             ),
-            color = if (selected) ForestGreenDeep else InkSecondary
+            color = if (selected) ForestGreenDeep else inactiveGrey
         )
     }
 }

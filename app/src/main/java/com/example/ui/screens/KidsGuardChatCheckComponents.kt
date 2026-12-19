@@ -1551,11 +1551,10 @@ private fun MetadataRow(
 fun KidsGuardChatBottomNavBar(
     onNavigate: (AppDestination) -> Unit
 ) {
-    val walkPalette = WalkTheme.colors
     Surface(
-        color = walkPalette.navBarSurface,
+        color = PureWhite,
         shadowElevation = 14.dp,
-        border = BorderStroke(1.dp, walkPalette.cardBorder),
+        border = BorderStroke(1.dp, ForestGreenBorder.copy(alpha = 0.65f)),
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
@@ -1623,13 +1622,13 @@ private fun KidsGuardNavTab(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val walkPalette = WalkTheme.colors
-    val activeInk = if (walkPalette.isDark) LimeAccent else ForestGreenDeep
+    val activeInk = ForestGreenDeep
+    val inactiveGrey = Color(0xFF6B7280)
 
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(14.dp),
-        color = Color.Transparent,
+        shape = RoundedCornerShape(16.dp),
+        color = if (selected) LimeAccent else Color.Transparent,
         modifier = modifier.height(54.dp)
     ) {
         Column(
@@ -1639,30 +1638,12 @@ private fun KidsGuardNavTab(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            if (selected) {
-                Surface(
-                    shape = CircleShape,
-                    color = ForestGreenPrimary,
-                    border = BorderStroke(1.5.dp, LimeBright),
-                    modifier = Modifier.size(30.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = icon,
-                            contentDescription = label,
-                            tint = PureWhite,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                }
-            } else {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = label,
-                    tint = walkPalette.inkSecondary,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
+            Icon(
+                imageVector = icon,
+                contentDescription = label,
+                tint = if (selected) activeInk else inactiveGrey,
+                modifier = Modifier.size(21.dp)
+            )
             Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = label,
@@ -1670,7 +1651,7 @@ private fun KidsGuardNavTab(
                     fontSize = 10.sp,
                     fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Medium
                 ),
-                color = if (selected) activeInk else walkPalette.inkSecondary,
+                color = if (selected) activeInk else inactiveGrey,
                 maxLines = 1,
                 softWrap = false,
                 overflow = TextOverflow.Ellipsis

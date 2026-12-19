@@ -468,7 +468,7 @@ fun ParentalControlScreen(
     }
 
     Scaffold(
-        containerColor = ForestGreenDeep,
+        containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = {
             SnackbarHost(
@@ -490,15 +490,6 @@ fun ParentalControlScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(
-                            ForestGreenDeep,
-                            ForestGreenMid,
-                            ForestGreenPrimary
-                        )
-                    )
-                )
         ) {
             Column(
                 modifier = Modifier
@@ -1063,7 +1054,7 @@ private fun ParentalFeatureCard(
     Surface(
         onClick = onClick,
         color = PureWhite,
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(20.dp),
         shadowElevation = 6.dp,
         border = BorderStroke(1.dp, ForestGreenBorder.copy(alpha = 0.55f)),
         modifier = modifier
@@ -1146,11 +1137,10 @@ private fun ParentalBottomNavBar(
     onInsuranceClick: () -> Unit,
     onProfileClick: () -> Unit
 ) {
-    val walkPalette = WalkTheme.colors
     Surface(
-        color = walkPalette.navBarSurface,
+        color = PureWhite,
         shadowElevation = 14.dp,
-        border = BorderStroke(1.dp, walkPalette.cardBorder),
+        border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
@@ -1227,12 +1217,11 @@ private fun ParentalBottomTab(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val walkPalette = WalkTheme.colors
-    val activeInk = if (walkPalette.isDark) LimeAccent else ForestGreenDeep
+    val inactiveColor = Color(0xFF6B7280)
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(14.dp),
-        color = Color.Transparent,
+        shape = RoundedCornerShape(16.dp),
+        color = if (selected) LimeAccent else Color.Transparent,
         modifier = modifier.height(54.dp)
     ) {
         Column(
@@ -1242,30 +1231,12 @@ private fun ParentalBottomTab(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            if (selected) {
-                Surface(
-                    shape = CircleShape,
-                    color = ForestGreenDeep,
-                    border = BorderStroke(1.5.dp, LimeBright),
-                    modifier = Modifier.size(30.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = icon,
-                            contentDescription = label,
-                            tint = PureWhite,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                }
-            } else {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = label,
-                    tint = walkPalette.inkSecondary,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
+            Icon(
+                imageVector = icon,
+                contentDescription = label,
+                tint = if (selected) ForestGreenDeep else inactiveColor,
+                modifier = Modifier.size(21.dp)
+            )
             Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = label,
@@ -1273,7 +1244,7 @@ private fun ParentalBottomTab(
                     fontSize = 9.5.sp,
                     fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Medium
                 ),
-                color = if (selected) activeInk else walkPalette.inkSecondary,
+                color = if (selected) ForestGreenDeep else inactiveColor,
                 maxLines = 1,
                 softWrap = false,
                 overflow = TextOverflow.Ellipsis

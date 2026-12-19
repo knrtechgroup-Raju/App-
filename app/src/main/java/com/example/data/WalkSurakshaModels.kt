@@ -2833,160 +2833,149 @@ data class ChallengeEventsUiState(
         get() = events.filter { it.isJoined }
 }
 
-enum class InsurancePlanFilter(val label: String) {
-    ALL("All"),
-    LIFE("Life"),
-    HEALTH("Health"),
-    TERM("Term"),
-    FAMILY("Family")
+enum class InsurancePlanFilter(val label: String, val labelTe: String) {
+    TERM("Term", "టర్మ్"),
+    WEALTH("Wealth", "వెల్త్"),
+    SAVINGS("Savings", "సేవింగ్స్"),
+    PENSION("Pension", "పెన్షన్"),
+    CHILD("Child", "చైల్డ్")
 }
 
 enum class InsurancePlanIconStyle {
-    SHIELD_FAMILY,
-    HEART_PULSE,
-    HOME_HEART,
-    SENIOR_COUPLE
+    SAMPOORNA_SHIELD,
+    PARAM_WEALTH_SHIELD,
+    MAHA_STAR_SHIELD,
+    FORTUNE_RUPEE_SHIELD,
+    PENSION_UMBRELLA_SHIELD
 }
 
 @Immutable
-data class InsurancePlanStat(
-    val value: String,
-    val label: String
+data class InsuranceFeatureChip(
+    val titleEn: String,
+    val titleTe: String,
+    val iconKey: String
 )
 
 @Immutable
 data class InsuranceProductPlan(
     val id: String,
     val title: String,
+    val titleAccent: String = "",
+    val titleTelugu: String,
     val badgeTag: String,
-    val subtitle: String,
+    val badgeTagTelugu: String,
+    val descriptionEn: String,
+    val descriptionTe: String,
     val categories: Set<InsurancePlanFilter>,
-    val isMostPopular: Boolean = false,
     val iconStyle: InsurancePlanIconStyle,
-    val stat1: InsurancePlanStat,
-    val stat2: InsurancePlanStat,
-    val stat3: InsurancePlanStat,
-    val monthlyPremiumNumeric: Int,
-    val coverAmountLabel: String,
-    val keyBenefits: List<String>,
-    val exclusions: List<String>,
+    val featureChips: List<InsuranceFeatureChip>,
+    val company: String = "TATA AIA Life Insurance",
     val rewardCoins: Int = 145
 ) {
+    val fullTitle: String
+        get() = if (titleAccent.isBlank()) title else "$title $titleAccent"
+
     fun toTataAiaPlan(): TataAiaPlan = TataAiaPlan(
         id = id,
-        name = title,
+        name = fullTitle,
         planCategory = badgeTag,
-        premiumLabel = stat2.value,
-        coverOrIncomeLabel = "${stat1.value} ${stat1.label}",
+        premiumLabel = "TATA AIA Life Plan",
+        coverOrIncomeLabel = featureChips.firstOrNull()?.titleEn.orEmpty(),
         rewardVoucherLabel = "Earn +$rewardCoins WalkSuraksha Voucher Coins",
-        featuresEnglish = keyBenefits.joinToString("\n") { "• $it" },
-        featuresTelugu = "",
-        isFlagship = isMostPopular
+        featuresEnglish = featureChips.joinToString("\n") { "• ${it.titleEn}" },
+        featuresTelugu = featureChips.joinToString("\n") { "• ${it.titleTe}" },
+        isFlagship = id == "sampoorna_raksha_promise"
     )
 }
 
 fun defaultInsuranceProductPlans(): List<InsuranceProductPlan> = listOf(
     InsuranceProductPlan(
-        id = "suraksha_term_life",
-        title = "Suraksha Term Life Plan",
-        badgeTag = "TERM LIFE",
-        subtitle = "Pure protection for your family's future",
-        categories = setOf(InsurancePlanFilter.ALL, InsurancePlanFilter.LIFE, InsurancePlanFilter.TERM),
-        isMostPopular = true,
-        iconStyle = InsurancePlanIconStyle.SHIELD_FAMILY,
-        stat1 = InsurancePlanStat("₹1 Cr", "Life Cover"),
-        stat2 = InsurancePlanStat("₹499/mo*", "Premium"),
-        stat3 = InsurancePlanStat("Up to 99 Yrs", "Coverage Till"),
-        monthlyPremiumNumeric = 499,
-        coverAmountLabel = "₹1 Crore",
-        keyBenefits = listOf(
-            "100% lump-sum life payout to family nominees",
-            "Accidental Death & Terminal Illness rider option",
-            "Tax savings up to ₹1.5L u/s 80C & 10(10D)",
-            "Fast 24-hour dedicated claim settlement support"
-        ),
-        exclusions = listOf(
-            "Suicide within first 12 months of policy inception",
-            "Pre-existing conditions not disclosed at application",
-            "Participation in hazardous sports or illegal acts"
+        id = "sampoorna_raksha_promise",
+        title = "Sampoorna Raksha",
+        titleAccent = "Promise",
+        titleTelugu = "సంపూర్ణ రక్షా ప్రామిస్",
+        badgeTag = "TERM PLAN",
+        badgeTagTelugu = "టర్మ్ ప్లాన్",
+        descriptionEn = "Pure term protection with cover till 100 years for complete family security.",
+        descriptionTe = "100 ఏళ్ల వరకు కవర్ తో పూర్తి కుటుంబ రక్షణ.",
+        categories = setOf(InsurancePlanFilter.TERM),
+        iconStyle = InsurancePlanIconStyle.SAMPOORNA_SHIELD,
+        featureChips = listOf(
+            InsuranceFeatureChip("Cover Till 100 Years", "100 ఏళ్ల వరకు కవర్", "shield"),
+            InsuranceFeatureChip("High Life Cover", "అధిక లైఫ్ కవర్", "heart"),
+            InsuranceFeatureChip("Low Premium", "తక్కువ ప్రీమియం", "rupee")
         ),
         rewardCoins = 145
     ),
     InsuranceProductPlan(
-        id = "healthy_family_health",
-        title = "Healthy Family Health Plan",
-        badgeTag = "HEALTH",
-        subtitle = "Complete health cover for you & your family",
-        categories = setOf(InsurancePlanFilter.ALL, InsurancePlanFilter.HEALTH, InsurancePlanFilter.FAMILY),
-        isMostPopular = false,
-        iconStyle = InsurancePlanIconStyle.HEART_PULSE,
-        stat1 = InsurancePlanStat("₹5 Lakh", "Sum Insured"),
-        stat2 = InsurancePlanStat("₹899/mo*", "Premium"),
-        stat3 = InsurancePlanStat("4 Members", "Family Cover"),
-        monthlyPremiumNumeric = 899,
-        coverAmountLabel = "₹5 Lakh (Floater)",
-        keyBenefits = listOf(
-            "Cashless hospitalization across 12,000+ hospitals",
-            "Pre & post-hospitalization expenses (60 & 90 days)",
-            "Free annual preventive health checkup for family",
-            "No-Claim Bonus up to 100% sum insured boost"
-        ),
-        exclusions = listOf(
-            "24-month waiting period for listed pre-existing illnesses",
-            "Cosmetic, dental aesthetics & non-medical consumables",
-            "Initial 30-day waiting period (except accidents)"
+        id = "param_raksha_life_pro_plus",
+        title = "Param Raksha Life Pro+",
+        titleAccent = "",
+        titleTelugu = "పరమ్ రక్షా లైఫ్ ప్రో+",
+        badgeTag = "WEALTH + PROTECTION",
+        badgeTagTelugu = "వెల్త్ + రక్షణ",
+        descriptionEn = "Wealth plus protection plan to grow your money while keeping family safe.",
+        descriptionTe = "సంపద పెంపు + కుటుంబ రక్షణ ఒకే ప్లాన్ లో.",
+        categories = setOf(InsurancePlanFilter.WEALTH, InsurancePlanFilter.CHILD),
+        iconStyle = InsurancePlanIconStyle.PARAM_WEALTH_SHIELD,
+        featureChips = listOf(
+            InsuranceFeatureChip("Wealth + Protection", "సంపద + రక్షణ", "trend"),
+            InsuranceFeatureChip("Flexible Payouts", "ఫ్లెక్సిబుల్ పేఅవుట్స్", "gift"),
+            InsuranceFeatureChip("Life Cover", "లైఫ్ కవర్", "shield")
         ),
         rewardCoins = 145
     ),
     InsuranceProductPlan(
-        id = "family_protector_life",
-        title = "Family Protector Life Plan",
-        badgeTag = "LIFE + HEALTH",
-        subtitle = "Life cover + health benefits in one plan",
-        categories = setOf(InsurancePlanFilter.ALL, InsurancePlanFilter.LIFE, InsurancePlanFilter.HEALTH, InsurancePlanFilter.FAMILY),
-        isMostPopular = false,
-        iconStyle = InsurancePlanIconStyle.HOME_HEART,
-        stat1 = InsurancePlanStat("₹50 Lakh", "Life Cover"),
-        stat2 = InsurancePlanStat("₹799/mo*", "Premium"),
-        stat3 = InsurancePlanStat("Health Add-on", "Included"),
-        monthlyPremiumNumeric = 799,
-        coverAmountLabel = "₹50 Lakh + Health",
-        keyBenefits = listOf(
-            "Dual Life Protection + Critical Illness hospital benefit",
-            "Premium waiver on accidental disability",
-            "Child education protection milestone payout",
-            "Zero medical paperwork for eligible healthy walkers"
-        ),
-        exclusions = listOf(
-            "90-day survival clause on critical illness rider",
-            "Self-inflicted injury or undisclosed medical history",
-            "War, nuclear hazard, or unapproved experimental care"
+        id = "maha_raksha_supreme_select",
+        title = "Maha Raksha",
+        titleAccent = "Supreme Select",
+        titleTelugu = "మహా రక్షా సుప్రీం సెలెక్ట్",
+        badgeTag = "TERM PLAN",
+        badgeTagTelugu = "టర్మ్ ప్లాన్",
+        descriptionEn = "Enhanced term plan with critical illness & accident benefit options.",
+        descriptionTe = "క్రిటికల్ ఇల్నెస్ & యాక్సిడెంట్ బెనిఫిట్ ఎంపికలతో.",
+        categories = setOf(InsurancePlanFilter.TERM),
+        iconStyle = InsurancePlanIconStyle.MAHA_STAR_SHIELD,
+        featureChips = listOf(
+            InsuranceFeatureChip("High Protection", "అధిక రక్షణ", "shield"),
+            InsuranceFeatureChip("Critical Illness Option", "క్రిటికల్ ఇల్నెస్ ఆప్షన్", "plus"),
+            InsuranceFeatureChip("Accident Benefit", "యాక్సిడెంట్ బెనిఫిట్", "car")
         ),
         rewardCoins = 145
     ),
     InsuranceProductPlan(
-        id = "senior_suraksha_plan",
-        title = "Senior Suraksha Plan",
-        badgeTag = "SENIOR CARE",
-        subtitle = "Special care & support after 60",
-        categories = setOf(InsurancePlanFilter.ALL, InsurancePlanFilter.HEALTH, InsurancePlanFilter.FAMILY),
-        isMostPopular = false,
-        iconStyle = InsurancePlanIconStyle.SENIOR_COUPLE,
-        stat1 = InsurancePlanStat("₹10 Lakh", "Health Cover"),
-        stat2 = InsurancePlanStat("₹1,299/mo*", "Premium"),
-        stat3 = InsurancePlanStat("Lifetime", "Renewable"),
-        monthlyPremiumNumeric = 1299,
-        coverAmountLabel = "₹10 Lakh (Senior)",
-        keyBenefits = listOf(
-            "Covers ages 60–80 with lifetime renewal guarantee",
-            "Home nursing, physiotherapy & daycare procedures",
-            "Dedicated 24/7 Senior Care Tele-doctor & ambulance",
-            "Automatic 100% restoration of sum insured once a year"
+        id = "fortune_guarantee_plus",
+        title = "Fortune Guarantee Plus",
+        titleAccent = "",
+        titleTelugu = "ఫార్చ్యూన్ గ్యారెంటీ ప్లస్",
+        badgeTag = "GUARANTEED INCOME",
+        badgeTagTelugu = "హామీగల ఆదాయం",
+        descriptionEn = "Guaranteed income for your future goals, no market risk.",
+        descriptionTe = "మీ భవిష్యత్ లక్ష్యాలకు హామీగల ఆదాయం, మార్కెట్ రిస్క్ లేకుండా.",
+        categories = setOf(InsurancePlanFilter.SAVINGS, InsurancePlanFilter.CHILD),
+        iconStyle = InsurancePlanIconStyle.FORTUNE_RUPEE_SHIELD,
+        featureChips = listOf(
+            InsuranceFeatureChip("Guaranteed Returns", "హామీగల రిటర్న్స్", "lock"),
+            InsuranceFeatureChip("Regular Income", "రెగ్యులర్ ఆదాయం", "calendar"),
+            InsuranceFeatureChip("No Market Risk", "మార్కెట్ రిస్క్ లేదు", "shield")
         ),
-        exclusions = listOf(
-            "12–24 month waiting period on pre-existing ailments",
-            "Non-allopathic experimental or unproven treatments",
-            "Routine outpatient spectacles or hearing-aid repairs"
+        rewardCoins = 145
+    ),
+    InsuranceProductPlan(
+        id = "smart_pension_secure",
+        title = "Smart Pension Secure",
+        titleAccent = "",
+        titleTelugu = "స్మార్ట్ పెన్షన్ సెక్యూర్",
+        badgeTag = "PENSION PLAN",
+        badgeTagTelugu = "పెన్షన్ ప్లాన్",
+        descriptionEn = "Secure retirement with lifelong pension income.",
+        descriptionTe = "జీవితాంతం పెన్షన్ ఆదాయంతో సురక్షిత రిటైర్మెంట్.",
+        categories = setOf(InsurancePlanFilter.PENSION),
+        iconStyle = InsurancePlanIconStyle.PENSION_UMBRELLA_SHIELD,
+        featureChips = listOf(
+            InsuranceFeatureChip("Lifelong Pension", "జీవితాంతం పెన్షన్", "umbrella"),
+            InsuranceFeatureChip("Retire Securely", "సురక్షిత రిటైర్మెంట్", "clock"),
+            InsuranceFeatureChip("Family Support", "కుటుంబ మద్దతు", "heart")
         ),
         rewardCoins = 145
     )

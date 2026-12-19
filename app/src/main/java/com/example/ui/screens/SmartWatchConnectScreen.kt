@@ -161,7 +161,7 @@ fun SmartWatchConnectScreen(
     val isDisconnected = watchState.connectionStatus == WatchConnectionStatus.DISCONNECTED
 
     Scaffold(
-        containerColor = ForestGreenDeep,
+        containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = {
@@ -177,11 +177,6 @@ fun SmartWatchConnectScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(ForestGreenDeep, ForestGreenMid, ForestGreenPrimary, ForestGreenDeep)
-                    )
-                )
                 .padding(innerPadding)
         ) {
             Column(
@@ -323,7 +318,7 @@ fun SmartWatchConnectScreen(
                     )
 
                     // 5. Big Lime Green Gradient CTA Button: "Connect Smart Watch ->" with Link icon
-                    val ctaShape = RoundedCornerShape(18.dp)
+                    val ctaShape = RoundedCornerShape(50)
                     Surface(
                         shape = ctaShape,
                         shadowElevation = 6.dp,
@@ -334,7 +329,7 @@ fun SmartWatchConnectScreen(
                             .clip(ctaShape)
                             .background(
                                 Brush.horizontalGradient(
-                                    colors = listOf(LimeAccent, LimeBright, Color(0xFF63C644))
+                                    colors = listOf(LimeAccent, LimeBright)
                                 )
                             )
                             .clickable {

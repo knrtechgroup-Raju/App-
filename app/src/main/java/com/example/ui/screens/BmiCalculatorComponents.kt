@@ -898,12 +898,11 @@ private fun BmiNavTab(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val walkPalette = WalkTheme.colors
+    val inactiveGrey = Color(0xFF6B7280)
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(16.dp),
-        color = if (selected) ForestGreenDeep else Color.Transparent,
-        shadowElevation = if (selected) 4.dp else 0.dp,
+        color = if (selected) LimeAccent else Color.Transparent,
         modifier = modifier.height(54.dp)
     ) {
         Column(
@@ -916,7 +915,7 @@ private fun BmiNavTab(
             Icon(
                 imageVector = icon,
                 contentDescription = label,
-                tint = if (selected) PureWhite else walkPalette.inkSecondary,
+                tint = if (selected) ForestGreenDeep else inactiveGrey,
                 modifier = Modifier.size(22.dp)
             )
             Spacer(modifier = Modifier.height(2.dp))
@@ -926,7 +925,7 @@ private fun BmiNavTab(
                     fontSize = 10.sp,
                     fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Medium
                 ),
-                color = if (selected) PureWhite else walkPalette.inkSecondary,
+                color = if (selected) ForestGreenDeep else inactiveGrey,
                 maxLines = 1,
                 softWrap = false,
                 overflow = TextOverflow.Ellipsis

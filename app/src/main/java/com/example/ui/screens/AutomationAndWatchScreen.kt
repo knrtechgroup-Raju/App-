@@ -153,7 +153,7 @@ fun AutomationAndWatchScreen(
     val walkPalette = WalkTheme.colors
 
     Scaffold(
-        containerColor = walkPalette.canvasBg,
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = { SnackbarHost(snackbarHostState, modifier = Modifier.navigationBarsPadding()) },
         topBar = {
@@ -185,7 +185,7 @@ fun AutomationAndWatchScreen(
                 val watch = uiState.smartWatchSnapshot
                 Card(
                     shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = walkPalette.cardSurface),
+                    colors = CardDefaults.cardColors(containerColor = PureWhite),
                     border = BorderStroke(1.dp, walkPalette.cardBorder)
                 ) {
                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {

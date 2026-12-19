@@ -1,6 +1,7 @@
 package com.example.ui.screens
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -12,7 +13,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -27,45 +27,55 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.DirectionsWalk
-import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.rounded.TrendingUp
+import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.rounded.AccountBalanceWallet
-import androidx.compose.material.icons.rounded.AddBox
+import androidx.compose.material.icons.rounded.AddCircleOutline
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.BeachAccess
-import androidx.compose.material.icons.rounded.CalendarToday
+import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.CardGiftcard
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Elderly
+import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.CurrencyRupee
+import androidx.compose.material.icons.rounded.DirectionsCar
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Groups
-import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.LocalHospital
-import androidx.compose.material.icons.rounded.MonitorHeart
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Psychology
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.Star
-import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
@@ -73,128 +83,322 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.data.AppDestination
+import com.example.data.InsuranceFeatureChip
 import com.example.data.InsurancePlanFilter
 import com.example.data.InsurancePlanIconStyle
 import com.example.data.InsuranceProductPlan
 import com.example.ui.theme.ForestGreenDeep
-import com.example.ui.theme.ForestGreenPrimary
-import com.example.ui.theme.InkMuted
 import com.example.ui.theme.InkPrimary
 import com.example.ui.theme.InkSecondary
-import com.example.ui.theme.LimeAccent
 import com.example.ui.theme.LimeBright
 import com.example.ui.theme.LimeDeepInk
 import com.example.ui.theme.PureWhite
-import com.example.ui.theme.RefGold
+import kotlinx.coroutines.launch
 
-private val PopularGoldStart = Color(0xFFFCD34D)
-private val PopularGoldEnd = Color(0xFFF59E0B)
-private val CardDivider = Color(0xFFE6EEE9)
-private val StatGreen = Color(0xFF16A34A)
-private val StatBlue = Color(0xFF1D8BF1)
-private val PurpleCare = Color(0xFF7C3AED)
+val TataDarkGreenTop = Color(0xFF0A3D2A)
+val TataDarkGreenMid = Color(0xFF0F5C3F)
+val TataDarkGreenBottom = Color(0xFF093927)
+private val TataTealBadge = Color(0xFF0E7154)
+private val TataMintChipBg = Color(0xFFF1F8F4)
+private val TataMintChipBorder = Color(0xFFD9EAE0)
+private val TataTitleInk = Color(0xFF0A3626)
+private val TataTitleAccent = Color(0xFF479D35)
+private val TataBlueBrand = Color(0xFF1A57A3)
+private val TataAiaCrimson = Color(0xFFD31145)
 
 @Composable
-fun InsuranceTopHeaderBar(
+fun TataAiaTopBar(
     hasAlerts: Boolean,
-    onBack: () -> Unit,
-    onShieldClick: () -> Unit,
-    onBellClick: () -> Unit
+    onLogoClick: () -> Unit,
+    onBellClick: () -> Unit,
+    onProfileClick: () -> Unit
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .statusBarsPadding()
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .padding(horizontal = 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
         Row(
+            modifier = Modifier
+                .minimumInteractiveComponentSize()
+                .clip(RoundedCornerShape(14.dp))
+                .clickable(onClick = onLogoClick)
+                .padding(end = 6.dp)
+                .testTag("tata_aia_brand_header"),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            IconButton(
-                onClick = onBack,
-                modifier = Modifier
-                    .size(48.dp)
-                    .clip(CircleShape)
-                    .background(PureWhite.copy(alpha = 0.14f))
-                    .testTag("plans_back_button")
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                    contentDescription = "Back",
-                    tint = PureWhite
+            WalkSurakshaShieldFootprintLogo(modifier = Modifier.size(44.dp))
+
+            Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                Text(
+                    text = buildAnnotatedString {
+                        withStyle(SpanStyle(color = PureWhite, fontWeight = FontWeight.ExtraBold)) {
+                            append("Walk")
+                        }
+                        withStyle(SpanStyle(color = LimeBright, fontWeight = FontWeight.ExtraBold)) {
+                            append("Suraksha")
+                        }
+                    },
+                    fontSize = 20.sp,
+                    lineHeight = 22.sp,
+                    maxLines = 1
+                )
+                Text(
+                    text = "నడవండి • రక్షించుకోండి",
+                    fontSize = 10.5.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = PureWhite.copy(alpha = 0.92f),
+                    lineHeight = 13.sp,
+                    maxLines = 1
+                )
+                Text(
+                    text = "Walk • Stay Protected",
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = PureWhite.copy(alpha = 0.78f),
+                    lineHeight = 12.sp,
+                    maxLines = 1
                 )
             }
-
-            Text(
-                text = "Insurance Plans",
-                style = MaterialTheme.typography.titleLarge.copy(
-                    fontWeight = FontWeight.ExtraBold,
-                    fontSize = 20.sp
-                ),
-                color = PureWhite,
-                maxLines = 1
-            )
         }
 
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            IconButton(
-                onClick = onShieldClick,
-                modifier = Modifier
-                    .size(48.dp)
-                    .testTag("plans_promise_badge_btn")
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(36.dp)
-                        .clip(CircleShape)
-                        .background(PureWhite.copy(alpha = 0.14f))
-                        .border(1.2.dp, LimeBright.copy(alpha = 0.6f), CircleShape),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.VerifiedUser,
-                        contentDescription = "WalkSuraksha Promise",
-                        tint = LimeBright,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-            }
-
             Box(contentAlignment = Alignment.Center) {
                 IconButton(
                     onClick = onBellClick,
-                    modifier = Modifier
-                        .size(48.dp)
-                        .testTag("plans_alerts_bell_btn")
+                    modifier = Modifier.testTag("plans_alerts_bell_btn")
                 ) {
                     Icon(
                         imageVector = Icons.Outlined.Notifications,
                         contentDescription = "Insurance Alerts",
                         tint = PureWhite,
-                        modifier = Modifier.size(23.dp)
+                        modifier = Modifier.size(25.dp)
                     )
                 }
                 if (hasAlerts) {
                     Box(
                         modifier = Modifier
                             .align(Alignment.TopEnd)
-                            .offset(x = (-10).dp, y = 10.dp)
+                            .offset(x = (-10).dp, y = 11.dp)
                             .size(9.dp)
                             .clip(CircleShape)
                             .background(Color(0xFFEF4444))
-                            .border(1.5.dp, ForestGreenDeep, CircleShape)
+                            .border(1.5.dp, TataDarkGreenTop, CircleShape)
+                    )
+                }
+            }
+
+            Box(
+                modifier = Modifier
+                    .minimumInteractiveComponentSize()
+                    .size(48.dp)
+                    .clickable(onClick = onProfileClick)
+                    .testTag("plans_profile_avatar_btn"),
+                contentAlignment = Alignment.Center
+            ) {
+                Image(
+                    painter = painterResource(id = R.drawable.img_ramesh_avatar_1797412449484),
+                    contentDescription = "Profile",
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .border(2.dp, PureWhite.copy(alpha = 0.85f), CircleShape)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun WalkSurakshaShieldFootprintLogo(modifier: Modifier = Modifier) {
+    Canvas(modifier = modifier) {
+        val w = size.width
+        val h = size.height
+        val shieldPath = Path().apply {
+            moveTo(w * 0.50f, h * 0.06f)
+            lineTo(w * 0.88f, h * 0.20f)
+            cubicTo(w * 0.88f, h * 0.58f, w * 0.72f, h * 0.82f, w * 0.50f, h * 0.94f)
+            cubicTo(w * 0.28f, h * 0.82f, w * 0.12f, h * 0.58f, w * 0.12f, h * 0.20f)
+            close()
+        }
+        drawPath(
+            path = shieldPath,
+            brush = Brush.verticalGradient(
+                listOf(Color(0xFF288D48), Color(0xFF0E4D2D))
+            )
+        )
+        drawPath(
+            path = shieldPath,
+            color = PureWhite.copy(alpha = 0.9f),
+            style = Stroke(width = w * 0.055f, cap = StrokeCap.Round)
+        )
+        // Left footprint oval
+        drawOval(
+            color = PureWhite,
+            topLeft = Offset(w * 0.30f, h * 0.36f),
+            size = Size(w * 0.15f, h * 0.26f)
+        )
+        drawOval(
+            color = PureWhite,
+            topLeft = Offset(w * 0.32f, h * 0.64f),
+            size = Size(w * 0.11f, h * 0.10f)
+        )
+        // Right footprint oval
+        drawOval(
+            color = LimeBright,
+            topLeft = Offset(w * 0.54f, h * 0.30f),
+            size = Size(w * 0.15f, h * 0.26f)
+        )
+        drawOval(
+            color = LimeBright,
+            topLeft = Offset(w * 0.56f, h * 0.58f),
+            size = Size(w * 0.11f, h * 0.10f)
+        )
+    }
+}
+
+@Composable
+fun TataAiaHeroSection(
+    onBadgeClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 14.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.Top
+    ) {
+        // Left Bilingual Title & TATA AIA Headline
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Text(
+                text = "Insurance Plans",
+                style = MaterialTheme.typography.headlineSmall.copy(
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 25.sp,
+                    lineHeight = 29.sp
+                ),
+                color = PureWhite
+            )
+            Text(
+                text = "బీమా ప్లాన్లు",
+                style = MaterialTheme.typography.headlineSmall.copy(
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 24.sp,
+                    lineHeight = 28.sp
+                ),
+                color = LimeBright
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = "TATA AIA Life Insurance Plans",
+                style = MaterialTheme.typography.titleSmall.copy(
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 14.sp
+                ),
+                color = PureWhite
+            )
+            Text(
+                text = "టాటా AIA లైఫ్ ఇన్సూరెన్స్ ప్లాన్లు",
+                style = MaterialTheme.typography.bodyMedium.copy(
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 12.5.sp
+                ),
+                color = PureWhite.copy(alpha = 0.92f)
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = "Choose protection for every stage of life",
+                style = MaterialTheme.typography.bodySmall.copy(
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Medium
+                ),
+                color = PureWhite.copy(alpha = 0.88f)
+            )
+            Text(
+                text = "జీవితంలోని ప్రతి దశకు రక్షణను ఎంచుకోండి",
+                style = MaterialTheme.typography.bodySmall.copy(
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Medium
+                ),
+                color = PureWhite.copy(alpha = 0.85f)
+            )
+        }
+
+        // Right: TATA AIA Badge Card + Only TATA AIA Label + Verified Shield
+        Column(
+            modifier = Modifier.width(148.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            TataAiaBadgeCard(
+                onClick = onBadgeClick,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Text(
+                text = "Only TATA AIA Life Plans",
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 10.5.sp
+                ),
+                color = PureWhite,
+                textAlign = TextAlign.Center
+            )
+            Text(
+                text = "కేవలం TATA AIA ప్లాన్లు",
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 10.sp
+                ),
+                color = LimeBright,
+                textAlign = TextAlign.Center
+            )
+
+            Box(
+                modifier = Modifier
+                    .size(54.dp)
+                    .clip(CircleShape)
+                    .background(
+                        Brush.radialGradient(
+                            listOf(LimeBright.copy(alpha = 0.35f), Color.Transparent)
+                        )
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(Color(0xFF81E05A), Color(0xFF2FA14A))
+                            )
+                        )
+                        .border(1.5.dp, PureWhite.copy(alpha = 0.9f), RoundedCornerShape(14.dp)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.VerifiedUser,
+                        contentDescription = "Only TATA AIA Life Plans Verified",
+                        tint = PureWhite,
+                        modifier = Modifier.size(26.dp)
                     )
                 }
             }
@@ -203,149 +407,121 @@ fun InsuranceTopHeaderBar(
 }
 
 @Composable
-fun InsuranceHeroFamilyBanner(
-    onPromiseClick: () -> Unit,
+private fun TataAiaBadgeCard(
+    onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Surface(
+        onClick = onClick,
         modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 14.dp),
-        shape = RoundedCornerShape(22.dp),
-        color = Color.Transparent,
+            .minimumInteractiveComponentSize()
+            .testTag("tata_aia_badge_card"),
+        shape = RoundedCornerShape(14.dp),
+        color = PureWhite,
         shadowElevation = 6.dp,
-        border = BorderStroke(1.dp, LimeBright.copy(alpha = 0.42f))
+        border = BorderStroke(1.dp, Color(0xFFDDEEE4))
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(170.dp)
-                .background(
-                    Brush.horizontalGradient(
-                        colors = listOf(
-                            Color(0xFF0B452F),
-                            Color(0xFF136846),
-                            Color(0xFF197B53)
-                        )
-                    )
-                )
-        ) {
-            // Right Side: Happy Indian Family Photo smoothly blended into the emerald gradient
-            Box(
-                modifier = Modifier
-                    .align(Alignment.CenterEnd)
-                    .fillMaxWidth(0.56f)
-                    .fillMaxHeight()
+        Column(modifier = Modifier.padding(horizontal = 8.dp, vertical = 7.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceEvenly
             ) {
-                Image(
-                    painter = painterResource(id = R.drawable.img_indian_family_insurance_1797363932816),
-                    contentDescription = "Happy Indian Family",
-                    contentScale = ContentScale.Crop,
-                    alignment = Alignment.TopCenter,
-                    modifier = Modifier.fillMaxSize()
-                )
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(
-                            Brush.horizontalGradient(
-                                colors = listOf(
-                                    Color(0xFF136846),
-                                    Color(0xFF136846).copy(alpha = 0.55f),
-                                    Color.Transparent
-                                )
-                            )
+                // TATA Mark
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Canvas(modifier = Modifier.size(width = 30.dp, height = 16.dp)) {
+                        drawOval(
+                            color = TataBlueBrand,
+                            topLeft = Offset(1.dp.toPx(), 1.dp.toPx()),
+                            size = Size(size.width - 2.dp.toPx(), size.height - 2.dp.toPx()),
+                            style = Stroke(width = 2.dp.toPx())
                         )
-                )
-            }
-
-            // Left Content: Headlines + WalkSuraksha Promise Pill
-            Column(
-                modifier = Modifier
-                    .align(Alignment.CenterStart)
-                    .fillMaxWidth(0.64f)
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
-                verticalArrangement = Arrangement.SpaceBetween
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text(
-                        text = "PROTECT YOUR FAMILY",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = FontWeight.ExtraBold,
-                            fontSize = 11.sp,
-                            letterSpacing = 0.8.sp
-                        ),
-                        color = LimeBright
-                    )
-
-                    Text(
-                        text = buildAnnotatedString {
-                            withStyle(SpanStyle(color = PureWhite, fontWeight = FontWeight.ExtraBold)) {
-                                append("Live ")
-                            }
-                            withStyle(SpanStyle(color = LimeBright, fontWeight = FontWeight.ExtraBold)) {
-                                append("Worry Free")
-                            }
-                        },
-                        style = MaterialTheme.typography.headlineSmall.copy(
-                            fontSize = 23.sp,
-                            lineHeight = 27.sp
-                        ),
-                        maxLines = 1
-                    )
-
-                    Text(
-                        text = "Life • Health • Term Plans for Every Need",
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            fontSize = 11.5.sp,
-                            fontWeight = FontWeight.Medium
-                        ),
-                        color = PureWhite.copy(alpha = 0.90f),
-                        maxLines = 2
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(10.dp))
-
-                Surface(
-                    onClick = onPromiseClick,
-                    shape = RoundedCornerShape(50),
-                    color = Color(0xFF0A3D2A).copy(alpha = 0.88f),
-                    border = BorderStroke(1.dp, LimeBright.copy(alpha = 0.45f)),
-                    modifier = Modifier.minimumInteractiveComponentSize()
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.VerifiedUser,
-                            contentDescription = null,
-                            tint = LimeBright,
-                            modifier = Modifier.size(15.dp)
+                        drawLine(
+                            color = TataBlueBrand,
+                            start = Offset(size.width * 0.25f, size.height * 0.34f),
+                            end = Offset(size.width * 0.75f, size.height * 0.34f),
+                            strokeWidth = 2.2.dp.toPx(),
+                            cap = StrokeCap.Round
                         )
-                        Text(
-                            text = "WalkSuraksha Promise",
-                            style = MaterialTheme.typography.labelMedium.copy(
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 11.5.sp
-                            ),
-                            color = PureWhite
+                        drawLine(
+                            color = TataBlueBrand,
+                            start = Offset(size.width * 0.50f, size.height * 0.34f),
+                            end = Offset(size.width * 0.50f, size.height * 0.85f),
+                            strokeWidth = 2.2.dp.toPx(),
+                            cap = StrokeCap.Round
                         )
                     }
+                    Text(
+                        text = "TATA",
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.Black,
+                        color = TataBlueBrand,
+                        letterSpacing = 0.6.sp
+                    )
                 }
+
+                Box(
+                    modifier = Modifier
+                        .width(1.dp)
+                        .height(28.dp)
+                        .background(Color(0xFFE0E7E3))
+                )
+
+                // AIA Life Insurance Mark
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        text = "AIA",
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Black,
+                        color = TataAiaCrimson,
+                        lineHeight = 15.sp
+                    )
+                    Text(
+                        text = "Life Insurance",
+                        fontSize = 7.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = InkPrimary,
+                        lineHeight = 9.sp
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(4.dp))
+            HorizontalDivider(color = Color(0xFFE8EFEA), thickness = 0.8.dp)
+            Spacer(modifier = Modifier.height(3.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = "Life Insurance • Tata AIA",
+                    fontSize = 7.8.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = InkSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Icon(
+                    imageVector = Icons.Rounded.VerifiedUser,
+                    contentDescription = null,
+                    tint = Color(0xFF16A34A),
+                    modifier = Modifier.size(11.dp)
+                )
             }
         }
     }
 }
 
 @Composable
-fun InsuranceFiltersBar(
-    selectedFilter: InsurancePlanFilter,
-    onSelectFilter: (InsurancePlanFilter) -> Unit,
-    onSortClick: () -> Unit
+fun TataAiaCategoriesRow(
+    activeFilter: InsurancePlanFilter?,
+    onSelectFilter: (InsurancePlanFilter) -> Unit
 ) {
+    val scrollState = rememberScrollState()
+    val scope = rememberCoroutineScope()
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -355,77 +531,93 @@ fun InsuranceFiltersBar(
         Row(
             modifier = Modifier
                 .weight(1f)
-                .horizontalScroll(rememberScrollState()),
+                .horizontalScroll(scrollState),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             InsurancePlanFilter.entries.forEach { filter ->
-                val isSelected = selectedFilter == filter
-                val icon = when (filter) {
-                    InsurancePlanFilter.ALL -> Icons.Rounded.VerifiedUser
-                    InsurancePlanFilter.LIFE -> Icons.Rounded.MonitorHeart
-                    InsurancePlanFilter.HEALTH -> Icons.Rounded.AddBox
-                    InsurancePlanFilter.TERM -> Icons.Rounded.BeachAccess
-                    InsurancePlanFilter.FAMILY -> Icons.Rounded.Groups
+                // On initial load (activeFilter == null), highlight Term in bright Lime matching reference while keeping all 5 plans visible
+                val isHighlighted = if (activeFilter == null) {
+                    filter == InsurancePlanFilter.TERM
+                } else {
+                    activeFilter == filter
                 }
+                val icon = when (filter) {
+                    InsurancePlanFilter.TERM -> Icons.Rounded.VerifiedUser
+                    InsurancePlanFilter.WEALTH -> Icons.AutoMirrored.Rounded.TrendingUp
+                    InsurancePlanFilter.SAVINGS -> Icons.Rounded.AccountBalanceWallet
+                    InsurancePlanFilter.PENSION -> Icons.Rounded.BeachAccess
+                    InsurancePlanFilter.CHILD -> Icons.Rounded.Groups
+                }
+
                 Surface(
                     onClick = { onSelectFilter(filter) },
                     shape = RoundedCornerShape(14.dp),
-                    color = if (isSelected) ForestGreenPrimary else PureWhite,
+                    color = if (isHighlighted) LimeBright else Color(0xFF0A3927).copy(alpha = 0.72f),
                     border = BorderStroke(
-                        1.dp,
-                        if (isSelected) ForestGreenPrimary else Color(0xFFD5E4DA)
+                        width = 1.dp,
+                        color = if (isHighlighted) LimeBright else PureWhite.copy(alpha = 0.25f)
                     ),
-                    shadowElevation = if (isSelected) 3.dp else 1.dp,
+                    shadowElevation = if (isHighlighted) 4.dp else 0.dp,
                     modifier = Modifier
                         .minimumInteractiveComponentSize()
                         .testTag("filter_chip_${filter.name.lowercase()}")
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 13.dp, vertical = 9.dp),
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        horizontalArrangement = Arrangement.spacedBy(7.dp)
                     ) {
                         Icon(
                             imageVector = icon,
                             contentDescription = null,
-                            tint = if (isSelected) PureWhite else ForestGreenPrimary,
-                            modifier = Modifier.size(16.dp)
+                            tint = if (isHighlighted) LimeDeepInk else PureWhite,
+                            modifier = Modifier.size(18.dp)
                         )
-                        Text(
-                            text = filter.label,
-                            style = MaterialTheme.typography.labelLarge.copy(
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 13.sp
-                            ),
-                            color = if (isSelected) PureWhite else InkPrimary
-                        )
+                        Column {
+                            Text(
+                                text = filter.label,
+                                fontSize = 12.5.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = if (isHighlighted) LimeDeepInk else PureWhite,
+                                lineHeight = 14.sp
+                            )
+                            Text(
+                                text = filter.labelTe,
+                                fontSize = 10.5.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = if (isHighlighted) LimeDeepInk.copy(alpha = 0.85f) else PureWhite.copy(alpha = 0.88f),
+                                lineHeight = 12.sp
+                            )
+                        }
                     }
                 }
             }
         }
 
-        Spacer(modifier = Modifier.width(8.dp))
+        Spacer(modifier = Modifier.width(6.dp))
 
         IconButton(
-            onClick = onSortClick,
-            modifier = Modifier
-                .size(48.dp)
-                .testTag("insurance_sort_btn")
+            onClick = {
+                scope.launch {
+                    scrollState.animateScrollTo((scrollState.value + 220).coerceAtMost(scrollState.maxValue))
+                }
+            },
+            modifier = Modifier.testTag("categories_scroll_next_btn")
         ) {
             Box(
                 modifier = Modifier
-                    .size(40.dp)
+                    .size(34.dp)
                     .clip(CircleShape)
-                    .background(PureWhite)
-                    .border(1.dp, Color(0xFFD5E4DA), CircleShape),
+                    .background(Color(0xFF0A3927).copy(alpha = 0.82f))
+                    .border(1.dp, PureWhite.copy(alpha = 0.28f), CircleShape),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    imageVector = Icons.Rounded.Tune,
-                    contentDescription = "Sort & Filter Plans",
-                    tint = InkPrimary,
-                    modifier = Modifier.size(19.dp)
+                    imageVector = Icons.Rounded.ChevronRight,
+                    contentDescription = "More categories",
+                    tint = PureWhite,
+                    modifier = Modifier.size(20.dp)
                 )
             }
         }
@@ -433,511 +625,504 @@ fun InsuranceFiltersBar(
 }
 
 @Composable
-fun InsurancePlanProductCard(
+fun TataAiaPlanCard(
     plan: InsuranceProductPlan,
-    isSelectedForCompare: Boolean,
-    onToggleCompare: () -> Unit,
+    onCardClick: () -> Unit,
     onGetQuote: () -> Unit
 ) {
-    val badgeBg: Color
-    val badgeText: Color
-    val iconGradient: List<Color>
-    val mainIcon: ImageVector
-    val statColors: List<Color>
-
-    when (plan.iconStyle) {
-        InsurancePlanIconStyle.SHIELD_FAMILY -> {
-            badgeBg = Color(0xFFDCFCE7)
-            badgeText = Color(0xFF15803D)
-            iconGradient = listOf(Color(0xFF0A4D31), Color(0xFF16A34A))
-            mainIcon = Icons.Rounded.Shield
-            statColors = listOf(StatGreen, StatGreen, StatGreen)
-        }
-        InsurancePlanIconStyle.HEART_PULSE -> {
-            badgeBg = Color(0xFFDCFCE7)
-            badgeText = Color(0xFF15803D)
-            iconGradient = listOf(Color(0xFF0F766E), Color(0xFF10B981))
-            mainIcon = Icons.Rounded.MonitorHeart
-            statColors = listOf(StatGreen, StatGreen, StatGreen)
-        }
-        InsurancePlanIconStyle.HOME_HEART -> {
-            badgeBg = Color(0xFFDBEAFE)
-            badgeText = Color(0xFF1D4ED8)
-            iconGradient = listOf(Color(0xFF1D4ED8), Color(0xFF3B82F6))
-            mainIcon = Icons.Rounded.Home
-            statColors = listOf(StatBlue, StatGreen, StatGreen)
-        }
-        InsurancePlanIconStyle.SENIOR_COUPLE -> {
-            badgeBg = Color(0xFFF3E8FF)
-            badgeText = Color(0xFF6D28D9)
-            iconGradient = listOf(Color(0xFF6D28D9), Color(0xFF9333EA))
-            mainIcon = Icons.Rounded.Elderly
-            statColors = listOf(StatGreen, StatGreen, PurpleCare)
-        }
-    }
-
-    val statIcons = when (plan.iconStyle) {
-        InsurancePlanIconStyle.SHIELD_FAMILY -> listOf(
-            Icons.Rounded.VerifiedUser,
-            Icons.Rounded.CalendarToday,
-            Icons.Rounded.Schedule
-        )
-        InsurancePlanIconStyle.HEART_PULSE -> listOf(
-            Icons.Rounded.AddBox,
-            Icons.Rounded.AccountBalanceWallet,
-            Icons.Rounded.Groups
-        )
-        InsurancePlanIconStyle.HOME_HEART -> listOf(
-            Icons.Rounded.Shield,
-            Icons.Rounded.AddBox,
-            Icons.Rounded.Favorite
-        )
-        InsurancePlanIconStyle.SENIOR_COUPLE -> listOf(
-            Icons.Rounded.LocalHospital,
-            Icons.Rounded.AccountBalanceWallet,
-            Icons.Rounded.Groups
-        )
-    }
-
-    Box(
+    Surface(
+        onClick = onCardClick,
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 14.dp)
-            .testTag("plan_card_${plan.id}")
+            .testTag("plan_card_${plan.id}"),
+        shape = RoundedCornerShape(20.dp),
+        color = PureWhite,
+        shadowElevation = 5.dp,
+        border = BorderStroke(1.dp, Color(0xFFE0EDE5))
     ) {
-        Surface(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = if (plan.isMostPopular) 10.dp else 0.dp),
-            shape = RoundedCornerShape(20.dp),
-            color = PureWhite,
-            shadowElevation = if (plan.isMostPopular) 6.dp else 3.dp,
-            border = BorderStroke(
-                width = if (plan.isMostPopular) 2.dp else 1.dp,
-                color = if (plan.isMostPopular) RefGold else Color(0xFFE1ECE4)
+        Box(modifier = Modifier.fillMaxWidth()) {
+            // Subtle watermark shield + leaf on right matching reference
+            Icon(
+                imageVector = Icons.Outlined.Shield,
+                contentDescription = null,
+                tint = Color(0xFF15803D).copy(alpha = 0.12f),
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .padding(end = 14.dp, bottom = 14.dp)
+                    .size(46.dp)
+                    .alpha(0.75f)
             )
-        ) {
+
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 14.dp, vertical = 14.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                    .padding(horizontal = 12.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                // Header Row: Icon + Title + Pill + Subtitle
+                // Top Row: Left 3D Shield Emblem + Middle Titles/Descriptions + Right Category Pill
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    horizontalArrangement = Arrangement.spacedBy(11.dp),
+                    verticalAlignment = Alignment.Top
                 ) {
-                    Box(
+                    TataPlanShieldArtwork(
+                        iconStyle = plan.iconStyle,
                         modifier = Modifier
-                            .size(52.dp)
-                            .clip(CircleShape)
-                            .background(Brush.linearGradient(iconGradient)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = mainIcon,
-                            contentDescription = plan.title,
-                            tint = PureWhite,
-                            modifier = Modifier.size(28.dp)
-                        )
-                    }
+                            .width(64.dp)
+                            .height(74.dp)
+                    )
 
                     Column(
                         modifier = Modifier.weight(1f),
                         verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        Text(
-                            text = plan.title,
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                fontWeight = FontWeight.ExtraBold,
-                                fontSize = 16.5.sp
-                            ),
-                            color = InkPrimary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-
                         Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(7.dp)
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.Top
                         ) {
-                            Surface(
-                                shape = RoundedCornerShape(6.dp),
-                                color = badgeBg
+                            Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .padding(end = 6.dp)
                             ) {
                                 Text(
-                                    text = plan.badgeTag,
-                                    style = MaterialTheme.typography.labelSmall.copy(
+                                    text = buildAnnotatedString {
+                                        withStyle(
+                                            SpanStyle(
+                                                color = TataTitleInk,
+                                                fontWeight = FontWeight.ExtraBold
+                                            )
+                                        ) {
+                                            append(plan.title)
+                                        }
+                                        if (plan.titleAccent.isNotBlank()) {
+                                            append(" ")
+                                            withStyle(
+                                                SpanStyle(
+                                                    color = TataTitleAccent,
+                                                    fontWeight = FontWeight.ExtraBold
+                                                )
+                                            ) {
+                                                append(plan.titleAccent)
+                                            }
+                                        }
+                                    },
+                                    fontSize = 15.5.sp,
+                                    lineHeight = 19.sp
+                                )
+                                Text(
+                                    text = plan.titleTelugu,
+                                    fontSize = 13.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color(0xFF154534),
+                                    lineHeight = 17.sp
+                                )
+                            }
+
+                            // Top-Right Category Pill
+                            Surface(
+                                shape = RoundedCornerShape(10.dp),
+                                color = TataTealBadge
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally
+                                ) {
+                                    Text(
+                                        text = plan.badgeTag,
+                                        fontSize = 8.5.sp,
                                         fontWeight = FontWeight.ExtraBold,
-                                        fontSize = 10.sp
-                                    ),
-                                    color = badgeText,
-                                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
-                                )
-                            }
-
-                            Text(
-                                text = plan.subtitle,
-                                style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.5.sp),
-                                color = InkSecondary,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
-                }
-
-                // 3 Stats Row
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 2.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    PlanStatCell(
-                        icon = statIcons[0],
-                        tint = statColors[0],
-                        value = plan.stat1.value,
-                        label = plan.stat1.label,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Box(modifier = Modifier.width(1.dp).height(30.dp).background(CardDivider))
-                    PlanStatCell(
-                        icon = statIcons[1],
-                        tint = statColors[1],
-                        value = plan.stat2.value,
-                        label = plan.stat2.label,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Box(modifier = Modifier.width(1.dp).height(30.dp).background(CardDivider))
-                    PlanStatCell(
-                        icon = statIcons[2],
-                        tint = statColors[2],
-                        value = plan.stat3.value,
-                        label = plan.stat3.label,
-                        modifier = Modifier.weight(1.05f)
-                    )
-                }
-
-                // Buttons Row: Compare + Get Quote ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    OutlinedButton(
-                        onClick = onToggleCompare,
-                        shape = RoundedCornerShape(14.dp),
-                        border = BorderStroke(
-                            width = 1.4.dp,
-                            color = if (isSelectedForCompare) ForestGreenPrimary else Color(0xFFB7DEC4)
-                        ),
-                        colors = ButtonDefaults.outlinedButtonColors(
-                            containerColor = if (isSelectedForCompare) Color(0xFFE7F5EC) else PureWhite,
-                            contentColor = InkPrimary
-                        ),
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
-                        modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = 48.dp)
-                            .testTag("compare_btn_${plan.id}")
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(19.dp)
-                                .clip(RoundedCornerShape(5.dp))
-                                .background(if (isSelectedForCompare) ForestGreenPrimary else PureWhite)
-                                .border(
-                                    1.4.dp,
-                                    if (isSelectedForCompare) ForestGreenPrimary else InkMuted,
-                                    RoundedCornerShape(5.dp)
-                                ),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            if (isSelectedForCompare) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Check,
-                                    contentDescription = "Selected to compare",
-                                    tint = PureWhite,
-                                    modifier = Modifier.size(13.dp)
-                                )
+                                        color = PureWhite,
+                                        lineHeight = 11.sp,
+                                        maxLines = 1
+                                    )
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(3.dp)
+                                    ) {
+                                        Text(
+                                            text = plan.badgeTagTelugu,
+                                            fontSize = 8.5.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = PureWhite.copy(alpha = 0.92f),
+                                            lineHeight = 11.sp,
+                                            maxLines = 1
+                                        )
+                                        Box(
+                                            modifier = Modifier
+                                                .size(5.dp)
+                                                .clip(CircleShape)
+                                                .background(LimeBright)
+                                        )
+                                    }
+                                }
                             }
                         }
-                        Spacer(modifier = Modifier.width(8.dp))
+
                         Text(
-                            text = if (isSelectedForCompare) "Added" else "Compare",
-                            style = MaterialTheme.typography.labelLarge.copy(
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 13.5.sp
-                            ),
-                            color = if (isSelectedForCompare) ForestGreenDeep else InkPrimary
+                            text = plan.descriptionEn,
+                            fontSize = 11.sp,
+                            lineHeight = 14.5.sp,
+                            color = Color(0xFF2B463C),
+                            fontWeight = FontWeight.Medium
+                        )
+                        Text(
+                            text = plan.descriptionTe,
+                            fontSize = 11.sp,
+                            lineHeight = 14.5.sp,
+                            color = Color(0xFF4B665B),
+                            fontWeight = FontWeight.Medium
                         )
                     }
+                }
+
+                // Bottom Row: 3 Feature Chips + '>' + Get Quote Lime Button
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    plan.featureChips.take(3).forEach { chip ->
+                        PlanBilingualFeatureChip(
+                            chip = chip,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                        contentDescription = null,
+                        tint = TataTitleAccent,
+                        modifier = Modifier.size(16.dp)
+                    )
 
                     Button(
                         onClick = onGetQuote,
                         shape = RoundedCornerShape(14.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = Color.Transparent,
+                            containerColor = LimeBright,
                             contentColor = LimeDeepInk
                         ),
-                        contentPadding = PaddingValues(0.dp),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
                         modifier = Modifier
-                            .weight(1.1f)
                             .heightIn(min = 48.dp)
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(
-                                Brush.horizontalGradient(
-                                    listOf(LimeAccent, LimeBright, Color(0xFF8CD643))
-                                )
-                            )
                             .testTag("get_quote_${plan.id}")
                     ) {
                         Text(
                             text = "Get Quote",
-                            style = MaterialTheme.typography.labelLarge.copy(
-                                fontWeight = FontWeight.ExtraBold,
-                                fontSize = 14.sp
-                            ),
-                            color = LimeDeepInk
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            maxLines = 1
                         )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
-                            contentDescription = null,
-                            tint = LimeDeepInk,
-                            modifier = Modifier.size(16.dp)
-                        )
+                        Spacer(modifier = Modifier.width(5.dp))
+                        Box(
+                            modifier = Modifier
+                                .size(20.dp)
+                                .clip(CircleShape)
+                                .background(ForestGreenDeep),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.ChevronRight,
+                                contentDescription = null,
+                                tint = PureWhite,
+                                modifier = Modifier.size(15.dp)
+                            )
+                        }
                     }
                 }
             }
         }
+    }
+}
 
-        // Gold MOST POPULAR Ribbon overlapping top-right
-        if (plan.isMostPopular) {
-            Surface(
+@Composable
+private fun TataPlanShieldArtwork(
+    iconStyle: InsurancePlanIconStyle,
+    modifier: Modifier = Modifier
+) {
+    val cardBg: Color
+    val shieldColors: List<Color>
+    val symbolIcon: ImageVector
+    val symbolTint: Color
+
+    when (iconStyle) {
+        InsurancePlanIconStyle.SAMPOORNA_SHIELD -> {
+            cardBg = Color(0xFFECF7EE)
+            shieldColors = listOf(Color(0xFF39A949), Color(0xFF0E6C34))
+            symbolIcon = Icons.Rounded.Check
+            symbolTint = LimeBright
+        }
+        InsurancePlanIconStyle.PARAM_WEALTH_SHIELD -> {
+            cardBg = Color(0xFFE7F5F2)
+            shieldColors = listOf(Color(0xFF1E9E76), Color(0xFF0E5E4B))
+            symbolIcon = Icons.AutoMirrored.Rounded.TrendingUp
+            symbolTint = PureWhite
+        }
+        InsurancePlanIconStyle.MAHA_STAR_SHIELD -> {
+            cardBg = Color(0xFFEAF3F9)
+            shieldColors = listOf(Color(0xFF1E6A91), Color(0xFF0C415C))
+            symbolIcon = Icons.Rounded.Star
+            symbolTint = LimeBright
+        }
+        InsurancePlanIconStyle.FORTUNE_RUPEE_SHIELD -> {
+            cardBg = Color(0xFFF6F5E3)
+            shieldColors = listOf(Color(0xFFC9A63B), Color(0xFF6B6E24))
+            symbolIcon = Icons.Rounded.CurrencyRupee
+            symbolTint = PureWhite
+        }
+        InsurancePlanIconStyle.PENSION_UMBRELLA_SHIELD -> {
+            cardBg = Color(0xFFF3EEFA)
+            shieldColors = listOf(Color(0xFF8C5AD2), Color(0xFF5D349B))
+            symbolIcon = Icons.Rounded.BeachAccess
+            symbolTint = LimeBright
+        }
+    }
+
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(16.dp))
+            .background(cardBg),
+        contentAlignment = Alignment.Center
+    ) {
+        Canvas(modifier = Modifier.size(width = 48.dp, height = 56.dp)) {
+            val w = size.width
+            val h = size.height
+            val shield = Path().apply {
+                moveTo(w * 0.50f, h * 0.05f)
+                lineTo(w * 0.90f, h * 0.20f)
+                cubicTo(w * 0.90f, h * 0.62f, w * 0.72f, h * 0.85f, w * 0.50f, h * 0.96f)
+                cubicTo(w * 0.28f, h * 0.85f, w * 0.10f, h * 0.62f, w * 0.10f, h * 0.20f)
+                close()
+            }
+            drawPath(
+                path = shield,
+                brush = Brush.verticalGradient(shieldColors)
+            )
+            drawPath(
+                path = shield,
+                color = PureWhite.copy(alpha = 0.7f),
+                style = Stroke(width = 1.6.dp.toPx())
+            )
+            // Small green leaf accent at bottom right of the shield
+            val leaf = Path().apply {
+                moveTo(w * 0.58f, h * 0.82f)
+                quadraticTo(w * 0.86f, h * 0.64f, w * 0.95f, h * 0.76f)
+                quadraticTo(w * 0.82f, h * 0.95f, w * 0.58f, h * 0.82f)
+                close()
+            }
+            drawPath(path = leaf, color = Color(0xFF4FB848))
+        }
+
+        Icon(
+            imageVector = symbolIcon,
+            contentDescription = null,
+            tint = symbolTint,
+            modifier = Modifier
+                .size(22.dp)
+                .offset(y = (-2).dp)
+        )
+    }
+}
+
+@Composable
+private fun PlanBilingualFeatureChip(
+    chip: InsuranceFeatureChip,
+    modifier: Modifier = Modifier
+) {
+    val icon = when (chip.iconKey) {
+        "heart" -> Icons.Rounded.Favorite
+        "rupee" -> Icons.Rounded.CurrencyRupee
+        "trend" -> Icons.AutoMirrored.Rounded.TrendingUp
+        "gift" -> Icons.Rounded.CardGiftcard
+        "plus" -> Icons.Rounded.AddCircleOutline
+        "car" -> Icons.Rounded.DirectionsCar
+        "lock" -> Icons.Rounded.Lock
+        "calendar" -> Icons.Rounded.CalendarMonth
+        "umbrella" -> Icons.Rounded.BeachAccess
+        "clock" -> Icons.Rounded.Schedule
+        else -> Icons.Rounded.VerifiedUser
+    }
+
+    Surface(
+        modifier = modifier.heightIn(min = 42.dp),
+        shape = RoundedCornerShape(10.dp),
+        color = TataMintChipBg,
+        border = BorderStroke(0.8.dp, TataMintChipBorder)
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 5.dp, vertical = 5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = Color(0xFF157A4B),
+                modifier = Modifier.size(13.dp)
+            )
+            Column {
+                Text(
+                    text = chip.titleEn,
+                    fontSize = 8.4.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = InkPrimary,
+                    lineHeight = 10.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = chip.titleTe,
+                    fontSize = 8.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = InkSecondary,
+                    lineHeight = 10.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun TataAiaAdvisorFooter(
+    onTalkToAdvisorClick: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 18.dp, vertical = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Surface(
+            onClick = onTalkToAdvisorClick,
+            shape = RoundedCornerShape(18.dp),
+            color = Color.Transparent,
+            shadowElevation = 8.dp,
+            border = BorderStroke(1.2.dp, LimeBright.copy(alpha = 0.65f)),
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 58.dp)
+                .minimumInteractiveComponentSize()
+                .testTag("talk_to_advisor_whatsapp_btn")
+        ) {
+            Row(
                 modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(end = 12.dp),
-                shape = RoundedCornerShape(10.dp),
-                color = Color.Transparent,
-                shadowElevation = 4.dp
+                    .fillMaxWidth()
+                    .background(
+                        Brush.horizontalGradient(
+                            listOf(Color(0xFF199B44), Color(0xFF47C54F))
+                        )
+                    )
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Row(
+                // WhatsApp style speech bubble badge
+                Box(
                     modifier = Modifier
-                        .background(Brush.horizontalGradient(listOf(PopularGoldStart, PopularGoldEnd)))
-                        .padding(horizontal = 10.dp, vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        .size(38.dp)
+                        .clip(CircleShape)
+                        .border(2.dp, PureWhite, CircleShape)
+                        .background(Color(0xFF16A34A)),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Star,
-                        contentDescription = null,
-                        tint = PureWhite,
-                        modifier = Modifier.size(13.dp)
+                    Canvas(modifier = Modifier.size(20.dp)) {
+                        drawRoundRect(
+                            color = Color.Transparent,
+                            cornerRadius = CornerRadius(4.dp.toPx(), 4.dp.toPx())
+                        )
+                        drawLine(
+                            color = PureWhite,
+                            start = Offset(size.width * 0.30f, size.height * 0.32f),
+                            end = Offset(size.width * 0.65f, size.height * 0.68f),
+                            strokeWidth = 2.6.dp.toPx(),
+                            cap = StrokeCap.Round
+                        )
+                        drawCircle(
+                            color = PureWhite,
+                            radius = 2.2.dp.toPx(),
+                            center = Offset(size.width * 0.32f, size.height * 0.34f)
+                        )
+                        drawCircle(
+                            color = PureWhite,
+                            radius = 2.2.dp.toPx(),
+                            center = Offset(size.width * 0.66f, size.height * 0.66f)
+                        )
+                    }
+                }
+
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(horizontal = 10.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        text = "Talk to Advisor",
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = PureWhite,
+                        lineHeight = 20.sp
                     )
                     Text(
-                        text = "MOST POPULAR",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = FontWeight.ExtraBold,
-                            fontSize = 10.5.sp,
-                            letterSpacing = 0.5.sp
-                        ),
-                        color = Color(0xFF3F2300)
+                        text = "సలహాదారుతో మాట్లాడండి",
+                        fontSize = 12.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = PureWhite.copy(alpha = 0.95f),
+                        lineHeight = 16.sp
+                    )
+                }
+
+                Box(
+                    modifier = Modifier
+                        .size(34.dp)
+                        .clip(CircleShape)
+                        .background(PureWhite),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                        contentDescription = "Chat on WhatsApp",
+                        tint = Color(0xFF15803D),
+                        modifier = Modifier.size(19.dp)
                     )
                 }
             }
         }
-    }
-}
 
-@Composable
-private fun PlanStatCell(
-    icon: ImageVector,
-    tint: Color,
-    value: String,
-    label: String,
-    modifier: Modifier = Modifier
-) {
-    Row(
-        modifier = modifier.padding(horizontal = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.Center
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = tint,
-            modifier = Modifier.size(18.dp)
-        )
-        Spacer(modifier = Modifier.width(6.dp))
-        Column {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
-                text = value,
-                style = MaterialTheme.typography.labelLarge.copy(
-                    fontWeight = FontWeight.ExtraBold,
-                    fontSize = 13.5.sp
-                ),
-                color = InkPrimary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                text = "Free guidance • No obligation",
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+                color = PureWhite
             )
             Text(
-                text = label,
-                style = MaterialTheme.typography.bodySmall.copy(fontSize = 10.5.sp),
-                color = InkSecondary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                text = "ఉచిత మార్గదర్శనం • ఎలాంటి బాధ్యత లేదు",
+                fontSize = 11.5.sp,
+                fontWeight = FontWeight.Medium,
+                color = PureWhite.copy(alpha = 0.88f)
             )
         }
-    }
-}
 
-@Composable
-fun InsuranceCompareFloatingBar(
-    selectedPlans: List<InsuranceProductPlan>,
-    onClearCompare: () -> Unit,
-    onCompareNow: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Surface(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 14.dp, vertical = 6.dp)
-            .testTag("insurance_compare_floating_bar"),
-        shape = RoundedCornerShape(20.dp),
-        color = Color.Transparent,
-        shadowElevation = 10.dp
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(
-                    Brush.horizontalGradient(
-                        listOf(Color(0xFF145C3E), Color(0xFF0A3D2A))
-                    )
-                )
-                .border(1.2.dp, LimeBright.copy(alpha = 0.45f), RoundedCornerShape(20.dp))
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            // Overlapping 2 Plan Icons
-            Box(modifier = Modifier.width(66.dp).height(40.dp)) {
-                val first = selectedPlans.getOrNull(0)
-                val second = selectedPlans.getOrNull(1)
-                CompareCircleIcon(
-                    iconStyle = first?.iconStyle ?: InsurancePlanIconStyle.SHIELD_FAMILY,
-                    modifier = Modifier.align(Alignment.CenterStart)
-                )
-                CompareCircleIcon(
-                    iconStyle = second?.iconStyle ?: InsurancePlanIconStyle.HEART_PULSE,
-                    dimmed = second == null,
-                    modifier = Modifier
-                        .align(Alignment.CenterStart)
-                        .offset(x = 24.dp)
-                )
-            }
-
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "Compare",
-                    style = MaterialTheme.typography.titleSmall.copy(
-                        fontWeight = FontWeight.ExtraBold,
-                        fontSize = 15.sp
-                    ),
-                    color = PureWhite
-                )
-                Text(
-                    text = "${selectedPlans.size} ${if (selectedPlans.size == 1) "Plan" else "Plans"} Selected",
-                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
-                    color = PureWhite.copy(alpha = 0.85f)
-                )
-            }
-
-            IconButton(
-                onClick = onClearCompare,
-                modifier = Modifier
-                    .size(48.dp)
-                    .testTag("clear_compare_btn")
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Close,
-                    contentDescription = "Clear compare selection",
-                    tint = PureWhite.copy(alpha = 0.85f),
-                    modifier = Modifier.size(20.dp)
-                )
-            }
-
-            Button(
-                onClick = onCompareNow,
-                shape = RoundedCornerShape(14.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = LimeBright,
-                    contentColor = LimeDeepInk
-                ),
-                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
-                modifier = Modifier
-                    .heightIn(min = 48.dp)
-                    .testTag("compare_now_btn")
-            ) {
-                Text(
-                    text = "Compare Now",
-                    style = MaterialTheme.typography.labelLarge.copy(
-                        fontWeight = FontWeight.ExtraBold,
-                        fontSize = 13.5.sp
-                    )
-                )
-                Spacer(modifier = Modifier.width(5.dp))
-                Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
-                    contentDescription = null,
-                    modifier = Modifier.size(16.dp)
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun CompareCircleIcon(
-    iconStyle: InsurancePlanIconStyle,
-    dimmed: Boolean = false,
-    modifier: Modifier = Modifier
-) {
-    val bg = when {
-        dimmed -> Color(0xFF1F6E4B)
-        iconStyle == InsurancePlanIconStyle.SHIELD_FAMILY -> Color(0xFF16A34A)
-        iconStyle == InsurancePlanIconStyle.HEART_PULSE -> Color(0xFF10B981)
-        iconStyle == InsurancePlanIconStyle.HOME_HEART -> Color(0xFF2563EB)
-        else -> Color(0xFF7C3AED)
-    }
-    val icon = when (iconStyle) {
-        InsurancePlanIconStyle.SHIELD_FAMILY -> Icons.Rounded.Shield
-        InsurancePlanIconStyle.HEART_PULSE -> Icons.Rounded.MonitorHeart
-        InsurancePlanIconStyle.HOME_HEART -> Icons.Rounded.Home
-        InsurancePlanIconStyle.SENIOR_COUPLE -> Icons.Rounded.Elderly
-    }
-    Box(
-        modifier = modifier
-            .size(38.dp)
-            .clip(CircleShape)
-            .background(bg)
-            .border(1.8.dp, PureWhite, CircleShape),
-        contentAlignment = Alignment.Center
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = PureWhite.copy(alpha = if (dimmed) 0.55f else 1f),
-            modifier = Modifier.size(20.dp)
+        Text(
+            text = "Plans are from TATA AIA Life Insurance. Premium & benefits subject to plan terms. Please read brochure carefully.",
+            fontSize = 10.sp,
+            lineHeight = 13.5.sp,
+            color = PureWhite.copy(alpha = 0.72f),
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(horizontal = 8.dp)
         )
     }
 }
 
 @Composable
-fun InsuranceBottomNavBar(
+fun TataAiaBottomNavBar(
     onNavigate: (AppDestination) -> Unit
 ) {
     Surface(
@@ -951,40 +1136,45 @@ fun InsuranceBottomNavBar(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 8.dp),
+                .padding(horizontal = 6.dp, vertical = 6.dp),
             horizontalArrangement = Arrangement.SpaceAround,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            InsBottomTab(
-                label = "Home",
-                selected = false,
-                icon = Icons.Outlined.Home,
-                testTag = "ins_nav_home",
+            TataNavTab(
+                labelEn = "Walk",
+                labelTe = "వాక్",
+                selected = true,
+                icon = Icons.AutoMirrored.Rounded.DirectionsWalk,
+                testTag = "ins_nav_walk",
                 onClick = { onNavigate(AppDestination.WalkAndRun) }
             )
-            InsBottomTab(
-                label = "Activity",
+            TataNavTab(
+                labelEn = "Health",
+                labelTe = "హెల్త్",
                 selected = false,
-                icon = Icons.AutoMirrored.Rounded.DirectionsWalk,
-                testTag = "ins_nav_activity",
-                onClick = { onNavigate(AppDestination.LiveGpsTracker) }
+                icon = Icons.Outlined.FavoriteBorder,
+                testTag = "ins_nav_health",
+                onClick = { onNavigate(AppDestination.HealthTips) }
             )
-            InsBottomTab(
-                label = "Rewards",
+            TataNavTab(
+                labelEn = "AI",
+                labelTe = "AI",
                 selected = false,
-                icon = Icons.Rounded.CardGiftcard,
-                testTag = "ins_nav_rewards",
-                onClick = { onNavigate(AppDestination.Reward) }
+                icon = Icons.Rounded.AutoAwesome,
+                testTag = "ins_nav_ai",
+                onClick = { onNavigate(AppDestination.VoiceControl) }
             )
-            InsBottomTab(
-                label = "Insurance",
-                selected = true,
-                icon = Icons.Rounded.Shield,
-                testTag = "ins_nav_insurance",
-                onClick = {}
+            TataNavTab(
+                labelEn = "Safety",
+                labelTe = "సేఫ్టీ",
+                selected = false,
+                icon = Icons.Outlined.Shield,
+                testTag = "ins_nav_safety",
+                onClick = { onNavigate(AppDestination.FamilyGroup) }
             )
-            InsBottomTab(
-                label = "Profile",
+            TataNavTab(
+                labelEn = "Profile",
+                labelTe = "ప్రొఫైల్",
                 selected = false,
                 icon = Icons.Outlined.Person,
                 testTag = "ins_nav_profile",
@@ -995,37 +1185,48 @@ fun InsuranceBottomNavBar(
 }
 
 @Composable
-private fun InsBottomTab(
-    label: String,
+private fun TataNavTab(
+    labelEn: String,
+    labelTe: String,
     selected: Boolean,
     icon: ImageVector,
     testTag: String,
     onClick: () -> Unit
 ) {
-    Column(
+    val inactiveColor = Color(0xFF6B7280)
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(16.dp),
+        color = if (selected) LimeBright else Color.Transparent,
         modifier = Modifier
             .minimumInteractiveComponentSize()
-            .clip(RoundedCornerShape(14.dp))
-            .background(if (selected) Color(0xFFE5F6D3) else Color.Transparent)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 6.dp)
-            .testTag(testTag),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(2.dp)
+            .testTag(testTag)
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = label,
-            tint = if (selected) ForestGreenDeep else InkSecondary,
-            modifier = Modifier.size(22.dp)
-        )
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall.copy(
-                fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Medium,
-                fontSize = 11.sp
-            ),
-            color = if (selected) ForestGreenDeep else InkSecondary
-        )
+        Column(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = labelEn,
+                tint = if (selected) ForestGreenDeep else inactiveColor,
+                modifier = Modifier.size(21.dp)
+            )
+            Text(
+                text = labelEn,
+                fontSize = 11.sp,
+                fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold,
+                color = if (selected) ForestGreenDeep else inactiveColor,
+                lineHeight = 12.sp
+            )
+            Text(
+                text = labelTe,
+                fontSize = 9.5.sp,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                color = if (selected) ForestGreenDeep else inactiveColor,
+                lineHeight = 11.sp
+            )
+        }
     }
 }

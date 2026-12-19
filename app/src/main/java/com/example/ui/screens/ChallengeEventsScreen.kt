@@ -124,16 +124,11 @@ fun ChallengeEventsScreen(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         bottomBar = { ChallengeEventsBottomNavBar(onNavigate = onNavigate) },
-        containerColor = ForestGreenDeep
+        containerColor = Color.Transparent
     ) { innerPadding ->
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        listOf(ForestGreenDeep, ForestGreenPrimary, ForestGreenDeep)
-                    )
-                )
                 .padding(innerPadding),
             contentAlignment = Alignment.TopCenter
         ) {
@@ -171,59 +166,54 @@ fun ChallengeEventsScreen(
                         }
                     )
 
-                    // Rounded Mint-White Content Sheet matching reference
-                    Surface(
-                        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
-                        color = RefCanvasBg,
-                        modifier = Modifier.fillMaxWidth()
+                    // Transparent section directly over global Dark Green gradient
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 16.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
                         ) {
+                            Text(
+                                text = when (state.activeFilter) {
+                                    ChallengeEventFilter.ONGOING -> "Ongoing Challenges"
+                                    ChallengeEventFilter.COMPLETED -> "Completed Events"
+                                    ChallengeEventFilter.FRIENDS -> "Friends Challenges"
+                                    else -> "Upcoming Events"
+                                },
+                                style = MaterialTheme.typography.titleLarge.copy(
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontSize = 19.sp
+                                ),
+                                color = PureWhite
+                            )
+
                             Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
+                                modifier = Modifier
+                                    .height(48.dp)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .clickable(onClick = onToggleSeeAll)
+                                    .padding(horizontal = 6.dp)
+                                    .testTag("challenge_see_all_button"),
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = when (state.activeFilter) {
-                                        ChallengeEventFilter.ONGOING -> "Ongoing Challenges"
-                                        ChallengeEventFilter.COMPLETED -> "Completed Events"
-                                        ChallengeEventFilter.FRIENDS -> "Friends Challenges"
-                                        else -> "Upcoming Events"
-                                    },
-                                    style = MaterialTheme.typography.titleLarge.copy(
-                                        fontWeight = FontWeight.ExtraBold,
-                                        fontSize = 19.sp
-                                    ),
-                                    color = ForestGreenDeep
+                                    text = if (state.showAllExpanded) "Upcoming Only" else "See All",
+                                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                                    color = LimeBright
                                 )
-
-                                Row(
-                                    modifier = Modifier
-                                        .height(48.dp)
-                                        .clip(RoundedCornerShape(10.dp))
-                                        .clickable(onClick = onToggleSeeAll)
-                                        .padding(horizontal = 6.dp)
-                                        .testTag("challenge_see_all_button"),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(
-                                        text = if (state.showAllExpanded) "Upcoming Only" else "See All",
-                                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                                        color = InkSecondary
-                                    )
-                                    Icon(
-                                        imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                                        contentDescription = "See All Events",
-                                        tint = InkSecondary,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                }
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                                    contentDescription = "See All Events",
+                                    tint = LimeBright,
+                                    modifier = Modifier.size(18.dp)
+                                )
                             }
+                        }
 
                             MyJoinedChallengesBanner(
                                 joinedEvents = joinedEvents,
@@ -260,7 +250,6 @@ fun ChallengeEventsScreen(
 
                             Spacer(modifier = Modifier.height(6.dp))
                         }
-                    }
                 }
             }
         }
