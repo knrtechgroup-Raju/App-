@@ -259,11 +259,14 @@ class LiveGpsTrackerManager(context: Context) {
             val speed = if (mode == GpsWalkMode.RUN) 9.0f else 5.2f
             val pace = if (mode == GpsWalkMode.RUN) "5:15" else "7:30"
             val bpm = if (mode == GpsWalkMode.RUN) 114 else 82
+            val kcalPerKm = if (mode == GpsWalkMode.RUN) 84f else 58f
+            val recalcCalories = (current.completedKm * kcalPerKm).roundToInt().coerceAtLeast(0)
             current.copy(
                 mode = mode,
                 speedKmHr = speed,
                 paceLabel = pace,
-                heartRateBpm = bpm
+                heartRateBpm = bpm,
+                caloriesKcal = recalcCalories
             )
         }
     }

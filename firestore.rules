@@ -70,6 +70,22 @@ service cloud.firestore {
       allow create: if request.auth != null && request.resource.data.userId == request.auth.uid;
     }
 
+    match /walk_history/{docId} {
+      allow read: if request.auth != null && (resource.data.userId == request.auth.uid || request.auth.token.email == 'knrtechgroup@gmail.com');
+      allow create: if request.auth != null &&
+                        request.resource != null &&
+                        request.resource.data.userId == request.auth.uid &&
+                        request.resource.data.distanceKm is number &&
+                        request.resource.data.distanceKm >= 0 && request.resource.data.distanceKm <= 500 &&
+                        request.resource.data.steps is int &&
+                        request.resource.data.steps >= 0 && request.resource.data.steps <= 500000 &&
+                        request.resource.data.caloriesKcal is int &&
+                        request.resource.data.caloriesKcal >= 0 && request.resource.data.caloriesKcal <= 25000 &&
+                        request.resource.data.coinsEarned is int &&
+                        request.resource.data.coinsEarned >= 0 && request.resource.data.coinsEarned <= 1000 &&
+                        request.resource.data.mode in ['WALK', 'RUN'];
+    }
+
     match /family_sos_signals/{groupCode} {
       allow get: if request.auth != null && groupCode.size() >= 4;
       allow write: if request.auth != null && request.resource != null &&

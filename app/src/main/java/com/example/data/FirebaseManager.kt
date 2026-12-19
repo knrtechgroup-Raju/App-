@@ -2323,6 +2323,50 @@ class FirebaseManager(context: Context) {
                     "createdAt" to FieldValue.serverTimestamp()
                 )
             ).await()
+
+            // Save summary to walk_history collection as well
+            val historyRef = db.collection("walk_history").document("hist_${dateStr}_${System.currentTimeMillis()}")
+            runCatching {
+                historyRef.set(
+                    mapOf(
+                        "userId" to uid,
+                        "date" to dateStr,
+                        "mode" to summary.mode.name,
+                        "distanceKm" to summary.distanceKm.toDouble().coerceIn(0.0, 500.0),
+                        "durationMinutes" to summary.durationMinutes.coerceIn(0, 1440),
+                        "caloriesKcal" to summary.caloriesKcal.coerceIn(0, 25000),
+                        "steps" to summary.steps.coerceIn(0, 500000),
+                        "coinsEarned" to creditedCoins.coerceIn(0, 1000),
+                        "routeId" to docRef.id,
+                        "createdAt" to FieldValue.serverTimestamp()
+                    )
+                ).await()
+            }
+
+            // Increment user's coins in users collection safely
+            runCatching {
+                val userRef = db.collection("users").document(uid)
+                val existingUser = userRef.get().await()
+                val safeCoins = creditedCoins.coerceIn(0, 1000).toLong()
+                if (existingUser.exists()) {
+                    userRef.update(
+                        mapOf(
+                            "userId" to uid,
+                            "coins" to FieldValue.increment(safeCoins),
+                            "updatedAt" to FieldValue.serverTimestamp()
+                        )
+                    ).await()
+                } else {
+                    userRef.set(
+                        mapOf(
+                            "userId" to uid,
+                            "coins" to safeCoins,
+                            "createdAt" to FieldValue.serverTimestamp(),
+                            "updatedAt" to FieldValue.serverTimestamp()
+                        )
+                    ).await()
+                }
+            }
             Result.success(docRef.id)
         } catch (e: CancellationException) {
             throw e

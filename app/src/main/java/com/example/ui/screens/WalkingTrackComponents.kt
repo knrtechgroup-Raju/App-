@@ -215,21 +215,12 @@ fun WalkingTrackTopBar(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Surface(
-                        shape = CircleShape,
-                        color = Color(0xFF165B3F),
-                        border = BorderStroke(1.dp, LimeBright.copy(alpha = 0.65f)),
-                        modifier = Modifier.size(34.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Rounded.DirectionsWalk,
-                                contentDescription = stringResource(R.string.brand_title),
-                                tint = LimeBright,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                    }
+                    Image(
+                        painter = painterResource(id = R.drawable.app_logo),
+                        contentDescription = stringResource(R.string.brand_title),
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.size(36.dp)
+                    )
                     Column {
                         Text(
                             text = stringResource(R.string.brand_title),

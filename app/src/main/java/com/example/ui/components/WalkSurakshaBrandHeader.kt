@@ -82,90 +82,12 @@ import com.example.ui.theme.bilingualText
 fun WalkSurakshaShieldFootprintLeafLogo(
     modifier: Modifier = Modifier
 ) {
-    Canvas(modifier = modifier) {
-        val w = size.width
-        val h = size.height
-
-        // Subtle luminous lime glow behind shield
-        drawCircle(
-            brush = Brush.radialGradient(
-                colors = listOf(WalkLimeGreen.copy(alpha = 0.28f), Color.Transparent),
-                center = Offset(w * 0.5f, h * 0.5f),
-                radius = w * 0.54f
-            ),
-            center = Offset(w * 0.5f, h * 0.5f),
-            radius = w * 0.54f
-        )
-
-        // Shield body path
-        val shield = Path().apply {
-            moveTo(w * 0.50f, h * 0.08f)
-            lineTo(w * 0.85f, h * 0.22f)
-            cubicTo(w * 0.85f, h * 0.57f, w * 0.72f, h * 0.79f, w * 0.50f, h * 0.92f)
-            cubicTo(w * 0.28f, h * 0.79f, w * 0.15f, h * 0.57f, w * 0.15f, h * 0.22f)
-            close()
-        }
-        drawPath(
-            path = shield,
-            brush = Brush.verticalGradient(
-                colors = listOf(Color(0xFF005C52), ForestGreenDeep)
-            )
-        )
-        drawPath(
-            path = shield,
-            brush = Brush.linearGradient(
-                colors = listOf(com.example.ui.theme.WalkGoldLight, WalkGoldCoin, com.example.ui.theme.WalkGoldDark),
-                start = Offset(w * 0.2f, h * 0.1f),
-                end = Offset(w * 0.85f, h * 0.88f)
-            ),
-            style = Stroke(width = (w * 0.06f).coerceAtLeast(1.9f))
-        )
-
-        // Sprouting Brushed Gold Leaf curving out along right inner edge of shield
-        val leaf = Path().apply {
-            moveTo(w * 0.56f, h * 0.68f)
-            cubicTo(w * 0.78f, h * 0.60f, w * 0.81f, h * 0.36f, w * 0.65f, h * 0.24f)
-            cubicTo(w * 0.56f, h * 0.37f, w * 0.54f, h * 0.53f, w * 0.56f, h * 0.68f)
-            close()
-        }
-        drawPath(
-            path = leaf,
-            brush = Brush.linearGradient(
-                colors = listOf(com.example.ui.theme.WalkGoldLight, WalkGoldCoin, com.example.ui.theme.WalkGoldDark),
-                start = Offset(w * 0.68f, h * 0.24f),
-                end = Offset(w * 0.56f, h * 0.68f)
-            )
-        )
-        drawLine(
-            color = ForestGreenDeep.copy(alpha = 0.65f),
-            start = Offset(w * 0.58f, h * 0.63f),
-            end = Offset(w * 0.65f, h * 0.32f),
-            strokeWidth = (w * 0.025f).coerceAtLeast(1f),
-            cap = StrokeCap.Round
-        )
-
-        // Stylized Walking Footprint inside shield (left/center)
-        rotate(degrees = -12f, pivot = Offset(w * 0.42f, h * 0.52f)) {
-            // Main sole
-            drawOval(
-                color = PureWhite,
-                topLeft = Offset(w * 0.32f, h * 0.38f),
-                size = Size(w * 0.16f, h * 0.22f)
-            )
-            // Heel pad
-            drawOval(
-                color = PureWhite.copy(alpha = 0.94f),
-                topLeft = Offset(w * 0.34f, h * 0.62f),
-                size = Size(w * 0.12f, h * 0.13f)
-            )
-            // 4 tiny toes
-            val toeR = w * 0.032f
-            drawCircle(PureWhite, radius = toeR * 1.15f, center = Offset(w * 0.46f, h * 0.33f))
-            drawCircle(PureWhite, radius = toeR * 0.96f, center = Offset(w * 0.405f, h * 0.315f))
-            drawCircle(PureWhite, radius = toeR * 0.85f, center = Offset(w * 0.355f, h * 0.33f))
-            drawCircle(PureWhite, radius = toeR * 0.72f, center = Offset(w * 0.312f, h * 0.365f))
-        }
-    }
+    androidx.compose.foundation.Image(
+        painter = androidx.compose.ui.res.painterResource(id = com.example.R.drawable.app_logo),
+        contentDescription = "WalkSuraksha Logo",
+        contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+        modifier = modifier
+    )
 }
 
 /**

@@ -226,50 +226,12 @@ fun TataAiaTopBar(
 
 @Composable
 private fun WalkSurakshaShieldFootprintLogo(modifier: Modifier = Modifier) {
-    Canvas(modifier = modifier) {
-        val w = size.width
-        val h = size.height
-        val shieldPath = Path().apply {
-            moveTo(w * 0.50f, h * 0.06f)
-            lineTo(w * 0.88f, h * 0.20f)
-            cubicTo(w * 0.88f, h * 0.58f, w * 0.72f, h * 0.82f, w * 0.50f, h * 0.94f)
-            cubicTo(w * 0.28f, h * 0.82f, w * 0.12f, h * 0.58f, w * 0.12f, h * 0.20f)
-            close()
-        }
-        drawPath(
-            path = shieldPath,
-            brush = Brush.verticalGradient(
-                listOf(Color(0xFF288D48), Color(0xFF0E4D2D))
-            )
-        )
-        drawPath(
-            path = shieldPath,
-            color = PureWhite.copy(alpha = 0.9f),
-            style = Stroke(width = w * 0.055f, cap = StrokeCap.Round)
-        )
-        // Left footprint oval
-        drawOval(
-            color = PureWhite,
-            topLeft = Offset(w * 0.30f, h * 0.36f),
-            size = Size(w * 0.15f, h * 0.26f)
-        )
-        drawOval(
-            color = PureWhite,
-            topLeft = Offset(w * 0.32f, h * 0.64f),
-            size = Size(w * 0.11f, h * 0.10f)
-        )
-        // Right footprint oval
-        drawOval(
-            color = LimeBright,
-            topLeft = Offset(w * 0.54f, h * 0.30f),
-            size = Size(w * 0.15f, h * 0.26f)
-        )
-        drawOval(
-            color = LimeBright,
-            topLeft = Offset(w * 0.56f, h * 0.58f),
-            size = Size(w * 0.11f, h * 0.10f)
-        )
-    }
+    androidx.compose.foundation.Image(
+        painter = androidx.compose.ui.res.painterResource(id = com.example.R.drawable.app_logo),
+        contentDescription = "WalkSuraksha Logo",
+        contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+        modifier = modifier
+    )
 }
 
 @Composable

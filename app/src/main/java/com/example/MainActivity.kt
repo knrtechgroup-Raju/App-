@@ -393,6 +393,7 @@ fun WalkSurakshaApp(
                         strings = strings,
                         primaryContactPhone = primaryContactPhone,
                         statusBannerMessage = uiState.statusBannerMessage,
+                        dailyStepsTotal = uiState.todaySteps,
                         onWebViewLocationUpdate = { lat, lng, acc ->
                             viewModel.onWebViewGeoLocationUpdate(lat, lng, acc)
                         },

@@ -49,11 +49,21 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.HeadsetMic
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.Phone
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.Sms
 import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.material3.AlertDialog
@@ -179,6 +189,7 @@ fun MobileOtpLoginScreen(
     var resendSeconds by remember { mutableIntStateOf(30) }
     var resendTrigger by remember { mutableIntStateOf(0) }
     var showTermsDialog by remember { mutableStateOf(false) }
+    var showSupportDialog by remember { mutableStateOf(false) }
 
     BackHandler(enabled = step == 2 && !isVerifyingSuccess) {
         step = 1
@@ -283,24 +294,56 @@ fun MobileOtpLoginScreen(
         )
     }
 
+    if (showSupportDialog) {
+        AlertDialog(
+            onDismissRequest = { showSupportDialog = false },
+            containerColor = Color(0xFF0A3D38),
+            title = {
+                Text(
+                    text = "Need Help? సహాయం కావాలా?",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = PureWhite,
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Text(
+                    text = "Enter your 10-digit Indian mobile number starting with 6–9 and tap Send OTP. For any login assistance, contact WalkSuraksha Support at support@walksuraksha.in.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Color(0xFFCDE5DF)
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { showSupportDialog = false }) {
+                    Text(
+                        text = "Close",
+                        color = Color(0xFF8EF0A4),
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+        )
+    }
+
+    val loginDeepTealBg = Brush.verticalGradient(
+        colors = listOf(Color(0xFF062E2B), Color(0xFF083F3B), Color(0xFF0B4F4A))
+    )
+
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
-            .background(WalkSurakshaBackgroundBrush)
+            .background(loginDeepTealBg)
     ) {
         val logoSize: Dp = when {
-            maxHeight < 660.dp -> 148.dp
-            maxHeight < 760.dp -> 168.dp
-            else -> 186.dp
+            maxHeight < 680.dp -> 124.dp
+            maxHeight < 780.dp -> 142.dp
+            else -> 158.dp
         }
 
-        // Animated background: falling gold coins & floating green leaves
+        // Ambient silk glow, falling coins & floating leaves background
         FallingCoinsAndLeavesBackground(modifier = Modifier.fillMaxSize())
 
-        // Strict Top-to-Bottom Order:
-        // 1. TOP - Big Gold Logo (biggest element)
-        // 2. MIDDLE - "WalkSuraksha" in BIG Bold Dark Green with Gold outline
-        // 3. BOTTOM - White Rounded Login Card
+        // Direct No-Card layout on Deep Teal #062E2B -> #0B4F4A
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -308,15 +351,16 @@ fun MobileOtpLoginScreen(
                 .navigationBarsPadding()
                 .imePadding()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 14.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.SpaceBetween
+                .padding(horizontal = 22.dp, vertical = 14.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // TOP + MIDDLE HERO SECTION
+            Spacer(modifier = Modifier.height(6.dp))
+
+            // 1. TOP CENTER: Official Gold Shield Logo + WalkSuraksha + Telugu/English Tagline
             AnimatedVisibility(
                 visible = startEntrance,
-                enter = fadeIn(tween(450)) + scaleIn(
-                    initialScale = 0.84f,
+                enter = fadeIn(tween(460)) + scaleIn(
+                    initialScale = 0.85f,
                     animationSpec = spring(
                         dampingRatio = Spring.DampingRatioMediumBouncy,
                         stiffness = Spring.StiffnessMediumLow
@@ -324,188 +368,348 @@ fun MobileOtpLoginScreen(
                 )
             ) {
                 Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 6.dp, bottom = 10.dp),
+                    modifier = Modifier.fillMaxWidth(),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    // 1. TOP: Big Gold Logo (largest hero element)
                     WalkSurakshaGoldEmblem(
                         modifier = Modifier
                             .size(logoSize)
                             .testTag("walksuraksha_gold_logo")
                     )
 
-                    Spacer(modifier = Modifier.height(10.dp))
+                    Spacer(modifier = Modifier.height(6.dp))
 
-                    // 2. SECOND ELEMENT: "WalkSuraksha" in BIG Bold Dark Green letters with Gold outline
-                    WalkSurakshaOutlinedBrandText(
+                    // "Walk" White + "Suraksha" Gold
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center,
                         modifier = Modifier.testTag("walksuraksha_brand_title")
+                    ) {
+                        Text(
+                            text = "Walk",
+                            fontSize = 33.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = PureWhite,
+                            letterSpacing = (-0.5).sp
+                        )
+                        Text(
+                            text = "Suraksha",
+                            fontSize = 33.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = com.example.ui.theme.WalkGoldCoin,
+                            letterSpacing = (-0.5).sp
+                        )
+                    }
+
+                    // Gold subtle divider with tiny green leaf feel
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center,
+                        modifier = Modifier
+                            .padding(vertical = 4.dp)
+                            .width(156.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(1.dp)
+                                .background(com.example.ui.theme.WalkGoldCoin.copy(alpha = 0.55f))
+                        )
+                        Box(
+                            modifier = Modifier
+                                .padding(horizontal = 6.dp)
+                                .size(6.dp)
+                                .clip(CircleShape)
+                                .background(Color(0xFF7BE89A))
+                        )
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(1.dp)
+                                .background(com.example.ui.theme.WalkGoldCoin.copy(alpha = 0.55f))
+                        )
+                    }
+
+                    Text(
+                        text = "నడవండి • రక్షణ పొందండి",
+                        fontFamily = com.example.ui.theme.NotoSansTeluguFamily,
+                        fontSize = 13.5.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = PureWhite.copy(alpha = 0.94f),
+                        textAlign = TextAlign.Center
+                    )
+                    Text(
+                        text = "Walk Safe • Stay Protected",
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.Normal,
+                        color = Color(0xFFC2DDD7),
+                        textAlign = TextAlign.Center
                     )
                 }
             }
 
-            // 3. BOTTOM: White Rounded Login Card
-            AnimatedVisibility(
-                visible = startEntrance,
-                enter = fadeIn(tween(500, delayMillis = 120)) + slideInVertically(
-                    initialOffsetY = { it / 3 },
-                    animationSpec = spring(
-                        dampingRatio = Spring.DampingRatioLowBouncy,
-                        stiffness = Spring.StiffnessMediumLow
-                    )
-                )
-            ) {
-                Surface(
-                    color = PureWhite,
-                    shape = RoundedCornerShape(20.dp),
-                    shadowElevation = 12.dp,
-                    border = BorderStroke(1.dp, EmblemGoldStroke.copy(alpha = 0.35f)),
-                    modifier = Modifier
-                        .widthIn(max = 460.dp)
-                        .fillMaxWidth()
-                        .padding(bottom = 6.dp)
-                ) {
-                    AnimatedContent(
-                        targetState = Triple(step, isVerifyingSuccess, Unit),
-                        transitionSpec = {
-                            if (targetState.second) {
-                                (fadeIn(tween(240)) + scaleIn(initialScale = 0.88f))
-                                    .togetherWith(fadeOut(tween(180)))
-                            } else if (targetState.first > initialState.first) {
-                                (slideInHorizontally { it / 2 } + fadeIn(tween(260)))
-                                    .togetherWith(slideOutHorizontally { -it / 2 } + fadeOut(tween(200)))
-                            } else {
-                                (slideInHorizontally { -it / 2 } + fadeIn(tween(260)))
-                                    .togetherWith(slideOutHorizontally { it / 2 } + fadeOut(tween(200)))
-                            }
-                        },
-                        label = "otpStepTransition"
-                    ) { (currentStep, verifiedDone, _) ->
-                        if (verifiedDone) {
+            Spacer(modifier = Modifier.height(18.dp))
+
+            // 2. DIRECT NO-CARD CONTENT (Step 1 Mobile Login | Step 2 OTP | Verified Done)
+            AnimatedContent(
+                targetState = Triple(step, isVerifyingSuccess, Unit),
+                transitionSpec = {
+                    if (targetState.second) {
+                        (fadeIn(tween(240)) + scaleIn(initialScale = 0.88f))
+                            .togetherWith(fadeOut(tween(180)))
+                    } else if (targetState.first > initialState.first) {
+                        (slideInHorizontally { it / 2 } + fadeIn(tween(260)))
+                            .togetherWith(slideOutHorizontally { -it / 2 } + fadeOut(tween(200)))
+                    } else {
+                        (slideInHorizontally { -it / 2 } + fadeIn(tween(260)))
+                            .togetherWith(slideOutHorizontally { it / 2 } + fadeOut(tween(200)))
+                    }
+                },
+                label = "otpStepTransition",
+                modifier = Modifier
+                    .widthIn(max = 460.dp)
+                    .fillMaxWidth()
+            ) { (currentStep, verifiedDone, _) ->
+                if (verifiedDone) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 40.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(86.dp)
+                                .clip(CircleShape)
+                                .background(Color(0xFF7BE89A).copy(alpha = 0.20f))
+                                .border(2.dp, Color(0xFF7BE89A), CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.CheckCircle,
+                                contentDescription = "OTP Verified",
+                                tint = Color(0xFF7BE89A),
+                                modifier = Modifier.size(52.dp)
+                            )
+                        }
+                        Text(
+                            text = "OTP Verified!",
+                            style = MaterialTheme.typography.headlineSmall.copy(
+                                fontWeight = FontWeight.ExtraBold
+                            ),
+                            color = PureWhite
+                        )
+                        Text(
+                            text = "Welcome to WalkSuraksha • Opening Home...",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = Color(0xFFCDE5DF),
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                } else if (currentStep == 1) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        // Login Title (Bold White) + Telugu Mint Lime + Subtitle Normal White
+                        AnimatedVisibility(
+                            visible = startEntrance,
+                            enter = fadeIn(tween(420, delayMillis = 90)) + slideInVertically(
+                                initialOffsetY = { it / 4 },
+                                animationSpec = tween(420, delayMillis = 90)
+                            )
+                        ) {
                             Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 24.dp, vertical = 38.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                                modifier = Modifier.fillMaxWidth()
                             ) {
-                                Box(
+                                Text(
+                                    text = "Login",
+                                    fontSize = 34.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = PureWhite,
+                                    textAlign = TextAlign.Center,
+                                    lineHeight = 38.sp
+                                )
+                                Text(
+                                    text = "లాగిన్ చేయండి",
+                                    fontFamily = com.example.ui.theme.NotoSansTeluguFamily,
+                                    fontSize = 21.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = Color(0xFF8EF0A4),
+                                    textAlign = TextAlign.Center
+                                )
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
                                     modifier = Modifier
-                                        .size(80.dp)
-                                        .clip(CircleShape)
-                                        .background(ForestGreenSoft),
-                                    contentAlignment = Alignment.Center
+                                        .padding(vertical = 6.dp)
+                                        .width(120.dp)
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.CheckCircle,
-                                        contentDescription = "OTP Verified",
-                                        tint = EmeraldProgress,
-                                        modifier = Modifier.size(54.dp)
+                                    Box(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .height(1.dp)
+                                            .background(com.example.ui.theme.WalkGoldCoin.copy(alpha = 0.45f))
+                                    )
+                                    Box(
+                                        modifier = Modifier
+                                            .padding(horizontal = 5.dp)
+                                            .size(5.dp)
+                                            .clip(CircleShape)
+                                            .background(Color(0xFF8EF0A4))
+                                    )
+                                    Box(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .height(1.dp)
+                                            .background(com.example.ui.theme.WalkGoldCoin.copy(alpha = 0.45f))
                                     )
                                 }
                                 Text(
-                                    text = "OTP Verified!",
-                                    style = MaterialTheme.typography.headlineSmall.copy(
-                                        fontWeight = FontWeight.ExtraBold
-                                    ),
-                                    color = ForestGreenDeep
+                                    text = roleHintMessage ?: "Enter your mobile number to continue",
+                                    fontSize = 13.5.sp,
+                                    fontWeight = FontWeight.Normal,
+                                    color = if (roleHintMessage != null) Color(0xFF9EEAB8) else PureWhite.copy(alpha = 0.90f),
+                                    textAlign = TextAlign.Center
                                 )
                                 Text(
-                                    text = "Welcome to WalkSuraksha • Opening Home...",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = InkSecondary,
+                                    text = "మీ మొబైల్ నంబర్ నమోదు చేయండి",
+                                    fontFamily = com.example.ui.theme.NotoSansTeluguFamily,
+                                    fontSize = 12.5.sp,
+                                    fontWeight = FontWeight.Normal,
+                                    color = Color(0xFFC2DDD7),
                                     textAlign = TextAlign.Center
                                 )
                             }
-                        } else if (currentStep == 1) {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 20.dp, vertical = 20.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(12.dp)
-                            ) {
-                                // Heading: "Mobile Number Login" in Dark Green bold
-                                Text(
-                                    text = "Mobile Number Login",
-                                    style = MaterialTheme.typography.headlineSmall.copy(
-                                        fontWeight = FontWeight.ExtraBold,
-                                        fontSize = 22.sp
-                                    ),
-                                    color = ForestGreenDeep,
-                                    textAlign = TextAlign.Center
-                                )
+                        }
 
-                                // Sub-text: "Enter your mobile number to continue securely"
-                                Text(
-                                    text = roleHintMessage ?: "Enter your mobile number to continue securely",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = if (roleHintMessage != null) ForestGreenPrimary else InkSecondary,
-                                    textAlign = TextAlign.Center
-                                )
+                        Spacer(modifier = Modifier.height(18.dp))
 
-                                // Input Box: Left India Flag + "+91" in dark pill, Right placeholder
+                        // Mobile Number Label + White Rounded Input Only
+                        AnimatedVisibility(
+                            visible = startEntrance,
+                            enter = fadeIn(tween(420, delayMillis = 150)) + slideInVertically(
+                                initialOffsetY = { it / 4 },
+                                animationSpec = tween(420, delayMillis = 150)
+                            )
+                        ) {
+                            Column(modifier = Modifier.fillMaxWidth()) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    modifier = Modifier.padding(bottom = 8.dp)
+                                ) {
+                                    Box(
+                                        contentAlignment = Alignment.Center,
+                                        modifier = Modifier
+                                            .size(28.dp)
+                                            .clip(CircleShape)
+                                            .background(Color(0xFFD8F7DE))
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Person,
+                                            contentDescription = null,
+                                            tint = Color(0xFF0A4D41),
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    }
+                                    Text(
+                                        text = "Mobile Number",
+                                        fontSize = 15.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = PureWhite
+                                    )
+                                    Text(
+                                        text = "మొబైల్ నంబర్",
+                                        fontFamily = com.example.ui.theme.NotoSansTeluguFamily,
+                                        fontSize = 13.5.sp,
+                                        fontWeight = FontWeight.Normal,
+                                        color = Color(0xFFCDE5DF)
+                                    )
+                                }
+
+                                // ONLY this input box is white rounded!
                                 Surface(
-                                    color = PureWhite,
+                                    color = Color(0xFFF9FCF9),
                                     shape = RoundedCornerShape(16.dp),
-                                    border = BorderStroke(
-                                        width = 1.5.dp,
-                                        color = if (!errorMessage.isNullOrBlank()) {
-                                            MaterialTheme.colorScheme.error
-                                        } else {
-                                            ForestGreenBorder
-                                        }
-                                    ),
+                                    shadowElevation = 4.dp,
+                                    border = if (!errorMessage.isNullOrBlank()) {
+                                        BorderStroke(1.8.dp, Color(0xFFFF6B6B))
+                                    } else {
+                                        BorderStroke(1.dp, Color(0xFFE0ECE5))
+                                    },
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .height(58.dp)
+                                        .height(60.dp)
                                 ) {
                                     Row(
                                         modifier = Modifier
                                             .fillMaxSize()
-                                            .padding(horizontal = 8.dp),
+                                            .padding(horizontal = 10.dp),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        // Dark pill with India Flag + "+91"
-                                        Surface(
-                                            color = ForestGreenDeep,
-                                            shape = RoundedCornerShape(12.dp),
-                                            modifier = Modifier.height(42.dp)
+                                        Box(
+                                            contentAlignment = Alignment.Center,
+                                            modifier = Modifier
+                                                .size(40.dp)
+                                                .clip(RoundedCornerShape(12.dp))
+                                                .background(Color(0xFFDCF6EC))
                                         ) {
-                                            Row(
-                                                modifier = Modifier.padding(horizontal = 10.dp),
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                            ) {
-                                                IndiaFlagBadge(
-                                                    modifier = Modifier.size(width = 24.dp, height = 16.dp)
-                                                )
-                                                Text(
-                                                    text = "+91",
-                                                    style = MaterialTheme.typography.labelLarge.copy(
-                                                        fontWeight = FontWeight.Bold,
-                                                        fontSize = 15.sp
-                                                    ),
-                                                    color = PureWhite
-                                                )
-                                            }
+                                            Icon(
+                                                imageVector = Icons.Rounded.Phone,
+                                                contentDescription = null,
+                                                tint = Color(0xFF0B6E5B),
+                                                modifier = Modifier.size(21.dp)
+                                            )
                                         }
-
-                                        Spacer(modifier = Modifier.width(12.dp))
-
+                                        Spacer(modifier = Modifier.width(8.dp))
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Text(
+                                                text = "+91",
+                                                fontSize = 16.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = Color(0xFF083B35)
+                                            )
+                                            Icon(
+                                                imageVector = Icons.Rounded.KeyboardArrowDown,
+                                                contentDescription = null,
+                                                tint = Color(0xFF3E6F67),
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                        }
+                                        Box(
+                                            modifier = Modifier
+                                                .padding(horizontal = 8.dp)
+                                                .width(1.dp)
+                                                .height(28.dp)
+                                                .background(Color(0xFFD5E0DC))
+                                        )
                                         Box(
                                             modifier = Modifier.weight(1f),
                                             contentAlignment = Alignment.CenterStart
                                         ) {
                                             if (mobileInput.isEmpty()) {
-                                                Text(
-                                                    text = "Enter 10-digit mobile number",
-                                                    style = MaterialTheme.typography.bodyMedium,
-                                                    color = InkMuted,
-                                                    maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis
-                                                )
+                                                Column {
+                                                    Text(
+                                                        text = "Enter mobile number",
+                                                        fontSize = 13.5.sp,
+                                                        fontWeight = FontWeight.Medium,
+                                                        color = Color(0xFF6B8580),
+                                                        maxLines = 1,
+                                                        overflow = TextOverflow.Ellipsis,
+                                                        lineHeight = 15.sp
+                                                    )
+                                                    Text(
+                                                        text = "మీ 10 అంకెల నంబర్ ఇక్కడ నమోదు చేయండి",
+                                                        fontFamily = com.example.ui.theme.NotoSansTeluguFamily,
+                                                        fontSize = 10.sp,
+                                                        color = Color(0xFF7D9590),
+                                                        maxLines = 1,
+                                                        overflow = TextOverflow.Ellipsis,
+                                                        lineHeight = 12.sp
+                                                    )
+                                                }
                                             }
                                             BasicTextField(
                                                 value = mobileInput,
@@ -514,11 +718,12 @@ fun MobileOtpLoginScreen(
                                                     errorMessage = null
                                                 },
                                                 singleLine = true,
-                                                textStyle = MaterialTheme.typography.bodyLarge.copy(
-                                                    fontWeight = FontWeight.SemiBold,
-                                                    color = ForestGreenDeep
+                                                textStyle = MaterialTheme.typography.titleMedium.copy(
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = Color(0xFF083B35),
+                                                    letterSpacing = 0.8.sp
                                                 ),
-                                                cursorBrush = SolidColor(ForestGreenPrimary),
+                                                cursorBrush = SolidColor(Color(0xFF0B6E5B)),
                                                 keyboardOptions = KeyboardOptions(
                                                     keyboardType = KeyboardType.Phone,
                                                     imeAction = ImeAction.Done
@@ -537,142 +742,272 @@ fun MobileOtpLoginScreen(
 
                                 AnimatedVisibility(visible = !errorMessage.isNullOrBlank()) {
                                     Surface(
-                                        color = MaterialTheme.colorScheme.errorContainer,
-                                        shape = RoundedCornerShape(12.dp),
-                                        modifier = Modifier.fillMaxWidth()
+                                        color = Color(0xFFD32F2F).copy(alpha = 0.24f),
+                                        shape = RoundedCornerShape(10.dp),
+                                        border = BorderStroke(1.dp, Color(0xFFFF7A7A).copy(alpha = 0.65f)),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(top = 8.dp)
                                     ) {
                                         Text(
                                             text = errorMessage.orEmpty(),
                                             style = MaterialTheme.typography.bodySmall.copy(
                                                 fontWeight = FontWeight.SemiBold
                                             ),
-                                            color = MaterialTheme.colorScheme.onErrorContainer,
+                                            color = Color(0xFFFFD6D6),
                                             textAlign = TextAlign.Center,
-                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
                                         )
                                     }
                                 }
+                            }
+                        }
 
-                                // Big Lime Green #A8E063 Button "Send OTP"
-                                Button(
-                                    onClick = { dispatchOtpAndProceed() },
-                                    enabled = !isSendingOtp,
-                                    shape = RoundedCornerShape(50),
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = WalkLimeGreen,
-                                        contentColor = WalkDarkGreenText,
-                                        disabledContainerColor = WalkLimeGreen.copy(alpha = 0.65f),
-                                        disabledContentColor = WalkDarkGreenText
-                                    ),
-                                    elevation = ButtonDefaults.buttonElevation(
-                                        defaultElevation = 4.dp,
-                                        pressedElevation = 1.dp
-                                    ),
+                        Spacer(modifier = Modifier.height(16.dp))
+
+                        // Send OTP — Primary Mint Lime Gradient Button with Arrow + Tap Scale 0.97 + Hover Lift Glow
+                        AnimatedVisibility(
+                            visible = startEntrance,
+                            enter = fadeIn(tween(420, delayMillis = 210)) + slideInVertically(
+                                initialOffsetY = { it / 4 },
+                                animationSpec = tween(420, delayMillis = 210)
+                            )
+                        ) {
+                            val otpInteraction = remember { MutableInteractionSource() }
+                            val otpPressed by otpInteraction.collectIsPressedAsState()
+                            val otpHovered by otpInteraction.collectIsHoveredAsState()
+                            val otpScale by animateFloatAsState(
+                                targetValue = when {
+                                    otpPressed -> 0.97f
+                                    otpHovered -> 1.02f
+                                    else -> 1f
+                                },
+                                animationSpec = spring(dampingRatio = 0.65f, stiffness = Spring.StiffnessMediumLow),
+                                label = "send_otp_scale"
+                            )
+
+                            Surface(
+                                shape = RoundedCornerShape(50),
+                                color = Color.Transparent,
+                                shadowElevation = if (otpHovered) 14.dp else 8.dp,
+                                border = BorderStroke(1.dp, Color(0xFFDFF9C8)),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(60.dp)
+                                    .scale(otpScale)
+                                    .clip(RoundedCornerShape(50))
+                                    .background(
+                                        Brush.horizontalGradient(
+                                            listOf(
+                                                Color(0xFFB3F3A2),
+                                                Color(0xFF7CD98D),
+                                                Color(0xFFCCF69E)
+                                            )
+                                        )
+                                    )
+                                    .clickable(
+                                        enabled = !isSendingOtp,
+                                        interactionSource = otpInteraction,
+                                        indication = null,
+                                        onClick = { dispatchOtpAndProceed() }
+                                    )
+                                    .testTag("send_otp_button")
+                            ) {
+                                Box(
                                     modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(54.dp)
-                                        .testTag("send_otp_button")
+                                        .fillMaxSize()
+                                        .padding(horizontal = 18.dp),
+                                    contentAlignment = Alignment.Center
                                 ) {
                                     if (isSendingOtp) {
-                                        CircularProgressIndicator(
-                                            color = LimeDeepInk,
-                                            strokeWidth = 2.5.dp,
-                                            modifier = Modifier.size(20.dp)
-                                        )
-                                        Spacer(modifier = Modifier.width(10.dp))
-                                        Text(
-                                            text = "Sending OTP...",
-                                            style = MaterialTheme.typography.titleMedium.copy(
-                                                fontWeight = FontWeight.ExtraBold
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            CircularProgressIndicator(
+                                                color = Color(0xFF06322C),
+                                                strokeWidth = 2.5.dp,
+                                                modifier = Modifier.size(20.dp)
                                             )
-                                        )
-                                    } else {
-                                        Text(
-                                            text = "Send OTP",
-                                            style = MaterialTheme.typography.titleMedium.copy(
+                                            Spacer(modifier = Modifier.width(10.dp))
+                                            Text(
+                                                text = "Sending OTP...",
+                                                fontSize = 16.sp,
                                                 fontWeight = FontWeight.ExtraBold,
-                                                fontSize = 17.sp
+                                                color = Color(0xFF06322C)
                                             )
-                                        )
+                                        }
+                                    } else {
+                                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                            Text(
+                                                text = "Send OTP",
+                                                fontSize = 20.sp,
+                                                fontWeight = FontWeight.ExtraBold,
+                                                color = Color(0xFF06322C),
+                                                lineHeight = 22.sp
+                                            )
+                                            Text(
+                                                text = "OTP పంపండి",
+                                                fontFamily = com.example.ui.theme.NotoSansTeluguFamily,
+                                                fontSize = 12.sp,
+                                                fontWeight = FontWeight.Medium,
+                                                color = Color(0xFF0A473E),
+                                                lineHeight = 14.sp
+                                            )
+                                        }
+                                        Box(
+                                            contentAlignment = Alignment.Center,
+                                            modifier = Modifier
+                                                .align(Alignment.CenterEnd)
+                                                .size(38.dp)
+                                                .clip(CircleShape)
+                                                .background(Color(0xFF086357))
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                                                contentDescription = "Send OTP",
+                                                tint = PureWhite,
+                                                modifier = Modifier.size(20.dp)
+                                            )
+                                        }
                                     }
                                 }
+                            }
+                        }
 
-                                // 2 Small Buttons: Parent Login (Parent + Child icon), Child Login (2 Kids icon)
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        Spacer(modifier = Modifier.height(14.dp))
+
+                        // Divider "or / లేదా"
+                        AnimatedVisibility(
+                            visible = startEntrance,
+                            enter = fadeIn(tween(420, delayMillis = 260))
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(1.dp)
+                                        .background(PureWhite.copy(alpha = 0.22f))
+                                )
+                                Column(
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    modifier = Modifier.padding(horizontal = 12.dp)
                                 ) {
-                                    val isParentSelected = selectedRole == LoginAccountRole.PARENT
-                                    val isChildSelected = selectedRole == LoginAccountRole.CHILD
+                                    Text(
+                                        text = "or",
+                                        fontSize = 12.sp,
+                                        color = PureWhite.copy(alpha = 0.85f),
+                                        lineHeight = 13.sp
+                                    )
+                                    Text(
+                                        text = "లేదా",
+                                        fontFamily = com.example.ui.theme.NotoSansTeluguFamily,
+                                        fontSize = 11.sp,
+                                        color = Color(0xFFCDE5DF),
+                                        lineHeight = 13.sp
+                                    )
+                                }
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(1.dp)
+                                        .background(PureWhite.copy(alpha = 0.22f))
+                                )
+                            }
+                        }
 
-                                    OutlinedButton(
-                                        onClick = { handleRoleLoginClick(LoginAccountRole.PARENT) },
-                                        shape = RoundedCornerShape(14.dp),
-                                        border = BorderStroke(
-                                            width = if (isParentSelected) 1.8.dp else 1.2.dp,
-                                            color = if (isParentSelected) ForestGreenPrimary else ForestGreenBorder
-                                        ),
-                                        colors = ButtonDefaults.outlinedButtonColors(
-                                            containerColor = if (isParentSelected) LimeSoft else ForestGreenSoft.copy(alpha = 0.55f),
-                                            contentColor = ForestGreenDeep
-                                        ),
-                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .height(48.dp)
-                                            .testTag("parent_login_button")
-                                    ) {
+                        Spacer(modifier = Modifier.height(12.dp))
+
+                        // Parent Login & Child Login Glass Transparent Options with Gold Tick
+                        AnimatedVisibility(
+                            visible = startEntrance,
+                            enter = fadeIn(tween(420, delayMillis = 310)) + slideInVertically(
+                                initialOffsetY = { it / 4 },
+                                animationSpec = tween(420, delayMillis = 310)
+                            )
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                val isParentSelected = selectedRole == LoginAccountRole.PARENT
+                                val isChildSelected = selectedRole == LoginAccountRole.CHILD
+
+                                RoleGlassLoginTile(
+                                    selected = isParentSelected,
+                                    titleEn = "Parent Login",
+                                    titleTe = "పేరెంట్ లాగిన్",
+                                    pillText = "For Parents",
+                                    iconContent = {
                                         ParentAndChildIcon(
-                                            tint = ForestGreenDeep,
-                                            modifier = Modifier.size(22.dp)
+                                            tint = Color(0xFF0A4D41),
+                                            modifier = Modifier.size(32.dp)
                                         )
-                                        Spacer(modifier = Modifier.width(6.dp))
-                                        Text(
-                                            text = "Parent Login",
-                                            style = MaterialTheme.typography.labelLarge.copy(
-                                                fontWeight = FontWeight.Bold,
-                                                fontSize = 13.sp
-                                            ),
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    }
+                                    },
+                                    onClick = { handleRoleLoginClick(LoginAccountRole.PARENT) },
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .testTag("parent_login_button")
+                                )
 
-                                    OutlinedButton(
-                                        onClick = { handleRoleLoginClick(LoginAccountRole.CHILD) },
-                                        shape = RoundedCornerShape(14.dp),
-                                        border = BorderStroke(
-                                            width = if (isChildSelected) 1.8.dp else 1.2.dp,
-                                            color = if (isChildSelected) ForestGreenPrimary else ForestGreenBorder
-                                        ),
-                                        colors = ButtonDefaults.outlinedButtonColors(
-                                            containerColor = if (isChildSelected) LimeSoft else ForestGreenSoft.copy(alpha = 0.55f),
-                                            contentColor = ForestGreenDeep
-                                        ),
-                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .height(48.dp)
-                                            .testTag("child_login_button")
-                                    ) {
+                                RoleGlassLoginTile(
+                                    selected = isChildSelected,
+                                    titleEn = "Child Login",
+                                    titleTe = "చైల్డ్ లాగిన్",
+                                    pillText = "For Children",
+                                    iconContent = {
                                         TwoKidsIcon(
-                                            tint = ForestGreenDeep,
-                                            modifier = Modifier.size(22.dp)
+                                            tint = Color(0xFF0A4D41),
+                                            modifier = Modifier.size(32.dp)
                                         )
-                                        Spacer(modifier = Modifier.width(6.dp))
+                                    },
+                                    onClick = { handleRoleLoginClick(LoginAccountRole.CHILD) },
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .testTag("child_login_button")
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(16.dp))
+
+                        // Safe & Secure + Terms + Need Help / Contact Support directly on background
+                        AnimatedVisibility(
+                            visible = startEntrance,
+                            enter = fadeIn(tween(450, delayMillis = 360))
+                        ) {
+                            Column(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Shield,
+                                        contentDescription = null,
+                                        tint = PureWhite.copy(alpha = 0.88f),
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                         Text(
-                                            text = "Child Login",
-                                            style = MaterialTheme.typography.labelLarge.copy(
-                                                fontWeight = FontWeight.Bold,
-                                                fontSize = 13.sp
-                                            ),
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
+                                            text = "Your number is safe & secure",
+                                            fontSize = 11.5.sp,
+                                            color = PureWhite.copy(alpha = 0.90f),
+                                            lineHeight = 13.sp
+                                        )
+                                        Text(
+                                            text = "మీ నంబర్ సురక్షితంగా ఉంటుంది",
+                                            fontFamily = com.example.ui.theme.NotoSansTeluguFamily,
+                                            fontSize = 10.5.sp,
+                                            color = Color(0xFFC2DDD7),
+                                            lineHeight = 13.sp
                                         )
                                     }
                                 }
 
-                                // Bottom: "By continuing, you agree to our Terms & Privacy Policy" in grey
                                 Box(
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -682,311 +1017,514 @@ fun MobileOtpLoginScreen(
                                         .testTag("terms_privacy_link"),
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Text(
-                                        text = "By continuing, you agree to our Terms & Privacy Policy",
-                                        style = MaterialTheme.typography.bodySmall.copy(
-                                            fontSize = 12.sp
-                                        ),
-                                        color = InkMuted,
-                                        textAlign = TextAlign.Center
-                                    )
-                                }
-                            }
-                        } else {
-                            // Step 2: 4-Digit OTP Verification
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(22.dp),
-                                verticalArrangement = Arrangement.spacedBy(14.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally
-                            ) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.SpaceBetween
-                                ) {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        IconButton(
-                                            onClick = {
-                                                step = 1
-                                                otpInput = ""
-                                                errorMessage = null
-                                            },
-                                            modifier = Modifier.testTag("change_mobile_button")
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                                                contentDescription = "Change mobile number",
-                                                tint = ForestGreenDeep
-                                            )
-                                        }
-                                        Column {
-                                            Text(
-                                                text = "Verify OTP",
-                                                style = MaterialTheme.typography.titleLarge.copy(
-                                                    fontWeight = FontWeight.ExtraBold
-                                                ),
-                                                color = ForestGreenDeep
-                                            )
-                                            Text(
-                                                text = "Sent to +91 $mobileInput" +
-                                                    if (selectedRole != LoginAccountRole.STANDARD) {
-                                                        " (${selectedRole.label})"
-                                                    } else {
-                                                        ""
-                                                    },
-                                                style = MaterialTheme.typography.labelMedium,
-                                                color = ForestGreenPrimary
-                                            )
-                                        }
-                                    }
-
-                                    TextButton(
-                                        onClick = {
-                                            step = 1
-                                            otpInput = ""
-                                            errorMessage = null
-                                        }
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Rounded.Edit,
-                                            contentDescription = "Edit mobile number",
-                                            tint = ForestGreenPrimary,
-                                            modifier = Modifier.size(16.dp)
-                                        )
-                                        Spacer(modifier = Modifier.width(4.dp))
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                         Text(
-                                            text = "Edit",
-                                            color = ForestGreenPrimary,
-                                            fontWeight = FontWeight.Bold
+                                            text = "By continuing, you agree to our",
+                                            fontSize = 11.sp,
+                                            color = Color(0xFFC2DDD7),
+                                            textAlign = TextAlign.Center
+                                        )
+                                        Text(
+                                            text = "Terms of Service",
+                                            fontSize = 11.5.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = com.example.ui.theme.WalkGoldCoin,
+                                            textAlign = TextAlign.Center
+                                        )
+                                        Text(
+                                            text = "మీరు కొనసాగడం ద్వారా మా నిబంధనలు మరియు గోప్యతా విధానాన్ని అంగీకరిస్తున్నట్లు",
+                                            fontFamily = com.example.ui.theme.NotoSansTeluguFamily,
+                                            fontSize = 9.5.sp,
+                                            color = Color(0xFFA7CBC4),
+                                            textAlign = TextAlign.Center
                                         )
                                     }
                                 }
 
-                                Surface(
-                                    color = ForestGreenSoft,
-                                    shape = RoundedCornerShape(16.dp),
-                                    border = BorderStroke(1.dp, ForestGreenBorder),
-                                    modifier = Modifier.fillMaxWidth()
-                                ) {
-                                    Row(
-                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.SpaceBetween
-                                    ) {
-                                        Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                            modifier = Modifier.weight(1f)
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Rounded.Sms,
-                                                contentDescription = null,
-                                                tint = ForestGreenPrimary,
-                                                modifier = Modifier.size(20.dp)
-                                            )
-                                            Column {
-                                                Text(
-                                                    text = "Your OTP Code: $generatedOtp",
-                                                    style = MaterialTheme.typography.titleMedium.copy(
-                                                        fontWeight = FontWeight.Bold
-                                                    ),
-                                                    color = ForestGreenDeep
-                                                )
-                                                Text(
-                                                    text = "Test OTP 1234 also works",
-                                                    style = MaterialTheme.typography.labelSmall,
-                                                    color = InkSecondary
-                                                )
-                                            }
-                                        }
-
-                                        Box(
-                                            modifier = Modifier
-                                                .defaultMinSize(minHeight = 48.dp)
-                                                .clip(RoundedCornerShape(50))
-                                                .clickable {
-                                                    otpInput = generatedOtp
-                                                    errorMessage = null
-                                                }
-                                                .testTag("autofill_otp_button"),
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            Surface(
-                                                color = LimeBright,
-                                                shape = RoundedCornerShape(50)
-                                            ) {
-                                                Text(
-                                                    text = "Auto-fill",
-                                                    style = MaterialTheme.typography.labelSmall.copy(
-                                                        fontWeight = FontWeight.Bold
-                                                    ),
-                                                    color = LimeDeepInk,
-                                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
-
-                                Text(
-                                    text = "Enter 4-Digit OTP",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = InkSecondary
-                                )
-
-                                BasicTextField(
-                                    value = otpInput,
-                                    onValueChange = { raw ->
-                                        otpInput = raw.filter { it.isDigit() }.take(4)
-                                        errorMessage = null
-                                    },
-                                    keyboardOptions = KeyboardOptions(
-                                        keyboardType = KeyboardType.NumberPassword,
-                                        imeAction = ImeAction.Done
-                                    ),
-                                    keyboardActions = KeyboardActions(
-                                        onDone = { verifyOtpAndLogin() }
-                                    ),
-                                    singleLine = true,
+                                // Need Help? | Contact Support
+                                Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .testTag("login_otp_input"),
-                                    decorationBox = {
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.spacedBy(
-                                                12.dp,
-                                                Alignment.CenterHorizontally
-                                            )
-                                        ) {
-                                            for (index in 0 until 4) {
-                                                val digitChar = otpInput.getOrNull(index)?.toString() ?: ""
-                                                val isFilled = digitChar.isNotEmpty()
-                                                val isActiveSlot = otpInput.length == index
-                                                val boxScale by animateFloatAsState(
-                                                    targetValue = if (isFilled) 1.06f else 1f,
-                                                    animationSpec = spring(
-                                                        dampingRatio = Spring.DampingRatioMediumBouncy,
-                                                        stiffness = Spring.StiffnessMedium
-                                                    ),
-                                                    label = "otpDigitScale_$index"
-                                                )
-                                                Box(
-                                                    modifier = Modifier
-                                                        .size(width = 56.dp, height = 60.dp)
-                                                        .scale(boxScale)
-                                                        .clip(RoundedCornerShape(16.dp))
-                                                        .background(
-                                                            when {
-                                                                isFilled -> ForestGreenSoft
-                                                                isActiveSlot -> LimeSoft
-                                                                else -> walkPalette.cardMuted
-                                                            }
-                                                        )
-                                                        .border(
-                                                            width = if (isActiveSlot || isFilled) 2.dp else 1.dp,
-                                                            color = when {
-                                                                isFilled -> ForestGreenPrimary
-                                                                isActiveSlot -> LimeBright
-                                                                else -> ForestGreenBorder
-                                                            },
-                                                            shape = RoundedCornerShape(16.dp)
-                                                        ),
-                                                    contentAlignment = Alignment.Center
-                                                ) {
-                                                    Text(
-                                                        text = if (isFilled) digitChar else "•",
-                                                        style = MaterialTheme.typography.headlineMedium,
-                                                        color = if (isFilled) ForestGreenDeep else InkSecondary
-                                                    )
-                                                }
-                                            }
-                                        }
-                                    }
-                                )
-
-                                AnimatedVisibility(visible = !errorMessage.isNullOrBlank()) {
-                                    Surface(
-                                        color = MaterialTheme.colorScheme.errorContainer,
-                                        shape = RoundedCornerShape(12.dp),
-                                        modifier = Modifier.fillMaxWidth()
-                                    ) {
-                                        Text(
-                                            text = errorMessage.orEmpty(),
-                                            style = MaterialTheme.typography.bodySmall.copy(
-                                                fontWeight = FontWeight.SemiBold
-                                            ),
-                                            color = MaterialTheme.colorScheme.onErrorContainer,
-                                            textAlign = TextAlign.Center,
-                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
-                                        )
-                                    }
-                                }
-
-                                Button(
-                                    onClick = { verifyOtpAndLogin() },
-                                    shape = RoundedCornerShape(50),
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = WalkLimeGreen,
-                                        contentColor = WalkDarkGreenText
-                                    ),
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(54.dp)
-                                        .testTag("verify_otp_button")
-                                ) {
-                                    Icon(Icons.Rounded.Verified, contentDescription = null, tint = LimeDeepInk)
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Text(
-                                        text = "Verify & Login",
-                                        style = MaterialTheme.typography.labelLarge.copy(
-                                            fontWeight = FontWeight.ExtraBold,
-                                            fontSize = 16.sp
-                                        )
-                                    )
-                                }
-
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
+                                        .defaultMinSize(minHeight = 48.dp)
+                                        .clickable { showSupportDialog = true }
+                                        .testTag("login_contact_support_button"),
                                     horizontalArrangement = Arrangement.Center,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    if (resendSeconds > 0) {
-                                        Text(
-                                            text = "Resend OTP in ${resendSeconds}s",
-                                            style = MaterialTheme.typography.labelMedium,
-                                            color = InkSecondary
+                                    Box(
+                                        contentAlignment = Alignment.Center,
+                                        modifier = Modifier
+                                            .size(32.dp)
+                                            .clip(CircleShape)
+                                            .border(1.dp, PureWhite.copy(alpha = 0.55f), CircleShape)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.HeadsetMic,
+                                            contentDescription = "Support",
+                                            tint = PureWhite,
+                                            modifier = Modifier.size(17.dp)
                                         )
-                                    } else {
-                                        TextButton(
-                                            onClick = {
-                                                generatedOtp = Random.nextInt(1000, 9999).toString()
-                                                otpInput = ""
-                                                errorMessage = null
-                                                resendTrigger++
-                                            }
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Rounded.Refresh,
-                                                contentDescription = null,
-                                                tint = ForestGreenPrimary,
-                                                modifier = Modifier.size(16.dp)
-                                            )
-                                            Spacer(modifier = Modifier.width(4.dp))
-                                            Text(
-                                                text = "Resend OTP",
-                                                color = ForestGreenPrimary,
-                                                fontWeight = FontWeight.Bold
-                                            )
-                                        }
+                                    }
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Column {
+                                        Text(
+                                            text = "Need Help?",
+                                            fontSize = 11.5.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = PureWhite,
+                                            lineHeight = 13.sp
+                                        )
+                                        Text(
+                                            text = "సహాయం కావాలా?",
+                                            fontFamily = com.example.ui.theme.NotoSansTeluguFamily,
+                                            fontSize = 9.5.sp,
+                                            color = Color(0xFFC2DDD7),
+                                            lineHeight = 12.sp
+                                        )
+                                    }
+                                    Box(
+                                        modifier = Modifier
+                                            .padding(horizontal = 12.dp)
+                                            .width(1.dp)
+                                            .height(24.dp)
+                                            .background(com.example.ui.theme.WalkGoldCoin.copy(alpha = 0.50f))
+                                    )
+                                    Column {
+                                        Text(
+                                            text = "Contact Support",
+                                            fontSize = 11.5.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = com.example.ui.theme.WalkGoldCoin,
+                                            lineHeight = 13.sp
+                                        )
+                                        Text(
+                                            text = "మద్దతును సంప్రదించండి",
+                                            fontFamily = com.example.ui.theme.NotoSansTeluguFamily,
+                                            fontSize = 9.5.sp,
+                                            color = Color(0xFFE7CE8A),
+                                            lineHeight = 12.sp
+                                        )
                                     }
                                 }
                             }
                         }
                     }
+                } else {
+                    // Step 2: 4-Digit OTP Verification — Direct No-Card on Deep Teal!
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                IconButton(
+                                    onClick = {
+                                        step = 1
+                                        otpInput = ""
+                                        errorMessage = null
+                                    },
+                                    modifier = Modifier.testTag("change_mobile_button")
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                                        contentDescription = "Change mobile number",
+                                        tint = PureWhite
+                                    )
+                                }
+                                Column {
+                                    Text(
+                                        text = "Verify OTP",
+                                        style = MaterialTheme.typography.titleLarge.copy(
+                                            fontWeight = FontWeight.ExtraBold
+                                        ),
+                                        color = PureWhite
+                                    )
+                                    Text(
+                                        text = "Sent to +91 $mobileInput" +
+                                            if (selectedRole != LoginAccountRole.STANDARD) {
+                                                " (${selectedRole.label})"
+                                            } else {
+                                                ""
+                                            },
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = Color(0xFF8EF0A4)
+                                    )
+                                }
+                            }
+
+                            TextButton(
+                                onClick = {
+                                    step = 1
+                                    otpInput = ""
+                                    errorMessage = null
+                                }
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Edit,
+                                    contentDescription = "Edit mobile number",
+                                    tint = com.example.ui.theme.WalkGoldCoin,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text(
+                                    text = "Edit",
+                                    color = com.example.ui.theme.WalkGoldCoin,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+
+                        Surface(
+                            color = PureWhite.copy(alpha = 0.10f),
+                            shape = RoundedCornerShape(16.dp),
+                            border = BorderStroke(1.dp, Color(0xFF7BE89A).copy(alpha = 0.45f)),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Sms,
+                                        contentDescription = null,
+                                        tint = Color(0xFF8EF0A4),
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                    Column {
+                                        Text(
+                                            text = "Your OTP Code: $generatedOtp",
+                                            style = MaterialTheme.typography.titleMedium.copy(
+                                                fontWeight = FontWeight.Bold
+                                            ),
+                                            color = PureWhite
+                                        )
+                                        Text(
+                                            text = "Test OTP 1234 also works",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = Color(0xFFCDE5DF)
+                                        )
+                                    }
+                                }
+
+                                Box(
+                                    modifier = Modifier
+                                        .defaultMinSize(minHeight = 48.dp)
+                                        .clip(RoundedCornerShape(50))
+                                        .clickable {
+                                            otpInput = generatedOtp
+                                            errorMessage = null
+                                        }
+                                        .testTag("autofill_otp_button"),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Surface(
+                                        color = Color(0xFF8EF0A4),
+                                        shape = RoundedCornerShape(50)
+                                    ) {
+                                        Text(
+                                            text = "Auto-fill",
+                                            style = MaterialTheme.typography.labelSmall.copy(
+                                                fontWeight = FontWeight.Bold
+                                            ),
+                                            color = Color(0xFF06322C),
+                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        Text(
+                            text = "Enter 4-Digit OTP • 4 అంకెల OTP నమోదు చేయండి",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = Color(0xFFCDE5DF)
+                        )
+
+                        BasicTextField(
+                            value = otpInput,
+                            onValueChange = { raw ->
+                                otpInput = raw.filter { it.isDigit() }.take(4)
+                                errorMessage = null
+                            },
+                            keyboardOptions = KeyboardOptions(
+                                keyboardType = KeyboardType.NumberPassword,
+                                imeAction = ImeAction.Done
+                            ),
+                            keyboardActions = KeyboardActions(
+                                onDone = { verifyOtpAndLogin() }
+                            ),
+                            singleLine = true,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("login_otp_input"),
+                            decorationBox = {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(
+                                        12.dp,
+                                        Alignment.CenterHorizontally
+                                    )
+                                ) {
+                                    for (index in 0 until 4) {
+                                        val digitChar = otpInput.getOrNull(index)?.toString() ?: ""
+                                        val isFilled = digitChar.isNotEmpty()
+                                        val isActiveSlot = otpInput.length == index
+                                        val boxScale by animateFloatAsState(
+                                            targetValue = if (isFilled) 1.06f else 1f,
+                                            animationSpec = spring(
+                                                dampingRatio = Spring.DampingRatioMediumBouncy,
+                                                stiffness = Spring.StiffnessMedium
+                                            ),
+                                            label = "otpDigitScale_$index"
+                                        )
+                                        Box(
+                                            modifier = Modifier
+                                                .size(width = 58.dp, height = 62.dp)
+                                                .scale(boxScale)
+                                                .clip(RoundedCornerShape(16.dp))
+                                                .background(
+                                                    when {
+                                                        isFilled -> PureWhite
+                                                        isActiveSlot -> PureWhite.copy(alpha = 0.22f)
+                                                        else -> PureWhite.copy(alpha = 0.10f)
+                                                    }
+                                                )
+                                                .border(
+                                                    width = if (isActiveSlot || isFilled) 2.dp else 1.dp,
+                                                    color = when {
+                                                        isFilled -> Color(0xFF8EF0A4)
+                                                        isActiveSlot -> com.example.ui.theme.WalkGoldCoin
+                                                        else -> PureWhite.copy(alpha = 0.35f)
+                                                    },
+                                                    shape = RoundedCornerShape(16.dp)
+                                                ),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Text(
+                                                text = if (isFilled) digitChar else "•",
+                                                style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
+                                                color = if (isFilled) Color(0xFF06322C) else PureWhite.copy(alpha = 0.65f)
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        )
+
+                        AnimatedVisibility(visible = !errorMessage.isNullOrBlank()) {
+                            Surface(
+                                color = Color(0xFFD32F2F).copy(alpha = 0.24f),
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(
+                                    text = errorMessage.orEmpty(),
+                                    style = MaterialTheme.typography.bodySmall.copy(
+                                        fontWeight = FontWeight.SemiBold
+                                    ),
+                                    color = Color(0xFFFFD6D6),
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                                )
+                            }
+                        }
+
+                        Button(
+                            onClick = { verifyOtpAndLogin() },
+                            shape = RoundedCornerShape(50),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = Color(0xFF8EF0A4),
+                                contentColor = Color(0xFF06322C)
+                            ),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(56.dp)
+                                .testTag("verify_otp_button")
+                        ) {
+                            Icon(Icons.Rounded.Verified, contentDescription = null, tint = Color(0xFF06322C))
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = "Verify & Login",
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontSize = 16.sp
+                                )
+                            )
+                        }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            if (resendSeconds > 0) {
+                                Text(
+                                    text = "Resend OTP in ${resendSeconds}s",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = Color(0xFFCDE5DF)
+                                )
+                            } else {
+                                TextButton(
+                                    onClick = {
+                                        generatedOtp = Random.nextInt(1000, 9999).toString()
+                                        otpInput = ""
+                                        errorMessage = null
+                                        resendTrigger++
+                                    }
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Refresh,
+                                        contentDescription = null,
+                                        tint = com.example.ui.theme.WalkGoldCoin,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text(
+                                        text = "Resend OTP",
+                                        color = com.example.ui.theme.WalkGoldCoin,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RoleGlassLoginTile(
+    selected: Boolean,
+    titleEn: String,
+    titleTe: String,
+    pillText: String,
+    iconContent: @Composable () -> Unit,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (pressed) 0.97f else 1f,
+        animationSpec = spring(dampingRatio = 0.65f, stiffness = Spring.StiffnessMediumLow),
+        label = "role_tile_scale"
+    )
+
+    Box(
+        modifier = modifier
+            .height(142.dp)
+            .scale(scale)
+            .clip(RoundedCornerShape(18.dp))
+            .background(
+                if (selected) {
+                    Brush.verticalGradient(
+                        listOf(
+                            Color(0xFF4CD3A2).copy(alpha = 0.34f),
+                            Color(0xFF0E685B).copy(alpha = 0.56f)
+                        )
+                    )
+                } else {
+                    Brush.verticalGradient(
+                        listOf(
+                            PureWhite.copy(alpha = 0.14f),
+                            PureWhite.copy(alpha = 0.06f)
+                        )
+                    )
+                }
+            )
+            .border(
+                width = if (selected) 1.8.dp else 1.dp,
+                color = if (selected) Color(0xFF91F5B7) else PureWhite.copy(alpha = 0.34f),
+                shape = RoundedCornerShape(18.dp)
+            )
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = onClick
+            )
+            .padding(10.dp)
+    ) {
+        if (selected) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .size(22.dp)
+                    .clip(CircleShape)
+                    .background(com.example.ui.theme.WalkGoldCoin)
+                    .border(1.5.dp, PureWhite.copy(alpha = 0.90f), CircleShape)
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Check,
+                    contentDescription = "Selected",
+                    tint = PureWhite,
+                    modifier = Modifier.size(14.dp)
+                )
+            }
+        }
+
+        Column(
+            modifier = Modifier.fillMaxSize(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.SpaceBetween
+        ) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(54.dp)
+                    .clip(CircleShape)
+                    .background(
+                        if (selected) Color(0xFF9EE8CF).copy(alpha = 0.85f)
+                        else Color(0xFFD6F3B8).copy(alpha = 0.88f)
+                    )
+            ) {
+                iconContent()
+            }
+
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    text = titleEn,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = PureWhite,
+                    maxLines = 1
+                )
+                Text(
+                    text = titleTe,
+                    fontFamily = com.example.ui.theme.NotoSansTeluguFamily,
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.Normal,
+                    color = Color(0xFFCDE5DF),
+                    maxLines = 1
+                )
+            }
+
+            Surface(
+                shape = RoundedCornerShape(50),
+                color = Color(0xFFDCEEE8)
+            ) {
+                Text(
+                    text = pillText,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = Color(0xFF0A473E),
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 3.dp)
+                )
             }
         }
     }
@@ -1128,158 +1666,12 @@ private fun FallingCoinsAndLeavesBackground(modifier: Modifier = Modifier) {
 
 @Composable
 private fun WalkSurakshaGoldEmblem(modifier: Modifier = Modifier) {
-    Canvas(modifier = modifier) {
-        val cx = size.width * 0.5f
-        val cy = size.height * 0.5f
-        val baseRadius = size.minDimension * 0.48f
-
-        // 1. Gold Laurel Wreath Border around the emblem
-        val laurelRadius = baseRadius * 0.92f
-        val leafCountPerSide = 9
-        for (i in 0 until leafCountPerSide) {
-            val fraction = i.toFloat() / (leafCountPerSide - 1)
-            // Left arc: bottom (112 deg) -> top-left (235 deg)
-            val leftDeg = 114f + fraction * 118f
-            drawLaurelLeaf(
-                center = Offset(cx, cy),
-                orbitRadius = laurelRadius,
-                angleDeg = leftDeg,
-                leafLength = baseRadius * 0.19f,
-                leafWidth = baseRadius * 0.095f,
-                tiltOffsetDeg = -28f
-            )
-            // Right arc: bottom (66 deg) -> top-right (-55 deg)
-            val rightDeg = 66f - fraction * 118f
-            drawLaurelLeaf(
-                center = Offset(cx, cy),
-                orbitRadius = laurelRadius,
-                angleDeg = rightDeg,
-                leafLength = baseRadius * 0.19f,
-                leafWidth = baseRadius * 0.095f,
-                tiltOffsetDeg = 28f
-            )
-        }
-        // Bottom jewel accent tying the laurel wreath
-        drawCircle(
-            brush = Brush.radialGradient(
-                colors = listOf(EmblemGoldHighlight, RefGold, EmblemGoldDeep),
-                center = Offset(cx, cy + laurelRadius * 0.96f),
-                radius = baseRadius * 0.08f
-            ),
-            radius = baseRadius * 0.075f,
-            center = Offset(cx, cy + laurelRadius * 0.96f)
-        )
-
-        // 2. Gold Circle outer ring + inner dark forest disc
-        val circleRadius = baseRadius * 0.77f
-        drawCircle(
-            brush = Brush.linearGradient(
-                colors = listOf(EmblemGoldHighlight, EmblemGoldRich, EmblemGoldDeep),
-                start = Offset(cx - circleRadius, cy - circleRadius),
-                end = Offset(cx + circleRadius, cy + circleRadius)
-            ),
-            radius = circleRadius,
-            center = Offset(cx, cy)
-        )
-        drawCircle(
-            brush = Brush.radialGradient(
-                colors = listOf(ForestGreenPrimary, ForestGreenDeep),
-                center = Offset(cx, cy),
-                radius = circleRadius * 0.87f
-            ),
-            radius = circleRadius * 0.87f,
-            center = Offset(cx, cy)
-        )
-        drawCircle(
-            color = EmblemGoldHighlight.copy(alpha = 0.75f),
-            radius = circleRadius * 0.84f,
-            center = Offset(cx, cy),
-            style = Stroke(width = 1.6.dp.toPx())
-        )
-
-        // 3. Gold Shield inside the circle
-        val shieldW = circleRadius * 0.96f
-        val shieldH = circleRadius * 1.12f
-        val shieldTop = cy - shieldH * 0.48f
-        val shieldBottom = cy + shieldH * 0.52f
-        val shieldPath = Path().apply {
-            moveTo(cx, shieldTop)
-            lineTo(cx + shieldW * 0.50f, shieldTop + shieldH * 0.16f)
-            cubicTo(
-                cx + shieldW * 0.50f, shieldTop + shieldH * 0.58f,
-                cx + shieldW * 0.28f, shieldBottom - shieldH * 0.14f,
-                cx, shieldBottom
-            )
-            cubicTo(
-                cx - shieldW * 0.28f, shieldBottom - shieldH * 0.14f,
-                cx - shieldW * 0.50f, shieldTop + shieldH * 0.58f,
-                cx - shieldW * 0.50f, shieldTop + shieldH * 0.16f
-            )
-            close()
-        }
-        drawPath(
-            path = shieldPath,
-            brush = Brush.verticalGradient(
-                colors = listOf(EmblemGoldHighlight, RefGold, EmblemGoldDeep),
-                startY = shieldTop,
-                endY = shieldBottom
-            )
-        )
-        drawPath(
-            path = shieldPath,
-            color = EmblemGoldHighlight,
-            style = Stroke(width = 2.dp.toPx(), join = StrokeJoin.Round)
-        )
-
-        // 4. Footprint Icon in the middle of the Gold Shield
-        drawFootprintInShield(
-            center = Offset(cx, cy + shieldH * 0.03f),
-            scale = circleRadius * 0.42f,
-            color = ForestGreenDeep
-        )
-
-        // 5. Green Leaf on top right of the Gold Circle
-        val leafAnchor = Offset(cx + circleRadius * 0.72f, cy - circleRadius * 0.70f)
-        rotate(degrees = 34f, pivot = leafAnchor) {
-            val lw = baseRadius * 0.26f
-            val lh = baseRadius * 0.42f
-            val greenLeaf = Path().apply {
-                moveTo(leafAnchor.x, leafAnchor.y - lh * 0.55f)
-                cubicTo(
-                    leafAnchor.x + lw * 0.95f, leafAnchor.y - lh * 0.15f,
-                    leafAnchor.x + lw * 0.78f, leafAnchor.y + lh * 0.42f,
-                    leafAnchor.x, leafAnchor.y + lh * 0.55f
-                )
-                cubicTo(
-                    leafAnchor.x - lw * 0.78f, leafAnchor.y + lh * 0.42f,
-                    leafAnchor.x - lw * 0.95f, leafAnchor.y - lh * 0.15f,
-                    leafAnchor.x, leafAnchor.y - lh * 0.55f
-                )
-                close()
-            }
-            // Gold rim around the green leaf for crisp separation
-            drawPath(
-                path = greenLeaf,
-                color = EmblemGoldHighlight,
-                style = Stroke(width = 3.2.dp.toPx(), join = StrokeJoin.Round)
-            )
-            drawPath(
-                path = greenLeaf,
-                brush = Brush.linearGradient(
-                    colors = listOf(LimeAccent, EmeraldProgress, ForestGreenPrimary),
-                    start = Offset(leafAnchor.x, leafAnchor.y - lh * 0.5f),
-                    end = Offset(leafAnchor.x, leafAnchor.y + lh * 0.5f)
-                )
-            )
-            drawLine(
-                color = PureWhite.copy(alpha = 0.85f),
-                start = Offset(leafAnchor.x, leafAnchor.y - lh * 0.34f),
-                end = Offset(leafAnchor.x, leafAnchor.y + lh * 0.52f),
-                strokeWidth = 1.6.dp.toPx(),
-                cap = StrokeCap.Round
-            )
-        }
-    }
+    androidx.compose.foundation.Image(
+        painter = androidx.compose.ui.res.painterResource(id = com.example.R.drawable.app_logo),
+        contentDescription = "WalkSuraksha Logo",
+        contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+        modifier = modifier
+    )
 }
 
 private fun DrawScope.drawLaurelLeaf(

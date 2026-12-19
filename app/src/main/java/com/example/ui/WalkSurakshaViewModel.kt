@@ -724,6 +724,15 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
         startSmartWatchAutoSyncLoop()
         startLeaderboardAutoRefreshLoop()
         viewModelScope.launch {
+            com.example.safety.WalkTrackingServiceBridge.actions.collect { action ->
+                when (action) {
+                    com.example.safety.WalkNotificationAction.PAUSE -> pauseLiveGpsSession()
+                    com.example.safety.WalkNotificationAction.RESUME -> resumeLiveGpsSession()
+                    com.example.safety.WalkNotificationAction.STOP -> stopLiveGpsSession()
+                }
+            }
+        }
+        viewModelScope.launch {
             leaderboardEntryFlow.collect { fbLb ->
                 if (fbLb != null && !leaderboardLocalModified) {
                     val baseSteps = 35260
@@ -2373,6 +2382,7 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
         gpsRouteTickJob?.cancel()
         gpsTimerJob = null
         gpsRouteTickJob = null
+        com.example.safety.WalkingTrackingService.stop(getApplication())
         gpsTrackerManager.resetRoutePreview()
     }
 
@@ -2380,6 +2390,7 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
         gpsTimerJob?.cancel()
         gpsRouteTickJob?.cancel()
         gpsTrackerManager.startTracking(mode)
+        syncWalkNotification()
         launchLiveGpsLoops()
     }
 
@@ -2389,11 +2400,30 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
         gpsTimerJob = null
         gpsRouteTickJob = null
         gpsTrackerManager.pauseTracking()
+        syncWalkNotification()
     }
 
     fun resumeLiveGpsSession() {
         gpsTrackerManager.resumeTracking()
+        syncWalkNotification()
         launchLiveGpsLoops()
+    }
+
+    private fun syncWalkNotification() {
+        val snap = gpsTrackerManager.session.value
+        if (!snap.isTracking) {
+            com.example.safety.WalkingTrackingService.stop(getApplication())
+            return
+        }
+        com.example.safety.WalkingTrackingService.startOrUpdate(
+            context = getApplication(),
+            modeLabel = snap.mode.label,
+            steps = snap.stepsCount,
+            distanceKm = snap.completedKm,
+            elapsedSeconds = snap.elapsedSeconds,
+            caloriesKcal = snap.caloriesKcal,
+            isPaused = snap.isPaused
+        )
     }
 
     private fun launchLiveGpsLoops() {
@@ -2403,6 +2433,7 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
             while (true) {
                 delay(1000L)
                 gpsTrackerManager.onTimerTickSecond()
+                syncWalkNotification()
             }
         }
         gpsRouteTickJob = viewModelScope.launch {
@@ -2422,6 +2453,7 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
         gpsRouteTickJob?.cancel()
         gpsTimerJob = null
         gpsRouteTickJob = null
+        com.example.safety.WalkingTrackingService.stop(getApplication())
         val snapshot = uiState.value.liveGpsSession
         val summary = snapshot.summary ?: return
         val pedometerAlreadyCredited = gpsTrackerManager.getPedometerCreditedStepsInSession()
@@ -2465,6 +2497,7 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
         gpsRouteTickJob?.cancel()
         gpsTimerJob = null
         gpsRouteTickJob = null
+        com.example.safety.WalkingTrackingService.stop(getApplication())
         val wasAlreadyCredited = uiState.value.liveGpsSession.isCompletionRewardSaved
         val pedometerAlreadyCredited = gpsTrackerManager.getPedometerCreditedStepsInSession()
         val summary = gpsTrackerManager.stopAndBuildSummary()
