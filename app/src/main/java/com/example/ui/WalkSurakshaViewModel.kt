@@ -1813,6 +1813,24 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
         }
     }
 
+    fun triggerVoiceSosEmergency(
+        matchedPhrase: String,
+        transcript: String = ""
+    ) {
+        val cleanPhrase = matchedPhrase.trim().ifBlank { "SOS" }
+        val headline = if (transcript.isNotBlank() && !transcript.equals(cleanPhrase, ignoreCase = true)) {
+            "EMERGENCY SOS! ($cleanPhrase)"
+        } else {
+            "EMERGENCY SOS! Voice Alert ($cleanPhrase)"
+        }
+        triggerFullScreenEmergencyAlert(
+            headline = headline,
+            markFirstMemberEmergency = true,
+            broadcastToFamily = true
+        )
+        setStatusMessage("SOS Activated ($cleanPhrase)! Emergency siren & family alert sent.")
+    }
+
     private fun triggerIncomingRemoteEmergencyAlert(
         headline: String,
         locationLink: String,
@@ -1867,6 +1885,7 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
 
     fun dismissFullScreenEmergencyAlert() {
         emergencySirenPlayer.stop()
+        com.example.safety.VoiceSosServiceBridge.stopSiren()
         activeRemoteSosAlertId = null
         localControls.update {
             it.copy(fullScreenEmergencyAlert = FullScreenEmergencyAlertState())
@@ -2338,6 +2357,7 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
 
     fun stopSosSirenOnly() {
         emergencySirenPlayer.stop()
+        com.example.safety.VoiceSosServiceBridge.stopSiren()
         localControls.update {
             it.copy(
                 sosAlertState = it.sosAlertState.copy(isSirenPlaying = false),
@@ -2348,6 +2368,7 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
 
     fun dismissSosAlert() {
         emergencySirenPlayer.stop()
+        com.example.safety.VoiceSosServiceBridge.stopSiren()
         localControls.update { it.copy(sosAlertState = SosAlertState()) }
         if (uiState.value.isSignedIn) {
             viewModelScope.launch {
@@ -2738,6 +2759,28 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
                 syncCurrentUserToCrm(nameOverride = cleanName, mobileOverride = cleanPhone)
             }
             setStatusMessage("Swagatham $cleanName! Mobile OTP Login Successful 🎉")
+        }
+    }
+
+    fun completeMobileOtpRegistration(name: String, mobile: String, birthdayMmDd: String = "") {
+        val cleanPhone = mobile.filter { it.isDigit() }.take(10)
+        val cleanName = name.trim().ifBlank { "User ${cleanPhone.takeLast(4)}" }.take(60)
+        val cleanBirthday = birthdayMmDd.trim().take(10)
+        viewModelScope.launch {
+            repository.saveUserProfile(cleanName, cleanPhone, cleanBirthday)
+            repository.completeMobileOtpLogin(cleanName, cleanPhone)
+            if (uiState.value.isSignedIn) {
+                firebaseManager.syncUserProfile(
+                    name = cleanName,
+                    mobileNumber = cleanPhone,
+                    birthdayMmDd = cleanBirthday,
+                    languageCode = uiState.value.language.code,
+                    notificationsEnabled = uiState.value.notificationsEnabled,
+                    premiumZeroAds = uiState.value.isPremiumZeroAds
+                )
+                syncCurrentUserToCrm(nameOverride = cleanName, mobileOverride = cleanPhone)
+            }
+            setStatusMessage("Swagatham $cleanName! New account registered successfully 🎉")
         }
     }
 

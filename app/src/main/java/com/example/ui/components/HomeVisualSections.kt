@@ -58,6 +58,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -199,25 +200,43 @@ fun HomeForestHeroDashboard(
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
                     modifier = Modifier.weight(1f)
                 ) {
+                    IconButton(
+                        onClick = onOpenDrawer,
+                        modifier = Modifier.testTag("hamburger_menu_button")
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(38.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(PureWhite.copy(alpha = 0.12f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Menu,
+                                contentDescription = "Open Menu",
+                                tint = PureWhite,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
+                    }
+
                     Surface(
                         onClick = onOpenDrawer,
                         shape = RoundedCornerShape(14.dp),
-                        color = Color.Transparent,
-                        modifier = Modifier
-                            .testTag("hamburger_menu_button")
+                        color = Color.Transparent
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier.padding(end = 6.dp)
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            modifier = Modifier.padding(end = 4.dp)
                         ) {
-                            WalkSurakshaShieldFootprintLeafLogo(modifier = Modifier.size(40.dp))
+                            WalkSurakshaShieldFootprintLeafLogo(modifier = Modifier.size(36.dp))
                             WalkSurakshaBrandWordmark(
                                 subtitle = "వాక్ సురక్ష",
-                                fontSizeSp = 17f
+                                fontSizeSp = 15.5f
                             )
                         }
                     }

@@ -73,6 +73,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.data.AppDestination
+import com.example.ui.components.HomeEmergencySosCard
 import com.example.data.EmergencyContact
 import com.example.data.SafetyLocationHelper
 import com.example.data.SosAlertState
@@ -213,6 +214,11 @@ fun HomeScreen(
                             }
                         }
                     }
+
+                    // 0. Prominent Emergency SOS Button + Hands-Free Voice SOS Guard
+                    HomeEmergencySosCard(
+                        onSosClick = onSosClick
+                    )
 
                     // 1. Forest Green Family Safety Status Banner
                     FamilySafetyStatusBannerCard(

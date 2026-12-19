@@ -20,9 +20,6 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.DrawerValue
-import androidx.compose.material3.ModalNavigationDrawer
-import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -50,8 +47,10 @@ import com.example.data.FirebaseManager
 import com.example.data.GpsWalkMode
 import com.example.data.SafetyLocationHelper
 import com.example.data.configureAppCheck
+import com.example.safety.VoiceSosGuardService
+import com.example.safety.VoiceSosServiceBridge
 import com.example.ui.WalkSurakshaViewModel
-import com.example.ui.components.WalkSurakshaDrawerSheet
+import com.example.ui.components.WalkSurakshaAnimatedDrawerOverlay
 import com.example.ui.screens.AccountScreen
 import com.example.ui.screens.AdminCrmScreen
 import com.example.ui.screens.AutomationAndWatchScreen
@@ -117,6 +116,7 @@ class MainActivity : ComponentActivity(), PaymentResultWithDataListener {
         super.onCreate(savedInstanceState)
         configureAppCheck(this, intent)
         enableEdgeToEdge()
+        handleVoiceSosIntent(intent)
         setContent {
             val rootUiState by viewModel.uiState.collectAsStateWithLifecycle()
             val isDarkTheme = when (rootUiState.themeMode) {
@@ -130,6 +130,24 @@ class MainActivity : ComponentActivity(), PaymentResultWithDataListener {
             ) {
                 WalkSurakshaApp(viewModel = viewModel)
             }
+        }
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleVoiceSosIntent(intent)
+    }
+
+    private fun handleVoiceSosIntent(intent: android.content.Intent?) {
+        if (intent?.getBooleanExtra(VoiceSosGuardService.EXTRA_VOICE_SOS_TRIGGERED, false) == true) {
+            val phrase = intent.getStringExtra(VoiceSosGuardService.EXTRA_VOICE_SOS_PHRASE)
+                ?: "Voice SOS"
+            intent.removeExtra(VoiceSosGuardService.EXTRA_VOICE_SOS_TRIGGERED)
+            viewModel.triggerVoiceSosEmergency(
+                matchedPhrase = phrase,
+                transcript = "Hands-free emergency trigger ($phrase)"
+            )
         }
     }
 
@@ -171,7 +189,7 @@ fun WalkSurakshaApp(
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
-    val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
+    var isDrawerOpen by remember { mutableStateOf(false) }
     val credentialManager = remember(context) { CredentialManager.create(context) }
     var pendingLocationAction by remember { mutableStateOf<(() -> Unit)?>(null) }
     var showSplash by rememberSaveable { mutableStateOf(true) }
@@ -184,6 +202,15 @@ fun WalkSurakshaApp(
             onUnauthenticated = { },
             scope = scope
         )
+    }
+
+    LaunchedEffect(Unit) {
+        VoiceSosServiceBridge.events.collect { event ->
+            viewModel.triggerVoiceSosEmergency(
+                matchedPhrase = event.matchedPhrase,
+                transcript = event.transcript
+            )
+        }
     }
 
     // Real-time pedometer + triple-shake + fall detector accelerometer lifecycle binding
@@ -227,7 +254,7 @@ fun WalkSurakshaApp(
     }
 
     val openDrawer: () -> Unit = {
-        scope.launch { drawerState.open() }
+        isDrawerOpen = true
     }
 
     val requestPedometerSync: () -> Unit = {
@@ -338,21 +365,36 @@ fun WalkSurakshaApp(
                         initialMobile = uiState.userMobile,
                         onLoginSuccess = { name, mobile ->
                             viewModel.completeMobileOtpLogin(name, mobile)
+                        },
+                        onRegisterSuccess = { name, mobile, birthdayMmDd ->
+                            viewModel.completeMobileOtpRegistration(name, mobile, birthdayMmDd)
                         }
                     )
                 } else {
-                    ModalNavigationDrawer(
-                        drawerState = drawerState,
-                        drawerContent = {
-                            WalkSurakshaDrawerSheet(
-                                currentDestination = uiState.activeDestination,
-                                coins = uiState.coins,
-                                strings = strings,
-                                onSelectDestination = { destination ->
-                                    scope.launch { drawerState.close() }
-                                    viewModel.navigateTo(destination)
+                    WalkSurakshaAnimatedDrawerOverlay(
+                        isOpen = isDrawerOpen,
+                        currentDestination = uiState.activeDestination,
+                        userName = uiState.signedInUserName ?: uiState.userName,
+                        userMobile = uiState.userMobile,
+                        isPremium = uiState.isPremiumZeroAds,
+                        coins = uiState.coins,
+                        strings = strings,
+                        onClose = { isDrawerOpen = false },
+                        onSelectDestination = { destination ->
+                            isDrawerOpen = false
+                            viewModel.navigateTo(destination)
+                        },
+                        onConfirmLogout = {
+                            isDrawerOpen = false
+                            VoiceSosGuardService.stop(context)
+                            FirebaseManager.signOut(
+                                credentialManager = credentialManager,
+                                scope = scope,
+                                onSignOutComplete = {
+                                    viewModel.refreshAuthState()
                                 }
                             )
+                            viewModel.logoutMobileOtpSession()
                         }
                     ) {
                         WalkSurakshaScreenBox {
@@ -372,7 +414,10 @@ fun WalkSurakshaApp(
                         onUpdateWeeklyGoal = { goal -> viewModel.updateWeeklyStepGoal(goal) },
                         onUpdateWater = { delta -> viewModel.updateWaterGlasses(delta) },
                         onSosClick = {
-                            viewModel.triggerThreeSecondSosAlert("SOS Button (3s Hold)")
+                            viewModel.triggerVoiceSosEmergency(
+                                matchedPhrase = "SOS Button",
+                                transcript = "Home Screen Emergency SOS"
+                            )
                         },
                         onShareLiveLocationClick = {
                             runWithLocationPermission {

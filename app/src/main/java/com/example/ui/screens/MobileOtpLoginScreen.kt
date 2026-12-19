@@ -55,12 +55,14 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.rounded.Cake
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.HeadsetMic
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.PersonAdd
 import androidx.compose.material.icons.rounded.Phone
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Shield
@@ -167,17 +169,21 @@ private data class FallingParticleSpec(
 fun MobileOtpLoginScreen(
     initialName: String = "",
     initialMobile: String = "",
-    onLoginSuccess: (String, String) -> Unit
+    onLoginSuccess: (String, String) -> Unit,
+    onRegisterSuccess: ((String, String, String) -> Unit)? = null
 ) {
     val scope = rememberCoroutineScope()
     val walkPalette = WalkTheme.colors
     val mobileFocusRequester = remember { FocusRequester() }
 
     var startEntrance by remember { mutableStateOf(false) }
-    var step by remember { mutableIntStateOf(1) } // 1 = Mobile Input, 2 = OTP Verify
+    var isRegisterMode by remember { mutableStateOf(false) }
+    var step by remember { mutableIntStateOf(1) } // 1 = Mobile / Register Input, 2 = OTP Verify
     val userNameSeed = remember(initialName) {
         if (initialName.isNotBlank() && initialName != "Sai") initialName else ""
     }
+    var fullNameInput by remember { mutableStateOf(userNameSeed) }
+    var birthdayInput by remember { mutableStateOf("") }
     var mobileInput by remember { mutableStateOf(initialMobile.filter { it.isDigit() }.take(10)) }
     var selectedRole by remember { mutableStateOf(LoginAccountRole.STANDARD) }
     var otpInput by remember { mutableStateOf("") }
@@ -191,10 +197,16 @@ fun MobileOtpLoginScreen(
     var showTermsDialog by remember { mutableStateOf(false) }
     var showSupportDialog by remember { mutableStateOf(false) }
 
-    BackHandler(enabled = step == 2 && !isVerifyingSuccess) {
-        step = 1
-        otpInput = ""
-        errorMessage = null
+    BackHandler(enabled = (step == 2 || isRegisterMode) && !isVerifyingSuccess) {
+        if (step == 2) {
+            step = 1
+            otpInput = ""
+            errorMessage = null
+        } else {
+            isRegisterMode = false
+            errorMessage = null
+            roleHintMessage = null
+        }
     }
 
     LaunchedEffect(Unit) {
@@ -216,9 +228,21 @@ fun MobileOtpLoginScreen(
         if (roleOverride != null) {
             selectedRole = roleOverride
         }
+        if (isRegisterMode && fullNameInput.trim().length < 2) {
+            errorMessage = "Please enter your full name (at least 2 letters). పూర్తి పేరు నమోదు చేయండి."
+            return
+        }
         if (!mobileInput.matches(Regex("^[6-9][0-9]{9}$"))) {
             errorMessage = "Please enter a valid 10-digit mobile number starting with 6-9."
             return
+        }
+        val cleanBirthday = birthdayInput.trim()
+        if (isRegisterMode && cleanBirthday.isNotEmpty()) {
+            val match = Regex("^(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$").matches(cleanBirthday)
+            if (!match) {
+                errorMessage = "Birthday format must be MM-DD (example: 05-14) or leave empty."
+                return
+            }
         }
         errorMessage = null
         roleHintMessage = null
@@ -236,6 +260,10 @@ fun MobileOtpLoginScreen(
     fun handleRoleLoginClick(role: LoginAccountRole) {
         selectedRole = role
         errorMessage = null
+        if (isRegisterMode) {
+            roleHintMessage = "${role.label} account selected • ${role.label} ఖాతా ఎంచుకోబడింది."
+            return
+        }
         if (mobileInput.matches(Regex("^[6-9][0-9]{9}$"))) {
             dispatchOtpAndProceed(role)
         } else {
@@ -259,8 +287,17 @@ fun MobileOtpLoginScreen(
                 LoginAccountRole.CHILD -> "Child ${mobileInput.takeLast(4)}"
                 LoginAccountRole.STANDARD -> "User ${mobileInput.takeLast(4)}"
             }
-            val finalName = userNameSeed.trim().ifBlank { defaultLabel }
-            onLoginSuccess(finalName, mobileInput.trim())
+            if (isRegisterMode) {
+                val finalName = fullNameInput.trim().ifBlank { defaultLabel }
+                if (onRegisterSuccess != null) {
+                    onRegisterSuccess(finalName, mobileInput.trim(), birthdayInput.trim())
+                } else {
+                    onLoginSuccess(finalName, mobileInput.trim())
+                }
+            } else {
+                val finalName = userNameSeed.trim().ifBlank { defaultLabel }
+                onLoginSuccess(finalName, mobileInput.trim())
+            }
         }
     }
 
@@ -494,14 +531,18 @@ fun MobileOtpLoginScreen(
                             )
                         }
                         Text(
-                            text = "OTP Verified!",
+                            text = if (isRegisterMode) "Account Created!" else "OTP Verified!",
                             style = MaterialTheme.typography.headlineSmall.copy(
                                 fontWeight = FontWeight.ExtraBold
                             ),
                             color = PureWhite
                         )
                         Text(
-                            text = "Welcome to WalkSuraksha • Opening Home...",
+                            text = if (isRegisterMode) {
+                                "Welcome ${fullNameInput.trim()} • Opening WalkSuraksha..."
+                            } else {
+                                "Welcome to WalkSuraksha • Opening Home..."
+                            },
                             style = MaterialTheme.typography.bodyMedium,
                             color = Color(0xFFCDE5DF),
                             textAlign = TextAlign.Center
@@ -512,7 +553,49 @@ fun MobileOtpLoginScreen(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        // Login Title (Bold White) + Telugu Mint Lime + Subtitle Normal White
+                        // Sleek Glass Mode Toggle: Login | New User Register
+                        AnimatedVisibility(
+                            visible = startEntrance,
+                            enter = fadeIn(tween(380, delayMillis = 60))
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(bottom = 14.dp)
+                                    .clip(RoundedCornerShape(50))
+                                    .background(PureWhite.copy(alpha = 0.09f))
+                                    .border(1.dp, Color(0xFF7BE89A).copy(alpha = 0.32f), RoundedCornerShape(50))
+                                    .padding(4.dp),
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                AuthModePillTab(
+                                    selected = !isRegisterMode,
+                                    labelEn = "Login",
+                                    labelTe = "లాగిన్",
+                                    testTag = "auth_mode_login_tab",
+                                    onClick = {
+                                        isRegisterMode = false
+                                        errorMessage = null
+                                        roleHintMessage = null
+                                    },
+                                    modifier = Modifier.weight(1f)
+                                )
+                                AuthModePillTab(
+                                    selected = isRegisterMode,
+                                    labelEn = "Register",
+                                    labelTe = "కొత్త ఖాతా",
+                                    testTag = "auth_mode_register_tab",
+                                    onClick = {
+                                        isRegisterMode = true
+                                        errorMessage = null
+                                        roleHintMessage = null
+                                    },
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                        }
+
+                        // Title (Bold White) + Telugu Mint Lime + Subtitle Normal White
                         AnimatedVisibility(
                             visible = startEntrance,
                             enter = fadeIn(tween(420, delayMillis = 90)) + slideInVertically(
@@ -525,7 +608,7 @@ fun MobileOtpLoginScreen(
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Text(
-                                    text = "Login",
+                                    text = if (isRegisterMode) "Register" else "Login",
                                     fontSize = 34.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = PureWhite,
@@ -533,7 +616,7 @@ fun MobileOtpLoginScreen(
                                     lineHeight = 38.sp
                                 )
                                 Text(
-                                    text = "లాగిన్ చేయండి",
+                                    text = if (isRegisterMode) "కొత్త ఖాతా నమోదు" else "లాగిన్ చేయండి",
                                     fontFamily = com.example.ui.theme.NotoSansTeluguFamily,
                                     fontSize = 21.sp,
                                     fontWeight = FontWeight.SemiBold,
@@ -567,14 +650,22 @@ fun MobileOtpLoginScreen(
                                     )
                                 }
                                 Text(
-                                    text = roleHintMessage ?: "Enter your mobile number to continue",
+                                    text = roleHintMessage ?: if (isRegisterMode) {
+                                        "Create your free WalkSuraksha account"
+                                    } else {
+                                        "Enter your mobile number to continue"
+                                    },
                                     fontSize = 13.5.sp,
                                     fontWeight = FontWeight.Normal,
                                     color = if (roleHintMessage != null) Color(0xFF9EEAB8) else PureWhite.copy(alpha = 0.90f),
                                     textAlign = TextAlign.Center
                                 )
                                 Text(
-                                    text = "మీ మొబైల్ నంబర్ నమోదు చేయండి",
+                                    text = if (isRegisterMode) {
+                                        "మీ వివరాలు నమోదు చేసి కొత్త ఖాతా తెరవండి"
+                                    } else {
+                                        "మీ మొబైల్ నంబర్ నమోదు చేయండి"
+                                    },
                                     fontFamily = com.example.ui.theme.NotoSansTeluguFamily,
                                     fontSize = 12.5.sp,
                                     fontWeight = FontWeight.Normal,
@@ -586,7 +677,7 @@ fun MobileOtpLoginScreen(
 
                         Spacer(modifier = Modifier.height(18.dp))
 
-                        // Mobile Number Label + White Rounded Input Only
+                        // Full Name (Register Mode Only) + Mobile Number Label + White Rounded Inputs Only
                         AnimatedVisibility(
                             visible = startEntrance,
                             enter = fadeIn(tween(420, delayMillis = 150)) + slideInVertically(
@@ -595,6 +686,127 @@ fun MobileOtpLoginScreen(
                             )
                         ) {
                             Column(modifier = Modifier.fillMaxWidth()) {
+                                AnimatedVisibility(visible = isRegisterMode) {
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(bottom = 12.dp)
+                                    ) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                            modifier = Modifier.padding(bottom = 8.dp)
+                                        ) {
+                                            Box(
+                                                contentAlignment = Alignment.Center,
+                                                modifier = Modifier
+                                                    .size(28.dp)
+                                                    .clip(CircleShape)
+                                                    .background(Color(0xFFD8F7DE))
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Rounded.PersonAdd,
+                                                    contentDescription = null,
+                                                    tint = Color(0xFF0A4D41),
+                                                    modifier = Modifier.size(17.dp)
+                                                )
+                                            }
+                                            Text(
+                                                text = "Full Name",
+                                                fontSize = 15.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = PureWhite
+                                            )
+                                            Text(
+                                                text = "పూర్తి పేరు",
+                                                fontFamily = com.example.ui.theme.NotoSansTeluguFamily,
+                                                fontSize = 13.5.sp,
+                                                color = Color(0xFFCDE5DF)
+                                            )
+                                        }
+
+                                        Surface(
+                                            color = Color(0xFFF9FCF9),
+                                            shape = RoundedCornerShape(16.dp),
+                                            shadowElevation = 4.dp,
+                                            border = BorderStroke(1.dp, Color(0xFFE0ECE5)),
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .height(58.dp)
+                                        ) {
+                                            Row(
+                                                modifier = Modifier
+                                                    .fillMaxSize()
+                                                    .padding(horizontal = 10.dp),
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Box(
+                                                    contentAlignment = Alignment.Center,
+                                                    modifier = Modifier
+                                                        .size(38.dp)
+                                                        .clip(RoundedCornerShape(12.dp))
+                                                        .background(Color(0xFFDCF6EC))
+                                                ) {
+                                                    Icon(
+                                                        imageVector = Icons.Rounded.Person,
+                                                        contentDescription = null,
+                                                        tint = Color(0xFF0B6E5B),
+                                                        modifier = Modifier.size(20.dp)
+                                                    )
+                                                }
+                                                Spacer(modifier = Modifier.width(12.dp))
+                                                Box(
+                                                    modifier = Modifier.weight(1f),
+                                                    contentAlignment = Alignment.CenterStart
+                                                ) {
+                                                    if (fullNameInput.isEmpty()) {
+                                                        Column {
+                                                            Text(
+                                                                text = "Enter your full name",
+                                                                fontSize = 13.5.sp,
+                                                                fontWeight = FontWeight.Medium,
+                                                                color = Color(0xFF6B8580),
+                                                                maxLines = 1,
+                                                                overflow = TextOverflow.Ellipsis,
+                                                                lineHeight = 15.sp
+                                                            )
+                                                            Text(
+                                                                text = "మీ పూర్తి పేరు ఇక్కడ నమోదు చేయండి",
+                                                                fontFamily = com.example.ui.theme.NotoSansTeluguFamily,
+                                                                fontSize = 10.sp,
+                                                                color = Color(0xFF7D9590),
+                                                                maxLines = 1,
+                                                                overflow = TextOverflow.Ellipsis,
+                                                                lineHeight = 12.sp
+                                                            )
+                                                        }
+                                                    }
+                                                    BasicTextField(
+                                                        value = fullNameInput,
+                                                        onValueChange = { raw ->
+                                                            fullNameInput = raw.take(60)
+                                                            errorMessage = null
+                                                        },
+                                                        singleLine = true,
+                                                        textStyle = MaterialTheme.typography.titleMedium.copy(
+                                                            fontWeight = FontWeight.Bold,
+                                                            color = Color(0xFF083B35)
+                                                        ),
+                                                        cursorBrush = SolidColor(Color(0xFF0B6E5B)),
+                                                        keyboardOptions = KeyboardOptions(
+                                                            keyboardType = KeyboardType.Text,
+                                                            imeAction = ImeAction.Next
+                                                        ),
+                                                        modifier = Modifier
+                                                            .fillMaxWidth()
+                                                            .testTag("register_name_input")
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -740,6 +952,116 @@ fun MobileOtpLoginScreen(
                                     }
                                 }
 
+                                // Optional Birthday (MM-DD) for Birthday Gift celebration — Register Mode Only
+                                AnimatedVisibility(visible = isRegisterMode) {
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(top = 12.dp)
+                                    ) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                            modifier = Modifier.padding(bottom = 8.dp)
+                                        ) {
+                                            Box(
+                                                contentAlignment = Alignment.Center,
+                                                modifier = Modifier
+                                                    .size(28.dp)
+                                                    .clip(CircleShape)
+                                                    .background(Color(0xFFFFF3C4))
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Rounded.Cake,
+                                                    contentDescription = null,
+                                                    tint = Color(0xFF8A6200),
+                                                    modifier = Modifier.size(16.dp)
+                                                )
+                                            }
+                                            Text(
+                                                text = "Birthday (Optional)",
+                                                fontSize = 14.5.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = PureWhite
+                                            )
+                                            Text(
+                                                text = "పుట్టినరోజు (MM-DD)",
+                                                fontFamily = com.example.ui.theme.NotoSansTeluguFamily,
+                                                fontSize = 12.5.sp,
+                                                color = Color(0xFFCDE5DF)
+                                            )
+                                        }
+
+                                        Surface(
+                                            color = Color(0xFFF9FCF9),
+                                            shape = RoundedCornerShape(16.dp),
+                                            shadowElevation = 4.dp,
+                                            border = BorderStroke(1.dp, Color(0xFFE0ECE5)),
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .height(54.dp)
+                                        ) {
+                                            Row(
+                                                modifier = Modifier
+                                                    .fillMaxSize()
+                                                    .padding(horizontal = 12.dp),
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Rounded.Cake,
+                                                    contentDescription = null,
+                                                    tint = Color(0xFFD49B0A),
+                                                    modifier = Modifier.size(20.dp)
+                                                )
+                                                Spacer(modifier = Modifier.width(10.dp))
+                                                Box(
+                                                    modifier = Modifier.weight(1f),
+                                                    contentAlignment = Alignment.CenterStart
+                                                ) {
+                                                    if (birthdayInput.isEmpty()) {
+                                                        Text(
+                                                            text = "MM-DD (e.g., 05-14) for Birthday Gift",
+                                                            fontSize = 13.sp,
+                                                            color = Color(0xFF6B8580),
+                                                            maxLines = 1,
+                                                            overflow = TextOverflow.Ellipsis
+                                                        )
+                                                    }
+                                                    BasicTextField(
+                                                        value = birthdayInput,
+                                                        onValueChange = { raw ->
+                                                            val digits = raw.filter { it.isDigit() }.take(4)
+                                                            birthdayInput = if (digits.length > 2) {
+                                                                "${digits.take(2)}-${digits.drop(2)}"
+                                                            } else {
+                                                                digits
+                                                            }
+                                                            errorMessage = null
+                                                        },
+                                                        singleLine = true,
+                                                        textStyle = MaterialTheme.typography.titleMedium.copy(
+                                                            fontWeight = FontWeight.Bold,
+                                                            color = Color(0xFF083B35),
+                                                            letterSpacing = 1.sp
+                                                        ),
+                                                        cursorBrush = SolidColor(Color(0xFF0B6E5B)),
+                                                        keyboardOptions = KeyboardOptions(
+                                                            keyboardType = KeyboardType.Number,
+                                                            imeAction = ImeAction.Done
+                                                        ),
+                                                        keyboardActions = KeyboardActions(
+                                                            onDone = { dispatchOtpAndProceed() }
+                                                        ),
+                                                        modifier = Modifier
+                                                            .fillMaxWidth()
+                                                            .testTag("register_birthday_input")
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+
                                 AnimatedVisibility(visible = !errorMessage.isNullOrBlank()) {
                                     Surface(
                                         color = Color(0xFFD32F2F).copy(alpha = 0.24f),
@@ -837,16 +1159,16 @@ fun MobileOtpLoginScreen(
                                     } else {
                                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                             Text(
-                                                text = "Send OTP",
-                                                fontSize = 20.sp,
+                                                text = if (isRegisterMode) "Register & Send OTP" else "Send OTP",
+                                                fontSize = if (isRegisterMode) 17.5.sp else 20.sp,
                                                 fontWeight = FontWeight.ExtraBold,
                                                 color = Color(0xFF06322C),
                                                 lineHeight = 22.sp
                                             )
                                             Text(
-                                                text = "OTP పంపండి",
+                                                text = if (isRegisterMode) "రిజిస్టర్ చేసి OTP పంపండి" else "OTP పంపండి",
                                                 fontFamily = com.example.ui.theme.NotoSansTeluguFamily,
-                                                fontSize = 12.sp,
+                                                fontSize = 11.5.sp,
                                                 fontWeight = FontWeight.Medium,
                                                 color = Color(0xFF0A473E),
                                                 lineHeight = 14.sp
@@ -969,7 +1291,63 @@ fun MobileOtpLoginScreen(
                             }
                         }
 
-                        Spacer(modifier = Modifier.height(16.dp))
+                        Spacer(modifier = Modifier.height(12.dp))
+
+                        // Switch Link: New User Register / Existing User Login
+                        AnimatedVisibility(
+                            visible = startEntrance,
+                            enter = fadeIn(tween(420, delayMillis = 340))
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .defaultMinSize(minHeight = 48.dp)
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .border(
+                                        1.dp,
+                                        if (isRegisterMode) PureWhite.copy(alpha = 0.20f) else Color(0xFF8EF0A4).copy(alpha = 0.42f),
+                                        RoundedCornerShape(14.dp)
+                                    )
+                                    .background(PureWhite.copy(alpha = 0.06f))
+                                    .clickable {
+                                        isRegisterMode = !isRegisterMode
+                                        errorMessage = null
+                                        roleHintMessage = null
+                                    }
+                                    .testTag("toggle_register_mode_link"),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Column(
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        Text(
+                                            text = if (isRegisterMode) "Already have an account?" else "New to WalkSuraksha?",
+                                            fontSize = 12.5.sp,
+                                            color = PureWhite.copy(alpha = 0.88f)
+                                        )
+                                        Text(
+                                            text = if (isRegisterMode) "Login" else "Register Now",
+                                            fontSize = 13.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = Color(0xFF8EF0A4)
+                                        )
+                                    }
+                                    Text(
+                                        text = if (isRegisterMode) "ఇప్పటికే ఖాతా ఉందా? లాగిన్ చేయండి" else "కొత్త యూజర్? ఇప్పుడే రిజిస్టర్ అవ్వండి",
+                                        fontFamily = com.example.ui.theme.NotoSansTeluguFamily,
+                                        fontSize = 10.5.sp,
+                                        color = Color(0xFFCDE5DF)
+                                    )
+                                }
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(12.dp))
 
                         // Safe & Secure + Terms + Need Help / Contact Support directly on background
                         AnimatedVisibility(
@@ -1147,7 +1525,8 @@ fun MobileOtpLoginScreen(
                                         color = PureWhite
                                     )
                                     Text(
-                                        text = "Sent to +91 $mobileInput" +
+                                        text = (if (isRegisterMode && fullNameInput.isNotBlank()) "${fullNameInput.trim()} • " else "") +
+                                            "Sent to +91 $mobileInput" +
                                             if (selectedRole != LoginAccountRole.STANDARD) {
                                                 " (${selectedRole.label})"
                                             } else {
@@ -1357,7 +1736,7 @@ fun MobileOtpLoginScreen(
                             Icon(Icons.Rounded.Verified, contentDescription = null, tint = Color(0xFF06322C))
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = "Verify & Login",
+                                text = if (isRegisterMode) "Verify & Create Account" else "Verify & Login",
                                 style = MaterialTheme.typography.labelLarge.copy(
                                     fontWeight = FontWeight.ExtraBold,
                                     fontSize = 16.sp
@@ -1403,6 +1782,46 @@ fun MobileOtpLoginScreen(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun AuthModePillTab(
+    selected: Boolean,
+    labelEn: String,
+    labelTe: String,
+    testTag: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(50),
+        color = if (selected) Color(0xFF8EF0A4) else Color.Transparent,
+        modifier = modifier
+            .defaultMinSize(minHeight = 48.dp)
+            .testTag(testTag)
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Text(
+                text = labelEn,
+                fontSize = 13.5.sp,
+                fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold,
+                color = if (selected) Color(0xFF06322C) else PureWhite.copy(alpha = 0.85f),
+                maxLines = 1
+            )
+            Text(
+                text = labelTe,
+                fontFamily = com.example.ui.theme.NotoSansTeluguFamily,
+                fontSize = 10.sp,
+                color = if (selected) Color(0xFF0A473E) else Color(0xFFCDE5DF),
+                maxLines = 1
+            )
         }
     }
 }
