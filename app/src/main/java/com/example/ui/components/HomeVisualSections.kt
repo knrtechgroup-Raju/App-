@@ -1641,7 +1641,7 @@ fun TodaysHealthCardsRow(
                             ) {
                                 Text(
                                     text = "72 BPM",
-                                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                                     color = walkPalette.inkPrimary
                                 )
                                 Text(

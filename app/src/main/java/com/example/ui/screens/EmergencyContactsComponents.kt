@@ -86,8 +86,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -120,6 +122,7 @@ internal fun EmergencySosHeroCard(
     modifier: Modifier = Modifier
 ) {
     val scope = rememberCoroutineScope()
+    val haptic = LocalHapticFeedback.current
     var isHolding by remember { mutableStateOf(false) }
     var holdProgress by remember { mutableFloatStateOf(0f) }
 
@@ -190,6 +193,7 @@ internal fun EmergencySosHeroCard(
                         .pointerInput(locationSharingOn) {
                             detectTapGestures(
                                 onPress = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                     isHolding = true
                                     holdProgress = 0f
                                     var completed = false
@@ -200,6 +204,7 @@ internal fun EmergencySosHeroCard(
                                             holdProgress = i / steps.toFloat()
                                         }
                                         completed = true
+                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                         onSosHold3SecondsComplete()
                                     }
                                     tryAwaitRelease()
@@ -230,14 +235,20 @@ internal fun EmergencySosHeroCard(
                             center = center
                         )
                         drawCircle(
-                            color = Color(0x4DEF4444),
-                            radius = size.minDimension * 0.45f,
+                            color = Color(0x38FCA5A5),
+                            radius = size.minDimension * 0.48f,
+                            center = center,
+                            style = Stroke(width = 1.2.dp.toPx())
+                        )
+                        drawCircle(
+                            color = Color(0x5CFCA5A5),
+                            radius = size.minDimension * 0.43f,
                             center = center,
                             style = Stroke(width = 1.5.dp.toPx())
                         )
                         drawCircle(
-                            color = Color(0x80F87171),
-                            radius = size.minDimension * 0.39f,
+                            color = Color(0x99F87171),
+                            radius = size.minDimension * 0.385f,
                             center = center,
                             style = Stroke(width = 2.dp.toPx())
                         )
@@ -303,21 +314,22 @@ internal fun EmergencySosHeroCard(
                         }
                     }
 
-                    // Hand tap icon indicator
+                    // Hand tap icon indicator matching reference overlay
                     Box(
                         modifier = Modifier
                             .align(Alignment.BottomEnd)
                             .offset(x = (-10).dp, y = (-8).dp)
-                            .size(28.dp)
+                            .size(30.dp)
                             .clip(CircleShape)
-                            .background(PureWhite.copy(alpha = 0.94f)),
+                            .background(Color(0xFF991B1B).copy(alpha = 0.72f))
+                            .border(1.dp, PureWhite.copy(alpha = 0.65f), CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.TouchApp,
-                            contentDescription = "Press and hold",
-                            tint = Color(0xFFB71C1C),
-                            modifier = Modifier.size(18.dp)
+                            contentDescription = "Press and hold SOS",
+                            tint = PureWhite,
+                            modifier = Modifier.size(19.dp)
                         )
                     }
                 }
@@ -485,9 +497,13 @@ private fun QuickHelplineCard(
             Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = label,
-                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                style = MaterialTheme.typography.labelLarge.copy(
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold
+                ),
                 color = ForestGreenDeep,
                 maxLines = 1,
+                softWrap = false,
                 overflow = TextOverflow.Ellipsis
             )
             Text(
@@ -499,15 +515,16 @@ private fun QuickHelplineCard(
                 ),
                 color = ForestGreenDeep
             )
-            // Green Call Pill Button
+            Spacer(modifier = Modifier.height(1.dp))
+            // Compact Green Call Pill Button
             Box(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .height(32.dp)
+                    .fillMaxWidth(0.76f)
+                    .height(30.dp)
                     .clip(RoundedCornerShape(50))
                     .background(
                         Brush.horizontalGradient(
-                            colors = listOf(Color(0xFF4CAF50), Color(0xFF2E7D32))
+                            colors = listOf(Color(0xFF56C35A), Color(0xFF2E8B3D))
                         )
                     ),
                 contentAlignment = Alignment.Center
@@ -516,7 +533,7 @@ private fun QuickHelplineCard(
                     imageVector = Icons.Rounded.Call,
                     contentDescription = "Call $label $number",
                     tint = PureWhite,
-                    modifier = Modifier.size(16.dp)
+                    modifier = Modifier.size(15.dp)
                 )
             }
         }
@@ -601,10 +618,10 @@ private fun EmergencyContactRow(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onEdit)
-            .padding(start = 12.dp, end = 6.dp, top = 11.dp, bottom = 11.dp)
+            .padding(start = 10.dp, end = 2.dp, top = 11.dp, bottom = 11.dp)
             .testTag("emergency_contact_row_${contact.slotIndex}"),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         EmergencyContactAvatar(contact = contact)
 
@@ -670,76 +687,84 @@ private fun EmergencyContactRow(
             }
         }
 
-        // Green Call Button (48.dp touch target wrapping 36.dp circle)
-        Box(
-            modifier = Modifier
-                .size(48.dp)
-                .clip(CircleShape)
-                .clickable(onClick = onCallClick)
-                .testTag("contact_call_${contact.slotIndex}"),
-            contentAlignment = Alignment.Center
+        // Tight action cluster preserving 48.dp touch targets while maximizing text width
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(0.dp)
         ) {
+            // Green Call Button (48.dp touch target wrapping 36.dp circle)
             Box(
                 modifier = Modifier
-                    .size(36.dp)
+                    .size(48.dp)
                     .clip(CircleShape)
-                    .background(Color(0xFF3EA748)),
+                    .clickable(onClick = onCallClick)
+                    .testTag("contact_call_${contact.slotIndex}"),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = Icons.Rounded.Call,
-                    contentDescription = "Call ${contact.name}",
-                    tint = PureWhite,
-                    modifier = Modifier.size(18.dp)
-                )
-            }
-        }
-
-        // White Message Button (48.dp touch target wrapping 36.dp circle)
-        Box(
-            modifier = Modifier
-                .size(48.dp)
-                .clip(CircleShape)
-                .clickable(onClick = onMessageClick)
-                .testTag("contact_message_${contact.slotIndex}"),
-            contentAlignment = Alignment.Center
-        ) {
-            Surface(
-                shape = CircleShape,
-                color = PureWhite,
-                border = BorderStroke(1.dp, Color(0xFFDDE5DF)),
-                shadowElevation = 1.dp,
-                modifier = Modifier.size(36.dp)
-            ) {
-                Box(contentAlignment = Alignment.Center) {
+                Box(
+                    modifier = Modifier
+                        .size(36.dp)
+                        .clip(CircleShape)
+                        .background(
+                            Brush.verticalGradient(
+                                colors = listOf(Color(0xFF7CE05E), Color(0xFF43A047))
+                            )
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
                     Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.Message,
-                        contentDescription = "Message ${contact.name}",
-                        tint = Color(0xFF2E7D32),
+                        imageVector = Icons.Rounded.Call,
+                        contentDescription = "Call ${contact.name}",
+                        tint = PureWhite,
                         modifier = Modifier.size(18.dp)
                     )
                 }
             }
-        }
 
-        // 3-Dot Overflow Menu (48.dp touch target)
-        Box {
+            // White Message Button (48.dp touch target wrapping 36.dp circle)
             Box(
                 modifier = Modifier
-                    .minimumInteractiveComponentSize()
-                    .size(38.dp, 48.dp)
+                    .size(48.dp)
                     .clip(CircleShape)
-                    .clickable { menuExpanded = true }
-                    .testTag("contact_menu_${contact.slotIndex}"),
+                    .clickable(onClick = onMessageClick)
+                    .testTag("contact_message_${contact.slotIndex}"),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = Icons.Rounded.MoreVert,
-                    contentDescription = "More options for ${contact.name}",
-                    tint = InkSecondary,
-                    modifier = Modifier.size(20.dp)
-                )
+                Surface(
+                    shape = CircleShape,
+                    color = PureWhite,
+                    border = BorderStroke(1.dp, Color(0xFFDDE5DF)),
+                    shadowElevation = 1.dp,
+                    modifier = Modifier.size(36.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.Message,
+                            contentDescription = "Message ${contact.name}",
+                            tint = Color(0xFF2E7D32),
+                            modifier = Modifier.size(17.dp)
+                        )
+                    }
+                }
             }
+
+            // 3-Dot Overflow Menu (48.dp touch target)
+            Box {
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(CircleShape)
+                        .clickable { menuExpanded = true }
+                        .testTag("contact_menu_${contact.slotIndex}"),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.MoreVert,
+                        contentDescription = "More options for ${contact.name}",
+                        tint = InkSecondary,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
 
             DropdownMenu(
                 expanded = menuExpanded,
@@ -781,6 +806,7 @@ private fun EmergencyContactRow(
                 )
             }
         }
+        }
     }
 }
 
@@ -801,7 +827,7 @@ private fun EmergencyContactAvatar(contact: EmergencyContact) {
             contentDescription = "${contact.name} photo",
             contentScale = ContentScale.Crop,
             modifier = Modifier
-                .size(48.dp)
+                .size(44.dp)
                 .clip(CircleShape)
                 .border(1.5.dp, Color(0xFF22C55E).copy(alpha = 0.55f), CircleShape)
         )
@@ -815,7 +841,7 @@ private fun EmergencyContactAvatar(contact: EmergencyContact) {
             .ifBlank { "EC" }
         Box(
             modifier = Modifier
-                .size(48.dp)
+                .size(44.dp)
                 .clip(CircleShape)
                 .background(
                     Brush.linearGradient(
@@ -1025,18 +1051,68 @@ internal fun EmergencyContactsBottomNavBar(
     onInsuranceClick: () -> Unit,
     onProfileClick: () -> Unit
 ) {
-    val globalNav = com.example.ui.theme.LocalWalkGlobalNav.current
-    com.example.ui.components.WalkSurakshaPremiumBottomNavBar(
-        activeTab = com.example.ui.components.WalkBottomTab.SHIELD,
-        onNavigate = { dest ->
-            when (dest) {
-                com.example.data.AppDestination.WalkAndRun -> onHomeClick()
-                com.example.data.AppDestination.LiveGpsTracker -> onActivityClick()
-                com.example.data.AppDestination.Account -> onProfileClick()
-                else -> globalNav.onNavigate(dest)
-            }
+    Surface(
+        color = PureWhite,
+        shadowElevation = 14.dp,
+        shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
+        border = BorderStroke(1.dp, Color(0xFFE5EFE7)),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 8.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            EmergencyNavTab(
+                icon = Icons.Rounded.Home,
+                label = "Home",
+                selected = true,
+                onClick = onHomeClick,
+                modifier = Modifier
+                    .weight(1f)
+                    .testTag("emergency_nav_home")
+            )
+            EmergencyNavTab(
+                icon = Icons.AutoMirrored.Rounded.DirectionsWalk,
+                label = "Activity",
+                selected = false,
+                onClick = onActivityClick,
+                modifier = Modifier
+                    .weight(1f)
+                    .testTag("emergency_nav_activity")
+            )
+            EmergencyNavTab(
+                icon = Icons.Rounded.CardGiftcard,
+                label = "Rewards",
+                selected = false,
+                onClick = onRewardsClick,
+                modifier = Modifier
+                    .weight(1f)
+                    .testTag("emergency_nav_rewards")
+            )
+            EmergencyNavTab(
+                icon = Icons.Rounded.VerifiedUser,
+                label = "Insurance",
+                selected = false,
+                onClick = onInsuranceClick,
+                modifier = Modifier
+                    .weight(1f)
+                    .testTag("emergency_nav_insurance")
+            )
+            EmergencyNavTab(
+                icon = Icons.Rounded.Person,
+                label = "Profile",
+                selected = false,
+                onClick = onProfileClick,
+                modifier = Modifier
+                    .weight(1f)
+                    .testTag("emergency_nav_profile")
+            )
         }
-    )
+    }
 }
 
 @Composable
@@ -1047,24 +1123,25 @@ private fun EmergencyNavTab(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val activeGreen = Color(0xFF0E7A3E)
     val inactiveColor = Color(0xFF6B7280)
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(16.dp),
-        color = if (selected) LimeAccent else Color.Transparent,
+        color = if (selected) Color(0xFFDDF5D9) else Color.Transparent,
         modifier = modifier.height(54.dp)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 4.dp),
+                .padding(horizontal = 2.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = label,
-                tint = if (selected) ForestGreenDeep else inactiveColor,
+                tint = if (selected) activeGreen else inactiveColor,
                 modifier = Modifier.size(22.dp)
             )
             Spacer(modifier = Modifier.height(2.dp))

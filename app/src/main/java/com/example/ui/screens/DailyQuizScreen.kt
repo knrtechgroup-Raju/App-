@@ -284,7 +284,7 @@ fun DailyQuizScreen(
                         Text(
                             text = "Question ${safeIndex + 1} of ${effectiveQuestions.size}",
                             style = MaterialTheme.typography.titleMedium.copy(
-                                fontWeight = FontWeight.SemiBold
+                                fontWeight = FontWeight.Bold
                             ),
                             color = walkPalette.inkPrimary,
                             textAlign = TextAlign.Center

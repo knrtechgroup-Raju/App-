@@ -209,17 +209,18 @@ fun buildWalkSurakshaTypography(teluguPrimary: Boolean = false): Typography {
             lineHeight = 24.sp,
             letterSpacing = (-0.15).sp
         ),
-        // Card titles: 16sp Poppins SemiBold
+        // Card titles: 16sp Poppins Bold
         titleMedium = TextStyle(
             fontFamily = headingFamily,
-            fontWeight = FontWeight.SemiBold,
+            fontWeight = FontWeight.Bold,
             fontSize = 16.sp,
             lineHeight = 22.sp,
             letterSpacing = (-0.1).sp
         ),
+        // Compact card titles: 14sp Poppins Bold
         titleSmall = TextStyle(
             fontFamily = headingFamily,
-            fontWeight = FontWeight.SemiBold,
+            fontWeight = FontWeight.Bold,
             fontSize = 14.sp,
             lineHeight = 20.sp,
             letterSpacing = 0.sp

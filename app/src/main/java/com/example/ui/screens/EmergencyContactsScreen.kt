@@ -27,23 +27,29 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.Canvas
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.HealthAndSafety
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.HealthAndSafety
-import androidx.compose.material.icons.rounded.LocalHospital
+import androidx.compose.material.icons.rounded.Sms
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.graphics.Path
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -100,6 +106,8 @@ fun EmergencyContactsScreen(
     var pickedContactName by remember { mutableStateOf<String?>(null) }
     var pickedContactPhone by remember { mutableStateOf<String?>(null) }
     var showSafetyAlertsDialog by remember { mutableStateOf(false) }
+    var showSosDispatchedDialog by remember { mutableStateOf(false) }
+    var lastSosMapsLink by remember { mutableStateOf("") }
 
     val contactPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickContact()
@@ -278,7 +286,7 @@ fun EmergencyContactsScreen(
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
-                                    imageVector = Icons.Rounded.LocalHospital,
+                                    imageVector = Icons.Outlined.HealthAndSafety,
                                     contentDescription = "Nearby Hospitals & Police Directory",
                                     tint = PureWhite,
                                     modifier = Modifier.size(24.dp)
@@ -291,7 +299,11 @@ fun EmergencyContactsScreen(
                     EmergencySosHeroCard(
                         locationSharingOn = locationSharingDuringSos,
                         onToggleLocationSharing = onToggleLocationSharing,
-                        onSosHold3SecondsComplete = onSosHold3SecondsComplete,
+                        onSosHold3SecondsComplete = {
+                            lastSosMapsLink = SafetyLocationHelper.resolveCurrentGoogleMapsLink(context)
+                            showSosDispatchedDialog = true
+                            onSosHold3SecondsComplete()
+                        },
                         onShortTapHint = {
                             scope.launch {
                                 snackbarHostState.showSnackbar("Hold SOS button for 3 seconds to send Live Location & call Primary Contact.")
@@ -402,7 +414,7 @@ fun EmergencyContactsScreen(
                             .clip(addBtnShape)
                             .background(
                                 Brush.horizontalGradient(
-                                    colors = listOf(LimeAccent, LimeBright)
+                                    colors = listOf(Color(0xFFB5E96F), Color(0xFF9AD955), Color(0xFF83CA3F))
                                 )
                             )
                             .clickable {
@@ -463,48 +475,70 @@ fun EmergencyContactsScreen(
                         }
                     }
 
-                    // White Safety Tip Card
+                    // Light Green Safety Tip Card matching reference image
                     Surface(
                         shape = RoundedCornerShape(20.dp),
-                        color = PureWhite,
+                        color = Color(0xFFE9F6E5),
                         shadowElevation = 4.dp,
-                        border = BorderStroke(1.dp, Color(0xFFE2ECE6)),
+                        border = BorderStroke(1.dp, Color(0xFFCDE7C6)),
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("emergency_safety_tip_card")
                     ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 14.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            Box(
+                        Box(modifier = Modifier.fillMaxWidth()) {
+                            Canvas(
                                 modifier = Modifier
-                                    .size(44.dp)
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(Color(0xFFD6EED4)),
-                                contentAlignment = Alignment.Center
+                                    .matchParentSize()
                             ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.HealthAndSafety,
-                                    contentDescription = "Safety Tip",
-                                    tint = Color(0xFF2E7D32),
-                                    modifier = Modifier.size(26.dp)
-                                )
+                                val leafPath = Path().apply {
+                                    moveTo(size.width * 0.96f, size.height * 0.90f)
+                                    cubicTo(
+                                        size.width * 0.90f, size.height * 0.88f,
+                                        size.width * 0.89f, size.height * 0.68f,
+                                        size.width * 0.98f, size.height * 0.62f
+                                    )
+                                    cubicTo(
+                                        size.width * 0.99f, size.height * 0.76f,
+                                        size.width * 0.98f, size.height * 0.85f,
+                                        size.width * 0.96f, size.height * 0.90f
+                                    )
+                                    close()
+                                }
+                                drawPath(leafPath, color = Color(0xFFA7DC92).copy(alpha = 0.52f))
                             }
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = "Safety Tip",
-                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.ExtraBold),
-                                    color = ForestGreenDeep
-                                )
-                                Text(
-                                    text = "Keep at least 2 contacts active and allow location access for faster help.",
-                                    style = MaterialTheme.typography.bodySmall.copy(lineHeight = 16.sp),
-                                    color = InkPrimary
-                                )
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(44.dp)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(Color(0xFFD6EED4)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.HealthAndSafety,
+                                        contentDescription = "Safety Tip",
+                                        tint = Color(0xFF1F7A38),
+                                        modifier = Modifier.size(28.dp)
+                                    )
+                                }
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = "Safety Tip",
+                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.ExtraBold),
+                                        color = ForestGreenDeep
+                                    )
+                                    Text(
+                                        text = "Keep at least 2 contacts active and allow location access for faster help.",
+                                        style = MaterialTheme.typography.bodySmall.copy(lineHeight = 16.sp),
+                                        color = InkPrimary
+                                    )
+                                }
                             }
                         }
                     }
@@ -606,6 +640,88 @@ fun EmergencyContactsScreen(
                     colors = ButtonDefaults.buttonColors(containerColor = ForestGreenDeep, contentColor = PureWhite)
                 ) {
                     Text("Got It")
+                }
+            }
+        )
+    }
+
+    if (showSosDispatchedDialog) {
+        val primary = displayContacts.firstOrNull { it.isPrimary } ?: displayContacts.firstOrNull()
+        val sosMessage = SafetyLocationHelper.buildEmergencySosWithGoogleMapsMessage(
+            locationSharingOn = locationSharingDuringSos,
+            googleMapsLink = lastSosMapsLink.ifBlank { SafetyLocationHelper.resolveCurrentGoogleMapsLink(context) }
+        )
+        AlertDialog(
+            onDismissRequest = { showSosDispatchedDialog = false },
+            containerColor = PureWhite,
+            title = {
+                Text(
+                    text = "SOS Alert Triggered",
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
+                    color = Color(0xFFB91C1C)
+                )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        text = "SMS & WhatsApp alert prepared for ${displayContacts.size} contacts with your live Google Maps location, and dialing ${primary?.name ?: "Primary Contact"}.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = InkPrimary
+                    )
+                    OutlinedButton(
+                        onClick = {
+                            if (displayContacts.isNotEmpty()) {
+                                SafetyLocationHelper.launchSmsIntent(context, displayContacts, sosMessage)
+                            }
+                        },
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp)
+                            .testTag("sos_dialog_sms_all_button")
+                    ) {
+                        Icon(Icons.Rounded.Sms, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.size(6.dp))
+                        Text("Open SMS to All Contacts")
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            SafetyLocationHelper.launchDirectWhatsApp(
+                                context = context,
+                                message = sosMessage,
+                                phoneNumber = primary?.phone,
+                                chooserTitle = "Send SOS via WhatsApp"
+                            )
+                        },
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp)
+                            .testTag("sos_dialog_whatsapp_button")
+                    ) {
+                        Text("Open WhatsApp Alert")
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        SafetyLocationHelper.launchDialIntent(context, primary?.phone ?: "112")
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFDC2626), contentColor = PureWhite),
+                    modifier = Modifier.height(48.dp)
+                ) {
+                    Icon(Icons.Rounded.Call, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.size(6.dp))
+                    Text("Call Primary")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { showSosDispatchedDialog = false },
+                    modifier = Modifier.height(48.dp)
+                ) {
+                    Text("Close")
                 }
             }
         )
