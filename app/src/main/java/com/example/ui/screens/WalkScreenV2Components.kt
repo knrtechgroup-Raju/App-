@@ -116,13 +116,10 @@ import androidx.compose.ui.unit.sp
 import com.example.BuildConfig
 import com.example.R
 import com.example.data.AppDestination
-import com.example.data.GpsPoint
 import com.example.data.GpsWalkMode
 import com.example.data.GpsWalkSummary
 import com.example.data.HyderabadWalkingRoute
 import com.example.data.LiveGpsSessionState
-import com.example.data.PlacePinMarker
-import com.example.ui.components.LeafletOsmMapView
 import com.example.ui.components.WalkSurakshaBrandWordmark
 import com.example.ui.components.WalkSurakshaShieldFootprintLeafLogo
 import com.example.ui.theme.NotoSansTeluguFamily
@@ -130,6 +127,19 @@ import com.example.ui.theme.PureWhite
 import com.example.ui.theme.WalkGoldCoin
 import com.example.ui.theme.WalkGoldDark
 import com.example.ui.theme.WalkGoldLight
+import com.google.android.gms.maps.CameraUpdateFactory
+import com.google.android.gms.maps.model.BitmapDescriptorFactory
+import com.google.android.gms.maps.model.CameraPosition
+import com.google.android.gms.maps.model.Dash
+import com.google.android.gms.maps.model.Gap
+import com.google.android.gms.maps.model.LatLng
+import com.google.maps.android.compose.GoogleMap
+import com.google.maps.android.compose.MapProperties
+import com.google.maps.android.compose.MapUiSettings
+import com.google.maps.android.compose.Marker
+import com.google.maps.android.compose.MarkerState
+import com.google.maps.android.compose.Polyline
+import com.google.maps.android.compose.rememberCameraPositionState
 import kotlinx.coroutines.delay
 import java.text.NumberFormat
 import java.util.Locale
@@ -446,6 +456,7 @@ internal fun WalkLiveGpsMapCard(
     onRequestPermission: () -> Unit,
     onRecenterNotice: (String) -> Unit
 ) {
+    val mapsKeyReady = remember { isGoogleMapsKeyReady() }
     val progress = (session.completedKm / session.targetDistanceKm.coerceAtLeast(0.1f)).coerceIn(0f, 1f)
     var userZoom by remember { mutableFloatStateOf(1f) }
     var recenterTrigger by remember { mutableStateOf(0) }
@@ -493,12 +504,25 @@ internal fun WalkLiveGpsMapCard(
             .testTag("walk_live_map_card")
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
-            InteractiveWalkOsmMapLayer(
-                session = session,
-                hasLocationPermission = hasLocationPermission,
-                liveLatLng = liveLatLng,
-                bobOffset = bobOffset
-            )
+            if (mapsKeyReady) {
+                RealGoogleMapLayer(
+                    session = session,
+                    hasLocationPermission = hasLocationPermission,
+                    liveLatLng = liveLatLng,
+                    recenterTrigger = recenterTrigger,
+                    bobOffset = bobOffset
+                )
+            } else {
+                StyledLiveGpsCanvasMap(
+                    progress = progress,
+                    isTracking = session.isTracking && !session.isPaused,
+                    isRunMode = session.mode == GpsWalkMode.RUN,
+                    zoom = userZoom,
+                    bobOffset = if (session.isTracking && !session.isPaused) bobOffset else 0f,
+                    blueHaloScale = blueHalo,
+                    onZoomChange = { next -> userZoom = next.coerceIn(0.9f, 2.2f) }
+                )
+            }
 
             // Top-Left Overlay: Live GPS లైవ్ మ్యాప్
             Surface(
@@ -686,7 +710,11 @@ internal fun WalkLiveGpsMapCard(
                             lineHeight = 13.sp
                         )
                         Text(
-                            text = "GPS ఖచ్చితత్వం",
+                            text = if (!mapsKeyReady) {
+                                "Add MAPS_API_KEY for map tiles"
+                            } else {
+                                "GPS ఖచ్చితత్వం"
+                            },
                             fontFamily = NotoSansTeluguFamily,
                             fontSize = 9.5.sp,
                             color = PureWhite.copy(alpha = 0.85f),
@@ -785,73 +813,94 @@ internal fun WalkLiveGpsMapCard(
 }
 
 @Composable
-private fun InteractiveWalkOsmMapLayer(
+private fun RealGoogleMapLayer(
     session: LiveGpsSessionState,
     hasLocationPermission: Boolean,
     liveLatLng: Pair<Double, Double>,
+    recenterTrigger: Int,
     bobOffset: Float
 ) {
-    val allRoutePoints = remember {
-        HyderabadWalkingRoute.waypoints.map { GpsPoint(it.first, it.second) }
+    val allRouteLatLng = remember {
+        HyderabadWalkingRoute.waypoints.map { LatLng(it.first, it.second) }
     }
     val progress = (session.completedKm / session.targetDistanceKm.coerceAtLeast(0.1f)).coerceIn(0f, 1f)
-    val splitIndex = (progress * allRoutePoints.lastIndex).toInt().coerceIn(0, allRoutePoints.lastIndex)
+    val splitIndex = (progress * allRouteLatLng.lastIndex).toInt().coerceIn(0, allRouteLatLng.lastIndex)
     val currentCoord = remember(progress, liveLatLng) {
-        if (session.routePoints.isNotEmpty()) {
-            liveLatLng
-        } else {
-            HyderabadWalkingRoute.interpolateCoordinate(progress)
-        }
+        val routeCoord = HyderabadWalkingRoute.interpolateCoordinate(progress)
+        LatLng(routeCoord.first, routeCoord.second)
     }
 
-    val completedPoints = remember(splitIndex, currentCoord, session.routePoints) {
-        if (session.routePoints.size >= 2) {
-            session.routePoints
-        } else {
-            buildList {
-                addAll(allRoutePoints.take(splitIndex + 1))
-                add(GpsPoint(currentCoord.first, currentCoord.second))
-            }
-        }
+    val completedPoints = remember(splitIndex, currentCoord) {
+        val pts = allRouteLatLng.take(splitIndex + 1).toMutableList()
+        pts.add(currentCoord)
+        pts
+    }
+    val remainingPoints = remember(splitIndex, currentCoord) {
+        val pts = mutableListOf(currentCoord)
+        pts.addAll(allRouteLatLng.drop(splitIndex + 1))
+        pts
     }
 
-    val markers = remember(allRoutePoints) {
-        listOf(
-            PlacePinMarker(
-                id = "route_start",
-                name = "Start ప్రారంభం",
-                subtitle = "Route Start",
-                latitude = allRoutePoints.first().latitude,
-                longitude = allRoutePoints.first().longitude,
-                isSelectedDestination = false
-            ),
-            PlacePinMarker(
-                id = "route_finish",
-                name = "Destination గమ్యం",
-                subtitle = "Route Finish",
-                latitude = allRoutePoints.last().latitude,
-                longitude = allRoutePoints.last().longitude,
-                isSelectedDestination = true
-            )
-        )
+    val cameraPositionState = rememberCameraPositionState {
+        position = CameraPosition.fromLatLngZoom(currentCoord, 14.5f)
+    }
+
+    LaunchedEffect(recenterTrigger) {
+        if (recenterTrigger > 0) {
+            cameraPositionState.animate(CameraUpdateFactory.newLatLngZoom(currentCoord, 15.2f))
+        }
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        LeafletOsmMapView(
-            centerLat = currentCoord.first,
-            centerLng = currentCoord.second,
-            defaultZoom = 14,
-            routePoints = completedPoints,
-            plannedRoutePoints = allRoutePoints,
-            placeMarkers = markers,
-            isTracking = session.isTracking,
-            isPaused = session.isPaused,
-            hasLocationPermission = hasLocationPermission,
-            enableWatchPosition = hasLocationPermission && session.isTracking && !session.isPaused,
-            autoFollowUser = true,
-            showRecenterButton = false,
-            modifier = Modifier.fillMaxSize()
-        )
+        GoogleMap(
+            modifier = Modifier.fillMaxSize(),
+            cameraPositionState = cameraPositionState,
+            properties = MapProperties(
+                isMyLocationEnabled = hasLocationPermission
+            ),
+            uiSettings = MapUiSettings(
+                zoomControlsEnabled = false,
+                myLocationButtonEnabled = false,
+                compassEnabled = false,
+                mapToolbarEnabled = false
+            )
+        ) {
+            // Start Pin (Green)
+            Marker(
+                state = MarkerState(position = allRouteLatLng.first()),
+                title = "Start ప్రారంభం",
+                icon = BitmapDescriptorFactory.defaultMarker(BitmapDescriptorFactory.HUE_GREEN)
+            )
+            // Destination Pin (Red)
+            Marker(
+                state = MarkerState(position = allRouteLatLng.last()),
+                title = "Destination గమ్యం",
+                icon = BitmapDescriptorFactory.defaultMarker(BitmapDescriptorFactory.HUE_RED)
+            )
+            // Active Blue Dot Marker
+            Marker(
+                state = MarkerState(position = currentCoord),
+                title = "You (${session.mode.label})",
+                icon = BitmapDescriptorFactory.defaultMarker(BitmapDescriptorFactory.HUE_AZURE)
+            )
+            // Completed Blue Solid Polyline
+            if (completedPoints.size >= 2) {
+                Polyline(
+                    points = completedPoints,
+                    color = WalkRouteBlue,
+                    width = 14f
+                )
+            }
+            // Remaining Red Dashed Polyline
+            if (remainingPoints.size >= 2) {
+                Polyline(
+                    points = remainingPoints,
+                    color = WalkRouteRed,
+                    width = 11f,
+                    pattern = listOf(Dash(24f), Gap(16f))
+                )
+            }
+        }
 
         // Animated male walker avatar badge floating cleanly at map center reference point
         Box(

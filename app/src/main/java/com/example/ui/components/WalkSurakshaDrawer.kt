@@ -45,6 +45,7 @@ import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.Calculate
 import androidx.compose.material.icons.rounded.CardGiftcard
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.ContactPhone
 import androidx.compose.material.icons.rounded.CrisisAlert
 import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.Favorite
@@ -551,6 +552,16 @@ private fun WalkSurakshaSideMenuPanel(
                 iconBgStart = Color(0xFF15583F),
                 iconBgEnd = Color(0xFF0B3224),
                 tag = "drawer_family_group"
+            ),
+            DrawerMenuItem(
+                destination = AppDestination.EmergencyContacts,
+                title = "Emergency Contacts",
+                teluguLabel = "ఎమర్జెన్సీ కాంటాక్ట్స్",
+                icon = Icons.Rounded.ContactPhone,
+                accentColor = Color(0xFFF87171),
+                iconBgStart = Color(0xFF5C1E1E),
+                iconBgEnd = Color(0xFF330F0F),
+                tag = "drawer_emergency_contacts"
             ),
             DrawerMenuItem(
                 destination = AppDestination.FallCrashDetection,
