@@ -39,6 +39,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.DirectionsRun
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.AdminPanelSettings
 import androidx.compose.material.icons.rounded.Air
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Bedtime
@@ -60,6 +61,7 @@ import androidx.compose.material.icons.rounded.Quiz
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.SupervisorAccount
+import androidx.compose.material.icons.rounded.Watch
 import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.compose.material.icons.rounded.WorkspacePremium
 import androidx.compose.material3.AlertDialog
@@ -545,6 +547,16 @@ private fun WalkSurakshaSideMenuPanel(
                 tag = "drawer_voice_control"
             ),
             DrawerMenuItem(
+                destination = AppDestination.SmartWatchConnect,
+                title = "Smart Watch Connect",
+                teluguLabel = "స్మార్ట్ వాచ్ కనెక్ట్",
+                icon = Icons.Rounded.Watch,
+                accentColor = Color(0xFF2DD4BF),
+                iconBgStart = Color(0xFF115E59),
+                iconBgEnd = Color(0xFF0A3432),
+                tag = "drawer_smart_watch"
+            ),
+            DrawerMenuItem(
                 destination = AppDestination.FamilyGroup,
                 title = "Safety Family",
                 teluguLabel = "సేఫ్టీ ఫ్యామిలీ",
@@ -634,6 +646,16 @@ private fun WalkSurakshaSideMenuPanel(
                 iconBgStart = Color(0xFF4D3313),
                 iconBgEnd = Color(0xFF261909),
                 tag = "drawer_challenges"
+            ),
+            DrawerMenuItem(
+                destination = AppDestination.AdminCrm,
+                title = "Admin Web Panel",
+                teluguLabel = "అడ్మిన్ వెబ్ ప్యానెల్",
+                icon = Icons.Rounded.AdminPanelSettings,
+                accentColor = Color(0xFF38BDF8),
+                iconBgStart = Color(0xFF0C4A6E),
+                iconBgEnd = Color(0xFF082F49),
+                tag = "drawer_admin_web_panel"
             )
         )
     }

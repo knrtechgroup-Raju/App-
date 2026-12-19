@@ -20,6 +20,9 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -777,6 +780,9 @@ fun WalkSurakshaApp(
                         onToggleSosStatus = { id, markResolved ->
                             viewModel.toggleSosStatus(id, markResolved)
                         },
+                        onSaveRemoteControl = { cfg ->
+                            viewModel.saveRemoteControlConfig(cfg)
+                        },
                         onAuthUpdated = { viewModel.refreshAuthState() },
                         onDismissBanner = { viewModel.clearStatusMessage() },
                         onOpenDrawer = openDrawer,
@@ -1043,6 +1049,37 @@ fun WalkSurakshaApp(
                             },
                             modifier = Modifier.align(androidx.compose.ui.Alignment.BottomEnd)
                         )
+                        if (uiState.remoteControlConfig.maintenanceMode && !uiState.isAdminUser) {
+                            androidx.compose.material3.Surface(
+                                color = androidx.compose.ui.graphics.Color(0xFF062E2B),
+                                modifier = Modifier.fillMaxSize()
+                            ) {
+                                androidx.compose.foundation.layout.Column(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .padding(28.dp),
+                                    horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally,
+                                    verticalArrangement = androidx.compose.foundation.layout.Arrangement.Center
+                                ) {
+                                    androidx.compose.material3.Text(
+                                        text = "WalkSuraksha Maintenance",
+                                        style = androidx.compose.material3.MaterialTheme.typography.headlineSmall.copy(
+                                            fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold
+                                        ),
+                                        color = androidx.compose.ui.graphics.Color(0xFFA8E063)
+                                    )
+                                    androidx.compose.foundation.layout.Spacer(modifier = Modifier.height(10.dp))
+                                    androidx.compose.material3.Text(
+                                        text = uiState.remoteControlConfig.announcementBody.ifBlank {
+                                            "App is temporarily paused from the Web Control Panel for updates. Please check back shortly!"
+                                        },
+                                        style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
+                                        color = androidx.compose.ui.graphics.Color.White,
+                                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }

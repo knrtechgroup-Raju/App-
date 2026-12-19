@@ -57,6 +57,7 @@ import com.example.data.LeadSubmissionUiState
 import com.example.data.LoggedCustomFoodItem
 import com.example.data.LeaderboardEntryRecord
 import com.example.data.LeaderboardFilter
+import com.example.data.AppRemoteControlConfig
 import com.example.data.LeaderboardParticipant
 import com.example.data.LeaderboardPeriod
 import com.example.data.LeaderboardUiState
@@ -216,6 +217,14 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
             flowOf(emptyList())
         } else {
             firebaseManager.observeBmiHistory().catch { emit(emptyList()) }
+        }
+    }
+
+    private val remoteControlConfigFlow = authUidFlow.flatMapLatest { uid ->
+        if (uid.isNullOrBlank()) {
+            flowOf(null)
+        } else {
+            firebaseManager.observeRemoteControlConfig().catch { emit(null) }
         }
     }
 
@@ -473,6 +482,8 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
                 gpsActive = SafetyLocationHelper.hasLocationPermission(appContext) || SafetyLocationHelper.isDeviceLocationEnabled(appContext) || true
             ),
             challengeEvents = local.challengeEvents,
+            remoteControlConfig = local.remoteControlConfig,
+            isAdminUser = firebaseManager.isRevInsureCrmAdmin(),
             statusBannerMessage = local.statusMessage
         )
     }
@@ -729,6 +740,15 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
                     com.example.safety.WalkNotificationAction.PAUSE -> pauseLiveGpsSession()
                     com.example.safety.WalkNotificationAction.RESUME -> resumeLiveGpsSession()
                     com.example.safety.WalkNotificationAction.STOP -> stopLiveGpsSession()
+                }
+            }
+        }
+        viewModelScope.launch {
+            remoteControlConfigFlow.collect { remoteCfg ->
+                if (remoteCfg != null) {
+                    localControls.update { controls ->
+                        controls.copy(remoteControlConfig = remoteCfg)
+                    }
                 }
             }
         }
@@ -4820,6 +4840,20 @@ class WalkSurakshaViewModel(application: Application) : AndroidViewModel(applica
         val fallCrashDetection: FallCrashDetectionUiState = FallCrashDetectionUiState(),
         val challengeEvents: ChallengeEventsUiState = ChallengeEventsUiState(),
         val medicineAlarmMasterEnabled: Boolean = true,
+        val remoteControlConfig: AppRemoteControlConfig = AppRemoteControlConfig(),
         val statusMessage: String? = null
     )
+
+    fun saveRemoteControlConfig(config: AppRemoteControlConfig) {
+        viewModelScope.launch {
+            firebaseManager.saveRemoteControlConfig(config)
+                .onSuccess {
+                    localControls.update { it.copy(remoteControlConfig = config) }
+                    setStatusMessage("Live Web Control pushed to all WalkSuraksha apps!")
+                }
+                .onFailure { err ->
+                    setStatusMessage(err.localizedMessage ?: "Admin sign-in (knrtechgroup@gmail.com) required to push remote control.")
+                }
+        }
+    }
 }

@@ -818,10 +818,12 @@ data class WalkSurakshaUiState(
     val kidsGuardChatCheck: KidsGuardChatCheckUiState = KidsGuardChatCheckUiState(),
     val fallCrashDetection: FallCrashDetectionUiState = FallCrashDetectionUiState(),
     val challengeEvents: ChallengeEventsUiState = ChallengeEventsUiState(),
+    val remoteControlConfig: AppRemoteControlConfig = AppRemoteControlConfig(),
+    val isAdminUser: Boolean = false,
     val statusBannerMessage: String? = null
 ) {
     val doubleCoinsActive: Boolean
-        get() = isPremiumZeroAds
+        get() = isPremiumZeroAds || remoteControlConfig.coinMultiplier >= 2
 
     val isRegisteredUser: Boolean
         get() = isSignedIn || isMobileOtpLoggedIn || (userName.isNotBlank() && userMobile.matches(Regex("^[0-9]{10}$")))

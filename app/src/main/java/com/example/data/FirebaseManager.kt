@@ -458,6 +458,24 @@ data class AiChatMessageRecord(
     @ServerTimestamp val createdAt: Timestamp? = null
 )
 
+@Keep
+@IgnoreExtraProperties
+data class AppRemoteControlConfig(
+    val maintenanceMode: Boolean = false,
+    val adsEnabled: Boolean = true,
+    val sosEnabled: Boolean = true,
+    val voiceSosEnabled: Boolean = true,
+    val coinMultiplier: Int = 1,
+    val showAnnouncementBanner: Boolean = false,
+    val announcementTitle: String = "",
+    val announcementBody: String = "",
+    val minAppVersion: String = "1.0.0",
+    val forceUpdate: Boolean = false,
+    val updatedByUid: String = "",
+    val updatedByEmail: String = "",
+    @ServerTimestamp val updatedAt: Timestamp? = null
+)
+
 class FirebaseManager(context: Context) {
 
     private val appContext = context.applicationContext
@@ -2624,6 +2642,77 @@ class FirebaseManager(context: Context) {
                     if (snapshot.exists()) {
                         snapshot.toObject(
                             ChildScreenMirrorRecord::class.java,
+                            DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
+                        )
+                    } else {
+                        null
+                    }
+                }
+                .catch { error ->
+                    val firestoreError = generateSequence(error) { it.cause }
+                        .filterIsInstance<FirebaseFirestoreException>()
+                        .firstOrNull()
+                    if (firestoreError == null && error is CancellationException) throw error
+                    val exceptionToLog = firestoreError ?: (error as? Exception)
+                    if (exceptionToLog != null && auth.currentUser?.uid == uid) {
+                        handleFirestoreError(exceptionToLog, OperationType.GET, path)
+                    }
+                    emit(null)
+                }
+        )
+    }
+
+    suspend fun saveRemoteControlConfig(config: AppRemoteControlConfig): Result<Unit> {
+        val uid = auth.currentUser?.uid
+        val email = auth.currentUser?.email.orEmpty()
+        if (uid.isNullOrBlank()) {
+            return Result.failure(IllegalStateException("Sign in as admin to update Web Control Panel."))
+        }
+        if (!isRevInsureCrmAdmin()) {
+            return Result.failure(SecurityException("Admin access required (knrtechgroup@gmail.com)."))
+        }
+        val docRef = db.collection("app_remote_control").document("global")
+        return try {
+            val payload = hashMapOf<String, Any>(
+                "maintenanceMode" to config.maintenanceMode,
+                "adsEnabled" to config.adsEnabled,
+                "sosEnabled" to config.sosEnabled,
+                "voiceSosEnabled" to config.voiceSosEnabled,
+                "coinMultiplier" to config.coinMultiplier.coerceIn(1, 5),
+                "showAnnouncementBanner" to config.showAnnouncementBanner,
+                "announcementTitle" to config.announcementTitle.trim().take(120),
+                "announcementBody" to config.announcementBody.trim().take(500),
+                "minAppVersion" to config.minAppVersion.trim().ifBlank { "1.0.0" }.take(20),
+                "forceUpdate" to config.forceUpdate,
+                "updatedByUid" to uid,
+                "updatedByEmail" to email.take(120),
+                "updatedAt" to FieldValue.serverTimestamp()
+            )
+            docRef.set(payload).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.WRITE, docRef.path)
+            Result.failure(e)
+        }
+    }
+
+    fun observeRemoteControlConfig(): Flow<AppRemoteControlConfig?> = flow {
+        val uid = auth.currentUser?.uid
+        if (uid.isNullOrBlank()) {
+            emit(null)
+            return@flow
+        }
+        val path = "app_remote_control/global"
+        emitAll(
+            db.collection("app_remote_control")
+                .document("global")
+                .snapshots()
+                .map { snapshot ->
+                    if (snapshot.exists()) {
+                        snapshot.toObject(
+                            AppRemoteControlConfig::class.java,
                             DocumentSnapshot.ServerTimestampBehavior.ESTIMATE
                         )
                     } else {

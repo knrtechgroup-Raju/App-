@@ -31,20 +31,28 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.DirectionsRun
 import androidx.compose.material.icons.rounded.AccountBalance
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CardGiftcard
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.ContactPhone
+import androidx.compose.material.icons.rounded.CrisisAlert
 import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.HealthAndSafety
 import androidx.compose.material.icons.rounded.LocalOffer
 import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Medication
+import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.MonetizationOn
+import androidx.compose.material.icons.rounded.MonitorHeart
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.RadioButtonUnchecked
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.SupervisorAccount
 import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.material.icons.rounded.VerifiedUser
+import androidx.compose.material.icons.rounded.Watch
 import androidx.compose.material.icons.rounded.WorkspacePremium
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -84,6 +92,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.example.R
+import com.example.data.AppDestination
 import com.example.data.NetBankingBank
 import com.example.data.PaymentMethodOption
 import com.example.data.RazorpayKeyMode
@@ -250,8 +259,8 @@ internal fun UpgradeHeroBannerCard(
                                 .background(PureWhite.copy(alpha = 0.2f))
                         )
                         HeroMiniPill(
-                            icon = Icons.Rounded.VerifiedUser,
-                            label = "Insurance Boost",
+                            icon = Icons.Rounded.Shield,
+                            label = "SOS + AI Guard",
                             tint = LimeAccent
                         )
                         Box(
@@ -261,8 +270,8 @@ internal fun UpgradeHeroBannerCard(
                                 .background(PureWhite.copy(alpha = 0.2f))
                         )
                         HeroMiniPill(
-                            icon = Icons.Rounded.EmojiEvents,
-                            label = "Priority Rewards",
+                            icon = Icons.Rounded.HealthAndSafety,
+                            label = "Insurance Boost",
                             tint = PremiumGoldLight
                         )
                     }
@@ -305,49 +314,145 @@ private data class PremiumBenefitItem(
     val subtitle: String,
     val icon: ImageVector,
     val iconTint: Color,
-    val iconBg: Color
+    val iconBg: Color,
+    val badge: String? = null,
+    val destination: AppDestination? = null
+)
+
+private data class PremiumBenefitGroup(
+    val header: String,
+    val teluguHeader: String,
+    val items: List<PremiumBenefitItem>
 )
 
 @Composable
 internal fun UpgradeBenefitsVerticalCard(
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onFeatureClick: (AppDestination) -> Unit = {}
 ) {
-    val benefits = remember {
+    val benefitGroups = remember {
         listOf(
-            PremiumBenefitItem(
-                title = "2X Walking Coins",
-                subtitle = "Earn double coins on every step & activity",
-                icon = Icons.Rounded.MonetizationOn,
-                iconTint = PremiumGoldDeep,
-                iconBg = Color(0xFFFEF3C7)
+            PremiumBenefitGroup(
+                header = "Safety & Family",
+                teluguHeader = "రక్షణ & ఫ్యామిలీ",
+                items = listOf(
+                    PremiumBenefitItem(
+                        title = "Voice SOS Guard & Siren",
+                        subtitle = "Hands-free Telugu/English/Hindi SOS & alarm siren",
+                        icon = Icons.Rounded.Mic,
+                        iconTint = Color(0xFFDC2626),
+                        iconBg = Color(0xFFFEE2E2),
+                        badge = "PRO",
+                        destination = AppDestination.VoiceControl
+                    ),
+                    PremiumBenefitItem(
+                        title = "Fall & Crash Detection",
+                        subtitle = "Real-time motion sensor alert & auto countdown",
+                        icon = Icons.Rounded.CrisisAlert,
+                        iconTint = Color(0xFFB91C1C),
+                        iconBg = Color(0xFFFEE2E2),
+                        destination = AppDestination.FallCrashDetection
+                    ),
+                    PremiumBenefitItem(
+                        title = "Emergency Contacts Auto-SOS",
+                        subtitle = "3s hold sends SMS, WhatsApp & Maps link + auto call",
+                        icon = Icons.Rounded.ContactPhone,
+                        iconTint = Color(0xFF15803D),
+                        iconBg = Color(0xFFDCFCE7),
+                        destination = AppDestination.EmergencyContacts
+                    ),
+                    PremiumBenefitItem(
+                        title = "Safety Family & Kids Guard",
+                        subtitle = "Live family tracking, safe zones & chat safety check",
+                        icon = Icons.Rounded.SupervisorAccount,
+                        iconTint = Color(0xFFEA580C),
+                        iconBg = Color(0xFFFFEDD5),
+                        destination = AppDestination.ParentalControl
+                    )
+                )
             ),
-            PremiumBenefitItem(
-                title = "Exclusive Insurance Cover",
-                subtitle = "Higher coverage & premium plan discounts",
-                icon = Icons.Rounded.HealthAndSafety,
-                iconTint = PremiumGreenCheck,
-                iconBg = Color(0xFFDCFCE7)
+            PremiumBenefitGroup(
+                header = "AI & Smart Sync",
+                teluguHeader = "AI & స్మార్ట్ వాచ్",
+                items = listOf(
+                    PremiumBenefitItem(
+                        title = "Gemini AI Voice Assistant",
+                        subtitle = "Smart Telugu/English coaching & voice navigation",
+                        icon = Icons.Rounded.AutoAwesome,
+                        iconTint = Color(0xFF6D28D9),
+                        iconBg = Color(0xFFEDE9FE),
+                        badge = "AI",
+                        destination = AppDestination.VoiceControl
+                    ),
+                    PremiumBenefitItem(
+                        title = "Smart Watch Connect",
+                        subtitle = "Sync watch steps, heart rate & instant SOS",
+                        icon = Icons.Rounded.Watch,
+                        iconTint = Color(0xFF0F766E),
+                        iconBg = Color(0xFFCCFBF1),
+                        destination = AppDestination.SmartWatchConnect
+                    )
+                )
             ),
-            PremiumBenefitItem(
-                title = "Advanced Health Insights",
-                subtitle = "Personalised reports, BMI & trends",
-                icon = Icons.AutoMirrored.Rounded.DirectionsRun,
-                iconTint = Color(0xFF15803D),
-                iconBg = Color(0xFFE7F9E9)
+            PremiumBenefitGroup(
+                header = "Health & Wellness",
+                teluguHeader = "ఆరోగ్యం & ఫిట్‌నెస్",
+                items = listOf(
+                    PremiumBenefitItem(
+                        title = "BP, Sugar & BMI Analytics",
+                        subtitle = "Unlimited vitals logs, health reports & trends",
+                        icon = Icons.Rounded.MonitorHeart,
+                        iconTint = Color(0xFFBE185D),
+                        iconBg = Color(0xFFFCE7F3),
+                        destination = AppDestination.BpSugarTracker
+                    ),
+                    PremiumBenefitItem(
+                        title = "Water, Sleep, Breathing & Pills",
+                        subtitle = "Full daily reminders, sleep score & guided breathing",
+                        icon = Icons.Rounded.Medication,
+                        iconTint = Color(0xFF0284C7),
+                        iconBg = Color(0xFFE0F2FE),
+                        destination = AppDestination.MedicationReminder
+                    )
+                )
             ),
-            PremiumBenefitItem(
-                title = "Premium Challenges & Rewards",
-                subtitle = "Access members-only challenges & gifts",
-                icon = Icons.Rounded.EmojiEvents,
-                iconTint = Color(0xFFD97706),
-                iconBg = Color(0xFFFEF3C7)
-            ),
-            PremiumBenefitItem(
-                title = "No Ads, Priority Support",
-                subtitle = "Ad-free experience with faster help",
-                icon = Icons.Rounded.CardGiftcard,
-                iconTint = Color(0xFF4F46E5),
-                iconBg = Color(0xFFE0E7FF)
+            PremiumBenefitGroup(
+                header = "Rewards & Insurance",
+                teluguHeader = "రివార్డ్స్ & ఇన్సూరెన్స్",
+                items = listOf(
+                    PremiumBenefitItem(
+                        title = "TATA AIA Insurance Boost",
+                        subtitle = "Higher protection cover & member discounts",
+                        icon = Icons.Rounded.HealthAndSafety,
+                        iconTint = Color(0xFF1D4ED8),
+                        iconBg = Color(0xFFDBEAFE),
+                        destination = AppDestination.InsurancePlans
+                    ),
+                    PremiumBenefitItem(
+                        title = "2X Walking Coins & Daily Quiz",
+                        subtitle = "Double step coins, quiz rewards & pro challenges",
+                        icon = Icons.Rounded.MonetizationOn,
+                        iconTint = PremiumGoldDeep,
+                        iconBg = Color(0xFFFEF3C7),
+                        badge = "2X",
+                        destination = AppDestination.DailyQuiz
+                    ),
+                    PremiumBenefitItem(
+                        title = "Refer & Earn Extra Bonus",
+                        subtitle = "Earn ₹50 + 7 days free Premium per friend",
+                        icon = Icons.Rounded.CardGiftcard,
+                        iconTint = PremiumGreenCheck,
+                        iconBg = Color(0xFFDCFCE7),
+                        destination = AppDestination.ReferEarn
+                    ),
+                    PremiumBenefitItem(
+                        title = "No Ads & 24x7 Priority Support",
+                        subtitle = "100% ad-free experience with faster assistance",
+                        icon = Icons.Rounded.VerifiedUser,
+                        iconTint = Color(0xFF4F46E5),
+                        iconBg = Color(0xFFE0E7FF)
+                    )
+                )
             )
         )
     }
@@ -371,14 +476,24 @@ internal fun UpgradeBenefitsVerticalCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text(
-                    text = "Premium Benefits",
-                    style = MaterialTheme.typography.titleMedium.copy(
-                        fontWeight = FontWeight.ExtraBold,
-                        fontSize = 17.sp
-                    ),
-                    color = ForestGreenDeep
-                )
+                Column {
+                    Text(
+                        text = "All Premium Features",
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 17.sp
+                        ),
+                        color = ForestGreenDeep
+                    )
+                    Text(
+                        text = "యాప్ లోని అన్ని ప్రీమియం ఫీచర్లు",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontFamily = com.example.ui.theme.NotoSansTeluguFamily,
+                            fontSize = 10.5.sp
+                        ),
+                        color = InkSecondary
+                    )
+                }
 
                 Surface(
                     shape = RoundedCornerShape(50),
@@ -397,7 +512,7 @@ internal fun UpgradeBenefitsVerticalCard(
                             modifier = Modifier.size(13.dp)
                         )
                         Text(
-                            text = "For You",
+                            text = "12 Features",
                             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                             color = ForestGreenDeep
                         )
@@ -405,59 +520,127 @@ internal fun UpgradeBenefitsVerticalCard(
                 }
             }
 
-            benefits.forEachIndexed { index, item ->
-                Row(
+            benefitGroups.forEachIndexed { groupIndex, group ->
+                Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = Color(0xFFF1F7F3),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 2.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        .padding(top = if (groupIndex == 0) 2.dp else 4.dp)
                 ) {
-                    Box(
+                    Row(
                         modifier = Modifier
-                            .size(38.dp)
-                            .clip(CircleShape)
-                            .background(item.iconBg),
-                        contentAlignment = Alignment.Center
+                            .fillMaxWidth()
+                            .padding(horizontal = 10.dp, vertical = 5.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
+                        Text(
+                            text = group.header.uppercase(),
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 10.sp,
+                                letterSpacing = 0.6.sp
+                            ),
+                            color = ForestGreenDeep
+                        )
+                        Text(
+                            text = group.teluguHeader,
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontFamily = com.example.ui.theme.NotoSansTeluguFamily,
+                                fontSize = 10.sp
+                            ),
+                            color = InkSecondary
+                        )
+                    }
+                }
+
+                group.items.forEachIndexed { index, item ->
+                    val rowModifier = if (item.destination != null) {
+                        Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable { onFeatureClick(item.destination) }
+                            .padding(vertical = 5.dp, horizontal = 2.dp)
+                    } else {
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 5.dp, horizontal = 2.dp)
+                    }
+                    Row(
+                        modifier = rowModifier,
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(38.dp)
+                                .clip(CircleShape)
+                                .background(item.iconBg),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = item.icon,
+                                contentDescription = item.title,
+                                tint = item.iconTint,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+
+                        Column(modifier = Modifier.weight(1f)) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Text(
+                                    text = item.title,
+                                    style = MaterialTheme.typography.bodyMedium.copy(
+                                        fontWeight = FontWeight.ExtraBold,
+                                        fontSize = 13.5.sp
+                                    ),
+                                    color = InkPrimary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f, fill = false)
+                                )
+                                if (item.badge != null) {
+                                    Surface(
+                                        shape = RoundedCornerShape(6.dp),
+                                        color = Color(0xFFFEF3C7),
+                                        border = BorderStroke(0.5.dp, PremiumGoldMain)
+                                    ) {
+                                        Text(
+                                            text = item.badge,
+                                            style = MaterialTheme.typography.labelSmall.copy(
+                                                fontSize = 8.5.sp,
+                                                fontWeight = FontWeight.ExtraBold
+                                            ),
+                                            color = Color(0xFF92400E),
+                                            modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
+                                        )
+                                    }
+                                }
+                            }
+                            Text(
+                                text = item.subtitle,
+                                style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
+                                color = InkSecondary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+
                         Icon(
-                            imageVector = item.icon,
-                            contentDescription = null,
-                            tint = item.iconTint,
+                            imageVector = Icons.Rounded.CheckCircle,
+                            contentDescription = "Included",
+                            tint = PremiumGreenCheck,
                             modifier = Modifier.size(20.dp)
                         )
                     }
 
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = item.title,
-                            style = MaterialTheme.typography.bodyMedium.copy(
-                                fontWeight = FontWeight.ExtraBold,
-                                fontSize = 14.sp
-                            ),
-                            color = InkPrimary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = item.subtitle,
-                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
-                            color = InkSecondary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                    if (index < group.items.lastIndex) {
+                        HorizontalDivider(color = Color(0xFFEDF2EE), thickness = 1.dp)
                     }
-
-                    Icon(
-                        imageVector = Icons.Rounded.CheckCircle,
-                        contentDescription = "Included",
-                        tint = PremiumGreenCheck,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-
-                if (index < benefits.lastIndex) {
-                    HorizontalDivider(color = Color(0xFFEDF2EE), thickness = 1.dp)
                 }
             }
         }
@@ -664,6 +847,96 @@ internal fun UpgradeChoosePlanSection(
                                 )
                             }
                         }
+                    }
+                }
+            }
+        }
+
+        // Dynamic Selected Plan Highlights Card
+        val planPerks = remember(selectedPlan) {
+            when (selectedPlan) {
+                UpgradePlanOption.MONTHLY -> listOf(
+                    "Zero Ads + 2X Walking Coins & Daily Quiz",
+                    "Voice SOS Guard, Siren & Fall/Crash Detection",
+                    "Emergency Contacts Auto-SOS (SMS + WhatsApp + Maps)",
+                    "Gemini AI Voice, Kids Guard & Safety Family",
+                    "All Health Trackers (BP, Sugar, BMI, Water, Sleep, Pills, Breathing)"
+                )
+                UpgradePlanOption.QUARTERLY -> listOf(
+                    "Everything in Monthly Plan + Save 16% (₹83/month)",
+                    "Voice SOS Guard, Fall/Crash Detection & Live Family Map",
+                    "Smart Watch Sync & Unlimited BP/Sugar/BMI Reports",
+                    "TATA AIA Insurance Discount Boost & Priority Challenges",
+                    "Zero Ads + 24x7 Priority Safety Support"
+                )
+                UpgradePlanOption.YEARLY -> listOf(
+                    "All 12 Premium Features Unlocked + Save 33% (₹67/month)",
+                    "Full-Year Voice SOS, Fall/Crash & Kids Guard Protection",
+                    "Maximum TATA AIA Insurance Cover & Member Discount",
+                    "Extra Refer & Earn Bonus + 2X Coins All Year",
+                    "Zero Ads, Gemini AI Voice, Smart Watch & Priority Support"
+                )
+                else -> listOf(
+                    "Try 0 Ads + 2X Coins + All WalkSuraksha Safety Features"
+                )
+            }
+        }
+
+        Surface(
+            shape = RoundedCornerShape(16.dp),
+            color = Color(0xFF0A4A33).copy(alpha = 0.85f),
+            border = BorderStroke(1.dp, LimeAccent.copy(alpha = 0.45f)),
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("selected_plan_features_card")
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "${selectedPlan.title} Plan Includes",
+                        style = MaterialTheme.typography.titleSmall.copy(
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 13.5.sp
+                        ),
+                        color = PureWhite
+                    )
+                    Text(
+                        text = selectedPlan.durationLabel,
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                        color = LimeAccent
+                    )
+                }
+                planPerks.forEach { perk ->
+                    Row(
+                        verticalAlignment = Alignment.Top,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.CheckCircle,
+                            contentDescription = null,
+                            tint = LimeAccent,
+                            modifier = Modifier
+                                .padding(top = 1.dp)
+                                .size(14.dp)
+                        )
+                        Text(
+                            text = perk,
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                fontSize = 11.5.sp,
+                                lineHeight = 15.sp
+                            ),
+                            color = PureWhite.copy(alpha = 0.94f),
+                            modifier = Modifier.weight(1f)
+                        )
                     }
                 }
             }

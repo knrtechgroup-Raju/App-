@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WalkSuraksha Admin Web Control Panel</title>
+  <style>
+    :root {
+      --bg-deep: #062e2b;
+      --bg-mid: #0b4f4a;
+      --card: #ffffff;
+      --accent: #a8e063;
+      --gold: #e6c25a;
+      --ink: #0f2922;
+      --muted: #527068;
+      --danger: #dc2626;
+      --border: #d7e6e0;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: linear-gradient(135deg, var(--bg-deep), var(--bg-mid));
+      color: var(--ink);
+      padding: 20px;
+    }
+    .container { max-width: 1120px; margin: 0 auto; }
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 12px; color: #fff; margin-bottom: 20px;
+    }
+    header h1 { margin: 0; font-size: 24px; }
+    header small { color: var(--accent); display: block; font-weight: 600; }
+    .btn {
+      border: 0; border-radius: 12px; padding: 10px 16px; font-weight: 700; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn-lime { background: var(--accent); color: var(--bg-deep); }
+    .btn-dark { background: rgba(255,255,255,0.14); color: #fff; border: 1px solid rgba(255,255,255,0.3); }
+    .btn-primary { background: var(--bg-deep); color: #fff; width: 100%; justify-content: center; padding: 14px; font-size: 15px; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+    .card {
+      background: var(--card); border-radius: 18px; padding: 18px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.18); border: 1px solid var(--border);
+    }
+    .card h2 { margin: 0 0 12px; font-size: 17px; color: var(--bg-deep); }
+    .row {
+      display: flex; justify-content: space-between; align-items: center; gap: 12px;
+      padding: 10px 0; border-bottom: 1px solid #edf4f1;
+    }
+    .row:last-child { border-bottom: 0; }
+    .row strong { display: block; font-size: 14px; }
+    .row span { font-size: 12px; color: var(--muted); }
+    label { display: block; font-size: 12px; font-weight: 700; margin: 10px 0 4px; color: var(--bg-deep); }
+    input[type="text"], textarea, select {
+      width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); font-size: 14px;
+    }
+    .switch { position: relative; width: 46px; height: 26px; flex-shrink: 0; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute; inset: 0; background: #cbd5e1; border-radius: 99px; cursor: pointer; transition: .2s;
+    }
+    .slider:before {
+      content: ""; position: absolute; width: 20px; height: 20px; left: 3px; top: 3px;
+      background: #fff; border-radius: 50%; transition: .2s;
+    }
+    input:checked + .slider { background: #16a34a; }
+    input:checked + .slider:before { transform: translateX(20px); }
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    .tab { padding: 9px 14px; border-radius: 99px; background: rgba(255,255,255,0.14); color: #fff; border: 0; font-weight: 700; cursor: pointer; }
+    .tab.active { background: var(--accent); color: var(--bg-deep); }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 8px; border-bottom: 1px solid #edf4f1; }
+    .pill { display: inline-block; padding: 3px 8px; border-radius: 99px; font-size: 11px; font-weight: 700; background: #dcfce7; color: #166534; }
+    .pill.red { background: #fee2e2; color: #b91c1c; }
+    .pill.gold { background: #fef3c7; color: #92400e; }
+    .hidden { display: none; }
+    .status { color: #fff; font-size: 13px; background: rgba(0,0,0,0.22); padding: 8px 12px; border-radius: 10px; margin-bottom: 14px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>WalkSuraksha Web Control Panel</h1>
+        <small>Real-time Firebase Firestore Controller • Admin: knrtechgroup@gmail.com</small>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <button id="configToggleBtn" class="btn btn-dark">Firebase Config</button>
+        <button id="authBtn" class="btn btn-lime">Sign in with Google</button>
+      </div>
+    </header>
+
+    <div id="statusBar" class="status">Step 1: Open "Firebase Config" and paste your Firebase Web App config (saved locally in browser), then Sign in with Google.</div>
+
+    <div id="configCard" class="card" style="margin-bottom:16px;">
+      <h2>Firebase Web App Configuration</h2>
+      <p style="font-size:12px;color:var(--muted);margin-top:0;">
+        Paste your Web App config values from Firebase Console → Project Settings → Your apps (Web).
+        Database ID is pre-filled for WalkSuraksha.
+      </p>
+      <div class="grid">
+        <div>
+          <label>Project ID</label>
+          <input id="cfgProjectId" type="text" value="gen-lang-client-0015513486" />
+        </div>
+        <div>
+          <label>Firestore Database ID</label>
+          <input id="cfgDbId" type="text" value="ai-studio-android-walksura-dc40ca8a-6ed8-48ef-ba71-e8d0f3b30c8c" />
+        </div>
+        <div>
+          <label>Web API Key</label>
+          <input id="cfgApiKey" type="text" placeholder="AIza..." />
+        </div>
+        <div>
+          <label>Auth Domain</label>
+          <input id="cfgAuthDomain" type="text" value="gen-lang-client-0015513486.firebaseapp.com" />
+        </div>
+        <div>
+          <label>Web App ID</label>
+          <input id="cfgAppId" type="text" placeholder="1:1097343394763:web:..." />
+        </div>
+      </div>
+      <div style="margin-top:12px;display:flex;gap:8px;">
+        <button id="saveCfgBtn" class="btn btn-lime">Save &amp; Connect</button>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab active" data-tab="control">Remote Controls</button>
+      <button class="tab" data-tab="users">Users</button>
+      <button class="tab" data-tab="sos">SOS Alerts</button>
+      <button class="tab" data-tab="leads">Leads</button>
+      <button class="tab" data-tab="redeem">Redeem Requests</button>
+    </div>
+
+    <section id="tab-control">
+      <div class="grid">
+        <div class="card">
+          <h2>Live App Feature Switches</h2>
+          <div class="row">
+            <div><strong>Maintenance Mode</strong><span>Lock app for non-admin users during updates</span></div>
+            <label class="switch"><input id="maintenanceMode" type="checkbox" /><span class="slider"></span></label>
+          </div>
+          <div class="row">
+            <div><strong>Ads Enabled</strong><span>Show or hide ads across free users</span></div>
+            <label class="switch"><input id="adsEnabled" type="checkbox" checked /><span class="slider"></span></label>
+          </div>
+          <div class="row">
+            <div><strong>SOS Emergency Button</strong><span>Master switch for Emergency SOS dispatch</span></div>
+            <label class="switch"><input id="sosEnabled" type="checkbox" checked /><span class="slider"></span></label>
+          </div>
+          <div class="row">
+            <div><strong>Voice SOS Guard</strong><span>Hands-free Telugu/English/Hindi voice SOS</span></div>
+            <label class="switch"><input id="voiceSosEnabled" type="checkbox" checked /><span class="slider"></span></label>
+          </div>
+          <label>Walking Coin Multiplier</label>
+          <select id="coinMultiplier">
+            <option value="1">1X (Normal)</option>
+            <option value="2">2X (Double Coins)</option>
+            <option value="3">3X (Festival Bonus)</option>
+            <option value="4">4X (Mega Event)</option>
+            <option value="5">5X (Max Boost)</option>
+          </select>
+        </div>
+
+        <div class="card">
+          <h2>Live Home Announcement &amp; Force Update</h2>
+          <div class="row">
+            <div><strong>Show Announcement Banner</strong><span>Display notice at top of Home screen</span></div>
+            <label class="switch"><input id="showAnnouncementBanner" type="checkbox" /><span class="slider"></span></label>
+          </div>
+          <label>Announcement Title</label>
+          <input id="announcementTitle" type="text" maxlength="120" placeholder="e.g. Festival 2X Coin Offer!" />
+          <label>Announcement Message</label>
+          <textarea id="announcementBody" rows="3" maxlength="500" placeholder="Walk 5,000 steps today &amp; earn double coins!"></textarea>
+
+          <div class="row" style="margin-top:8px;">
+            <div><strong>Force App Update</strong><span>Prompt users below minimum version</span></div>
+            <label class="switch"><input id="forceUpdate" type="checkbox" /><span class="slider"></span></label>
+          </div>
+          <label>Minimum App Version</label>
+          <input id="minAppVersion" type="text" value="1.0.0" maxlength="20" />
+
+          <div style="margin-top:14px;">
+            <button id="pushBtn" class="btn btn-primary">Push Live to All WalkSuraksha Apps</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-users" class="hidden"><div class="card"><h2>Registered Walk Users</h2><div id="usersTable">Sign in as admin to view live users.</div></div></section>
+    <section id="tab-sos" class="hidden"><div class="card"><h2>Live SOS Alerts</h2><div id="sosTable">Sign in as admin to view SOS alerts.</div></div></section>
+    <section id="tab-leads" class="hidden"><div class="card"><h2>Insurance Leads</h2><div id="leadsTable">Sign in as admin to view leads.</div></div></section>
+    <section id="tab-redeem" class="hidden"><div class="card"><h2>Redeem Requests</h2><div id="redeemTable">Sign in as admin to view redeem requests.</div></div></section>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+    import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+    import { getFirestore, doc, onSnapshot, setDoc, collection, getDocs, updateDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+
+    const STORAGE_KEY = "walksuraksha_web_admin_cfg";
+    const statusBar = document.getElementById("statusBar");
+    const configCard = document.getElementById("configCard");
+    const authBtn = document.getElementById("authBtn");
+    let auth, db, currentUser = null, unsubControl = null;
+
+    const loadCfg = () => {
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "null"); } catch { return null; }
+    };
+    const fillCfgInputs = (c) => {
+      if (!c) return;
+      document.getElementById("cfgProjectId").value = c.projectId || "";
+      document.getElementById("cfgDbId").value = c.dbId || "";
+      document.getElementById("cfgApiKey").value = c.apiKey || "";
+      document.getElementById("cfgAuthDomain").value = c.authDomain || "";
+      document.getElementById("cfgAppId").value = c.appId || "";
+    };
+
+    const setStatus = (msg) => { statusBar.textContent = msg; };
+
+    document.getElementById("configToggleBtn").onclick = () => configCard.classList.toggle("hidden");
+
+    document.querySelectorAll(".tab").forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        const target = btn.dataset.tab;
+        ["control","users","sos","leads","redeem"].forEach(t => {
+          document.getElementById(`tab-${t}`).classList.toggle("hidden", t !== target);
+        });
+        if (currentUser && target !== "control") loadAdminTable(target);
+      };
+    });
+
+    function initFirebaseFromConfig(cfg) {
+      if (!cfg?.apiKey || !cfg?.projectId || !cfg?.dbId) {
+        setStatus("Enter your Firebase Web API Key in Firebase Config above, then click Save & Connect.");
+        return;
+      }
+      const app = initializeApp({
+        apiKey: cfg.apiKey,
+        authDomain: cfg.authDomain || `${cfg.projectId}.firebaseapp.com`,
+        projectId: cfg.projectId,
+        appId: cfg.appId || undefined
+      });
+      auth = getAuth(app);
+      db = getFirestore(app, cfg.dbId);
+      configCard.classList.add("hidden");
+      setStatus("Connected to Firestore (" + cfg.dbId + "). Sign in with Admin Google account (knrtechgroup@gmail.com).");
+
+      onAuthStateChanged(auth, (user) => {
+        currentUser = user;
+        if (user) {
+          authBtn.textContent = `Sign Out (${user.email})`;
+          setStatus(`Live connected as ${user.email}`);
+          subscribeRemoteControl();
+        } else {
+          authBtn.textContent = "Sign in with Google";
+          if (unsubControl) { unsubControl(); unsubControl = null; }
+        }
+      });
+    }
+
+    function subscribeRemoteControl() {
+      if (unsubControl) unsubControl();
+      const ref = doc(db, "app_remote_control", "global");
+      unsubControl = onSnapshot(ref, (snap) => {
+        if (!snap.exists()) return;
+        const d = snap.data();
+        document.getElementById("maintenanceMode").checked = !!d.maintenanceMode;
+        document.getElementById("adsEnabled").checked = d.adsEnabled !== false;
+        document.getElementById("sosEnabled").checked = d.sosEnabled !== false;
+        document.getElementById("voiceSosEnabled").checked = d.voiceSosEnabled !== false;
+        document.getElementById("coinMultiplier").value = String(d.coinMultiplier || 1);
+        document.getElementById("showAnnouncementBanner").checked = !!d.showAnnouncementBanner;
+        document.getElementById("announcementTitle").value = d.announcementTitle || "";
+        document.getElementById("announcementBody").value = d.announcementBody || "";
+        document.getElementById("forceUpdate").checked = !!d.forceUpdate;
+        document.getElementById("minAppVersion").value = d.minAppVersion || "1.0.0";
+      }, (err) => setStatus("Listener notice: " + err.message));
+    }
+
+    async function loadAdminTable(name) {
+      if (!db || !currentUser) return;
+      const map = { users: "walk_users", sos: "sos_alerts", leads: "walk_leads", redeem: "redeem_requests" };
+      const el = document.getElementById(`${name}Table`);
+      el.textContent = "Loading live Firestore records...";
+      try {
+        const snap = await getDocs(collection(db, map[name]));
+        const rows = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        if (!rows.length) { el.textContent = "No records found yet."; return; }
+        if (name === "users") {
+          el.innerHTML = `<table><tr><th>Name</th><th>Mobile</th><th>Steps</th><th>Coins</th></tr>` +
+            rows.map(r => `<tr><td>${esc(r.name)}</td><td>${esc(r.mobile)}</td><td>${r.steps||0}</td><td>${r.coins||0}</td></tr>`).join("") + `</table>`;
+        } else if (name === "sos") {
+          el.innerHTML = `<table><tr><th>User</th><th>Time</th><th>Map</th><th>Status</th><th>Action</th></tr>` +
+            rows.map(r => `<tr><td>${esc(r.userName)}</td><td>${esc(r.timeLabel)}</td><td><a href="${esc(r.locationMapLink)}" target="_blank">Open</a></td><td><span class="pill ${r.status==='Resolved'?'':'red'}">${esc(r.status||'Active')}</span></td><td><button class="btn btn-lime" onclick="window._resolveSos('${r.id}')">Resolve</button></td></tr>`).join("") + `</table>`;
+        } else if (name === "leads") {
+          el.innerHTML = `<table><tr><th>Name</th><th>Mobile</th><th>Plan</th><th>Status</th></tr>` +
+            rows.map(r => `<tr><td>${esc(r.fullName||r.name)}</td><td>${esc(r.mobileNumber||r.mobile)}</td><td>${esc(r.planName||r.selectedPlan)}</td><td><span class="pill gold">${esc(r.callStatus||'New')}</span></td></tr>`).join("") + `</table>`;
+        } else if (name === "redeem") {
+          el.innerHTML = `<table><tr><th>User</th><th>Voucher</th><th>Coins</th><th>Status</th><th>Action</th></tr>` +
+            rows.map(r => `<tr><td>${esc(r.userName)}</td><td>${esc(r.voucherType)}</td><td>${r.coinsUsed||0}</td><td><span class="pill gold">${esc(r.status||'Pending')}</span></td><td><button class="btn btn-lime" onclick="window._approveRedeem('${r.id}')">Approve</button></td></tr>`).join("") + `</table>`;
+        }
+      } catch (e) { el.textContent = "Error: " + e.message; }
+    }
+
+    const esc = (s) => String(s || "").replace(/[&<>"']/g, m => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+
+    window._resolveSos = async (id) => {
+      await updateDoc(doc(db, "sos_alerts", id), { status: "Resolved" });
+      loadAdminTable("sos");
+    };
+    window._approveRedeem = async (id) => {
+      await updateDoc(doc(db, "redeem_requests", id), { status: "Approved" });
+      loadAdminTable("redeem");
+    };
+
+    document.getElementById("saveCfgBtn").onclick = () => {
+      const cfg = {
+        projectId: document.getElementById("cfgProjectId").value.trim(),
+        dbId: document.getElementById("cfgDbId").value.trim(),
+        apiKey: document.getElementById("cfgApiKey").value.trim(),
+        authDomain: document.getElementById("cfgAuthDomain").value.trim(),
+        appId: document.getElementById("cfgAppId").value.trim()
+      };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(cfg));
+      initFirebaseFromConfig(cfg);
+    };
+
+    authBtn.onclick = async () => {
+      if (!auth) { setStatus("Save Firebase Web Config first."); return; }
+      if (currentUser) { await signOut(auth); return; }
+      try { await signInWithPopup(auth, new GoogleAuthProvider()); }
+      catch (e) { setStatus("Sign-in failed: " + e.message); }
+    };
+
+    document.getElementById("pushBtn").onclick = async () => {
+      if (!db || !currentUser) { setStatus("Sign in with Google as admin first."); return; }
+      const payload = {
+        maintenanceMode: document.getElementById("maintenanceMode").checked,
+        adsEnabled: document.getElementById("adsEnabled").checked,
+        sosEnabled: document.getElementById("sosEnabled").checked,
+        voiceSosEnabled: document.getElementById("voiceSosEnabled").checked,
+        coinMultiplier: Number(document.getElementById("coinMultiplier").value),
+        showAnnouncementBanner: document.getElementById("showAnnouncementBanner").checked,
+        announcementTitle: document.getElementById("announcementTitle").value.trim().slice(0, 120),
+        announcementBody: document.getElementById("announcementBody").value.trim().slice(0, 500),
+        forceUpdate: document.getElementById("forceUpdate").checked,
+        minAppVersion: document.getElementById("minAppVersion").value.trim().slice(0, 20) || "1.0.0",
+        updatedByUid: currentUser.uid,
+        updatedByEmail: currentUser.email || "",
+        updatedAt: serverTimestamp()
+      };
+      try {
+        await setDoc(doc(db, "app_remote_control", "global"), payload);
+        setStatus("✅ Live config pushed to all WalkSuraksha apps!");
+      } catch (e) {
+        setStatus("❌ Failed (ensure you're signed in as knrtechgroup@gmail.com): " + e.message);
+      }
+    };
+
+    const existing = loadCfg();
+    if (existing) { fillCfgInputs(existing); initFirebaseFromConfig(existing); }
+  </script>
+</body>
+</html>

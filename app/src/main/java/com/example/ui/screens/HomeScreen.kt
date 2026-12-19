@@ -30,6 +30,7 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.HealthAndSafety
 import androidx.compose.material.icons.rounded.LocationOn
+import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Sms
 import androidx.compose.material.icons.rounded.VolumeUp
@@ -191,6 +192,43 @@ fun HomeScreen(
                         .padding(horizontal = 16.dp, vertical = 14.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
+                    val rc = uiState.remoteControlConfig
+                    if (rc.showAnnouncementBanner && rc.announcementBody.isNotBlank()) {
+                        Surface(
+                            color = Color(0xFFFEF3C7),
+                            shape = RoundedCornerShape(18.dp),
+                            border = BorderStroke(1.5.dp, Color(0xFFD97706)),
+                            shadowElevation = 4.dp,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("web_panel_announcement_banner")
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(14.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.NotificationsActive,
+                                    contentDescription = "Announcement",
+                                    tint = Color(0xFFB45309),
+                                    modifier = Modifier.size(22.dp)
+                                )
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = rc.announcementTitle.ifBlank { "WalkSuraksha Live Notice" },
+                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.ExtraBold),
+                                        color = Color(0xFF78350F)
+                                    )
+                                    Text(
+                                        text = rc.announcementBody,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = Color(0xFF92400E)
+                                    )
+                                }
+                            }
+                        }
+                    }
                     if (uiState.todaySteps >= uiState.stepGoal) {
                         Surface(
                             color = walkPalette.goldSoft,

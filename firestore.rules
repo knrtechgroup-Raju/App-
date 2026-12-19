@@ -369,5 +369,32 @@ service cloud.firestore {
                         request.resource.data.feedback in [-1, 0, 1];
       allow delete: if request.auth != null && resource.data.userId == request.auth.uid;
     }
+
+    match /app_remote_control/{docId} {
+      allow get: if request.auth != null && docId == 'global';
+      allow write: if request.auth != null &&
+                      docId == 'global' &&
+                      request.auth.token.email_verified == true &&
+                      request.auth.token.email == 'knrtechgroup@gmail.com' &&
+                      request.resource != null &&
+                      request.resource.data.maintenanceMode is bool &&
+                      request.resource.data.adsEnabled is bool &&
+                      request.resource.data.sosEnabled is bool &&
+                      request.resource.data.voiceSosEnabled is bool &&
+                      request.resource.data.coinMultiplier is int &&
+                      request.resource.data.coinMultiplier >= 1 &&
+                      request.resource.data.coinMultiplier <= 5 &&
+                      request.resource.data.showAnnouncementBanner is bool &&
+                      request.resource.data.announcementTitle is string &&
+                      request.resource.data.announcementTitle.size() <= 120 &&
+                      request.resource.data.announcementBody is string &&
+                      request.resource.data.announcementBody.size() <= 500 &&
+                      request.resource.data.minAppVersion is string &&
+                      request.resource.data.minAppVersion.size() <= 20 &&
+                      request.resource.data.forceUpdate is bool &&
+                      request.resource.data.updatedByUid == request.auth.uid &&
+                      request.resource.data.updatedAt is timestamp &&
+                      request.resource.data.updatedAt <= request.time;
+    }
   }
 }

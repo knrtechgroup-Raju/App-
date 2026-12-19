@@ -346,8 +346,10 @@ fun UpgradeScreen(
                     // Hero Banner with Gold Crown on Gold Coins + 3 Bottom Pills
                     UpgradeHeroBannerCard()
 
-                    // White Vertical List Benefits Card (NO side-by-side Free vs Premium comparison)
-                    UpgradeBenefitsVerticalCard()
+                    // White Vertical List Benefits Card (all real WalkSuraksha premium features)
+                    UpgradeBenefitsVerticalCard(
+                        onFeatureClick = onNavigate
+                    )
 
                     // Error banner if payment failed or needs retry
                     AnimatedVisibility(visible = !paymentUiState.errorMessage.isNullOrBlank()) {

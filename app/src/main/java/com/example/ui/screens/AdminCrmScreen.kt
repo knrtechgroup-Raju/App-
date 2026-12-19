@@ -88,6 +88,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.credentials.CredentialManager
 import com.example.R
+import com.example.data.AppRemoteControlConfig
 import com.example.data.FirebaseManager
 import com.example.data.SafetyLocationHelper
 import com.example.data.WalkSurakshaUiState
@@ -113,6 +114,7 @@ fun AdminCrmScreen(
     onRejectRedeem: (requestId: String) -> Unit,
     onToggleLeadCallStatus: (leadId: String, markDone: Boolean) -> Unit,
     onToggleSosStatus: (alertId: String, markResolved: Boolean) -> Unit,
+    onSaveRemoteControl: (AppRemoteControlConfig) -> Unit = {},
     onAuthUpdated: () -> Unit,
     onDismissBanner: () -> Unit,
     onOpenDrawer: () -> Unit,
@@ -339,8 +341,8 @@ fun AdminCrmScreen(
                     }
                 }
 
-                // 5 Table Tabs
-                val tabs = listOf("Users", "Redeem", "Leads", "SOS Alerts", "Family Groups")
+                // 6 Tabs including Live Web Control Panel
+                val tabs = listOf("Web Control", "Users", "Redeem", "Leads", "SOS Alerts", "Family Groups")
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -365,6 +367,15 @@ fun AdminCrmScreen(
 
                 when (selectedTab) {
                     0 -> {
+                        AdminWebControlTabContent(
+                            currentConfig = uiState.remoteControlConfig,
+                            isAdminUser = uiState.isAdminUser,
+                            isSignedIn = uiState.isSignedIn,
+                            onSaveConfig = onSaveRemoteControl
+                        )
+                    }
+
+                    1 -> {
                         // Users Table: Name, Mobile, Steps, Coins, Last Active - View & Call
                         if (crm.users.isEmpty()) {
                             CrmEmptyNotice("Inka Walk Users sync avvaledu. Refresh click cheyandi.")
@@ -429,7 +440,7 @@ fun AdminCrmScreen(
                         }
                     }
 
-                    1 -> {
+                    2 -> {
                         // Redeem Requests: Name, Coins, Voucher Type, Status Pending/Done - Approve/Reject
                         if (crm.redeemRequests.isEmpty()) {
                             CrmEmptyNotice("No voucher redeem requests yet. Reward page lo redeem cheste ikkada live ga vasthundi.")
@@ -499,7 +510,7 @@ fun AdminCrmScreen(
                         }
                     }
 
-                    2 -> {
+                    3 -> {
                         // Leads Table: Name, Mobile, Plan Name, Date, Status Call Done/Pending
                         if (crm.leads.isEmpty()) {
                             CrmEmptyNotice("No TATA AIA insurance leads yet. Plans page lo Get Quote submit cheyandi.")
@@ -575,7 +586,7 @@ fun AdminCrmScreen(
                         }
                     }
 
-                    3 -> {
+                    4 -> {
                         // SOS Alerts: Name, Location Map Link, Time, Status Resolved/Pending
                         if (crm.sosAlerts.isEmpty()) {
                             CrmEmptyNotice("Zero SOS alerts logged today. Home SOS / Fall Detection trigger aithe ikkada vastundi.")
@@ -647,7 +658,7 @@ fun AdminCrmScreen(
                         }
                     }
 
-                    4 -> {
+                    5 -> {
                         // Family Groups: Group Name, Members Count, Emergency Contacts
                         if (crm.familyGroups.isEmpty()) {
                             Card(
