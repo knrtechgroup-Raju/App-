@@ -56,6 +56,7 @@ import androidx.compose.material.icons.rounded.MonetizationOn
 import androidx.compose.material.icons.rounded.MonitorHeart
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PowerSettingsNew
+import androidx.compose.material.icons.rounded.Quiz
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.SupervisorAccount
@@ -603,6 +604,16 @@ private fun WalkSurakshaSideMenuPanel(
                 iconBgStart = Color(0xFF4F3E12),
                 iconBgEnd = Color(0xFF2B2108),
                 tag = "drawer_reward"
+            ),
+            DrawerMenuItem(
+                destination = AppDestination.DailyQuiz,
+                title = "Daily Quiz",
+                teluguLabel = "రోజువారీ క్విజ్",
+                icon = Icons.Rounded.Quiz,
+                accentColor = Color(0xFFA78BFA),
+                iconBgStart = Color(0xFF3E266B),
+                iconBgEnd = Color(0xFF22143E),
+                tag = "drawer_daily_quiz"
             ),
             DrawerMenuItem(
                 destination = AppDestination.ReferEarn,
