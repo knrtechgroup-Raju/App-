@@ -1225,58 +1225,10 @@ fun AddMedicineCtaSection(
 fun MedicationBottomNavBar(
     onNavigate: (AppDestination) -> Unit
 ) {
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .navigationBarsPadding(),
-        color = PureWhite,
-        shadowElevation = 10.dp,
-        border = BorderStroke(1.dp, Color(0xFFE3ECE6))
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.SpaceAround,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            MedBottomTab(
-                label = "Home",
-                selected = false,
-                icon = Icons.Outlined.Home,
-                testTag = "med_nav_home",
-                onClick = { onNavigate(AppDestination.WalkAndRun) }
-            )
-            MedBottomTab(
-                label = "Medicine",
-                selected = true,
-                icon = Icons.Rounded.Medication,
-                testTag = "med_nav_medicine",
-                onClick = {}
-            )
-            MedBottomTab(
-                label = "Activity",
-                selected = false,
-                icon = Icons.AutoMirrored.Rounded.DirectionsWalk,
-                testTag = "med_nav_activity",
-                onClick = { onNavigate(AppDestination.LiveGpsTracker) }
-            )
-            MedBottomTab(
-                label = "Rewards",
-                selected = false,
-                icon = Icons.Rounded.CardGiftcard,
-                testTag = "med_nav_rewards",
-                onClick = { onNavigate(AppDestination.Reward) }
-            )
-            MedBottomTab(
-                label = "Profile",
-                selected = false,
-                icon = Icons.Outlined.Person,
-                testTag = "med_nav_profile",
-                onClick = { onNavigate(AppDestination.Account) }
-            )
-        }
-    }
+    com.example.ui.components.WalkSurakshaPremiumBottomNavBar(
+        activeTab = com.example.ui.components.WalkBottomTab.HOME,
+        onNavigate = onNavigate
+    )
 }
 
 @Composable

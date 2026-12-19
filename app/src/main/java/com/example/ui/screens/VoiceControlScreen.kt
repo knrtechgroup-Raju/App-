@@ -82,6 +82,8 @@ import com.example.data.AiAgentAction
 import com.example.data.AiAgentStatus
 import com.example.data.AppDestination
 import com.example.data.LocalizedStrings
+import com.example.data.VoiceCommandResult
+import com.example.data.VoiceCommandRouter
 import com.example.data.WalkSurakshaUiState
 import com.example.ui.theme.AccentSosRed
 import com.example.ui.theme.AccentSosRedSoft
@@ -105,7 +107,8 @@ fun VoiceControlScreen(
     onOpenDrawer: () -> Unit,
     onBack: () -> Unit,
     onSosClick: () -> Unit,
-    onSetFeedback: (messageId: String, vote: Int) -> Unit = { _, _ -> }
+    onSetFeedback: (messageId: String, vote: Int) -> Unit = { _, _ -> },
+    onVoiceCommand: (VoiceCommandResult) -> Unit = {}
 ) {
     BackHandler(onBack = onBack)
 
@@ -176,7 +179,23 @@ fun VoiceControlScreen(
                         ?.trim()
                     if (!spoken.isNullOrBlank()) {
                         draftInput = ""
-                        onSendPrompt(spoken)
+                        val parsed = VoiceCommandRouter.parse(
+                            rawTranscript = spoken,
+                            todaySteps = uiState.todaySteps,
+                            stepGoal = uiState.stepGoal,
+                            waterGlasses = uiState.waterGlasses,
+                            waterGoal = uiState.waterGoal,
+                            coins = uiState.coins
+                        )
+                        if (parsed.isNavigationOrInstant) {
+                            onSpeakMessage(parsed.spokenReply)
+                            scope.launch {
+                                snackbarHostState.showSnackbar("Voice: ${parsed.titleLabel}")
+                            }
+                            onVoiceCommand(parsed)
+                        } else {
+                            onSendPrompt(spoken)
+                        }
                     }
                 }
 
@@ -229,7 +248,23 @@ fun VoiceControlScreen(
         if (clean.isNotBlank() && !isBusy) {
             draftInput = ""
             keyboardController?.hide()
-            onSendPrompt(clean)
+            val parsed = VoiceCommandRouter.parse(
+                rawTranscript = clean,
+                todaySteps = uiState.todaySteps,
+                stepGoal = uiState.stepGoal,
+                waterGlasses = uiState.waterGlasses,
+                waterGoal = uiState.waterGoal,
+                coins = uiState.coins
+            )
+            if (parsed.isNavigationOrInstant) {
+                onSpeakMessage(parsed.spokenReply)
+                scope.launch {
+                    snackbarHostState.showSnackbar("Voice: ${parsed.titleLabel}")
+                }
+                onVoiceCommand(parsed)
+            } else {
+                onSendPrompt(clean)
+            }
         }
     }
 

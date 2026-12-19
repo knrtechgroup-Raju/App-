@@ -363,8 +363,8 @@ fun KidsGuardChatCheckScreen(
                         onRunOnDeviceScan()
                     },
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = LimeBright,
-                        contentColor = LimeDeepInk
+                        containerColor = com.example.ui.theme.BtnSafetySolid,
+                        contentColor = PureWhite
                     ),
                     modifier = Modifier.testTag("dialog_run_on_device_scan_btn")
                 ) {

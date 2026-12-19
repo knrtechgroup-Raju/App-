@@ -440,8 +440,8 @@ fun FoodDietScreen(
                         showSearchFoodDialog = true
                     },
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = LimeBright,
-                        contentColor = LimeDeepInk
+                        containerColor = com.example.ui.theme.BtnEnergySolid,
+                        contentColor = PureWhite
                     )
                 ) {
                     Text("Add Food", fontWeight = FontWeight.Bold)
@@ -555,8 +555,8 @@ private fun EditMealPlanDialog(
                     onSave(itemsText, kcal, protein)
                 },
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = LimeBright,
-                    contentColor = LimeDeepInk
+                    containerColor = com.example.ui.theme.BtnEnergySolid,
+                    contentColor = PureWhite
                 )
             ) {
                 Text("Save Plan", fontWeight = FontWeight.Bold)

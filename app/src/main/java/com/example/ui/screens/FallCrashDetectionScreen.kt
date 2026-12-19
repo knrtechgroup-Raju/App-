@@ -448,8 +448,8 @@ private fun AddFallCrashContactDialog(
                 onClick = { onConfirmAdd(name, relation, phone, isPrimary) },
                 enabled = name.isNotBlank() && phone.filter { it.isDigit() }.length >= 6,
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = LimeBright,
-                    contentColor = LimeDeepInk
+                    containerColor = com.example.ui.theme.BtnSafetySolid,
+                    contentColor = PureWhite
                 ),
                 modifier = Modifier.testTag("confirm_add_fall_contact_button")
             ) {

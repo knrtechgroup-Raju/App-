@@ -237,8 +237,8 @@ fun WaterTrackerScreen(
                         showCustomMlDialog = false
                     },
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = LimeBright,
-                        contentColor = LimeDeepInk
+                        containerColor = com.example.ui.theme.BtnWaterSolid,
+                        contentColor = PureWhite
                     ),
                     shape = RoundedCornerShape(12.dp)
                 ) {

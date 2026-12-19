@@ -418,8 +418,8 @@ fun FeaturedChallengeBannerCard(
                     onClick = onExploreAllClick,
                     shape = RoundedCornerShape(50),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = LimeBright,
-                        contentColor = LimeDeepInk
+                        containerColor = com.example.ui.theme.BtnEnergySolid,
+                        contentColor = PureWhite
                     ),
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
                     modifier = Modifier
@@ -981,8 +981,8 @@ fun ChallengeEventCard(
                             onClick = onEventDayLiveMapClick,
                             shape = RoundedCornerShape(50),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = LimeBright,
-                                contentColor = LimeDeepInk
+                                containerColor = com.example.ui.theme.BtnEnergySolid,
+                                contentColor = PureWhite
                             ),
                             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
                             modifier = Modifier
@@ -1037,8 +1037,8 @@ fun ChallengeEventCard(
                             onClick = onJoinClick,
                             shape = RoundedCornerShape(50),
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = LimeBright,
-                                contentColor = LimeDeepInk
+                                containerColor = com.example.ui.theme.BtnEnergySolid,
+                                contentColor = PureWhite
                             ),
                             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
                             modifier = Modifier
@@ -1316,8 +1316,8 @@ fun FriendsAreInBannerCard(
                 onClick = onInviteClick,
                 shape = RoundedCornerShape(50),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = LimeBright,
-                    contentColor = LimeDeepInk
+                    containerColor = com.example.ui.theme.BtnEnergySolid,
+                    contentColor = PureWhite
                 ),
                 contentPadding = PaddingValues(horizontal = 13.dp, vertical = 0.dp),
                 modifier = Modifier
@@ -1343,69 +1343,8 @@ fun FriendsAreInBannerCard(
 fun ChallengeEventsBottomNavBar(
     onNavigate: (AppDestination) -> Unit
 ) {
-    val navItems = listOf(
-        Triple("Home", Icons.Rounded.Home, AppDestination.WalkAndRun),
-        Triple("Activity", Icons.AutoMirrored.Rounded.DirectionsRun, AppDestination.LiveGpsTracker),
-        Triple("Challenges", Icons.Rounded.EmojiEvents, AppDestination.ChallengeEvents),
-        Triple("Rewards", Icons.Rounded.CardGiftcard, AppDestination.Reward),
-        Triple("Insurance", Icons.Rounded.Security, AppDestination.InsurancePlans),
-        Triple("Profile", Icons.Outlined.Person, AppDestination.Account)
+    com.example.ui.components.WalkSurakshaPremiumBottomNavBar(
+        activeTab = com.example.ui.components.WalkBottomTab.WALK,
+        onNavigate = onNavigate
     )
-    val inactiveColor = Color(0xFF6B7280)
-
-    Surface(
-        color = PureWhite,
-        shadowElevation = 14.dp,
-        border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(horizontal = 4.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            navItems.forEach { (label, icon, dest) ->
-                val selected = dest == AppDestination.ChallengeEvents
-                Surface(
-                    onClick = { onNavigate(dest) },
-                    shape = RoundedCornerShape(16.dp),
-                    color = if (selected) LimeBright else Color.Transparent,
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(54.dp)
-                        .testTag("challenge_nav_${label.lowercase()}")
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(horizontal = 2.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        Icon(
-                            imageVector = icon,
-                            contentDescription = label,
-                            tint = if (selected) ForestGreenDeep else inactiveColor,
-                            modifier = Modifier.size(21.dp)
-                        )
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Text(
-                            text = label,
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontSize = 9.5.sp,
-                                fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Medium
-                            ),
-                            color = if (selected) ForestGreenDeep else inactiveColor,
-                            maxLines = 1,
-                            softWrap = false,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
-            }
-        }
-    }
 }

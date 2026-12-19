@@ -397,8 +397,8 @@ fun HealthTipsV2Screen(
                                     },
                                     shape = RoundedCornerShape(50),
                                     colors = ButtonDefaults.buttonColors(
-                                        containerColor = WalkLimeGreen,
-                                        contentColor = WalkDarkGreenText
+                                        containerColor = com.example.ui.theme.BtnHealthSolid,
+                                        contentColor = PureWhite
                                     )
                                 ) {
                                     Text("Reset Filters", fontWeight = FontWeight.Bold)
@@ -597,8 +597,8 @@ fun HealthTipsV2Screen(
                     },
                     shape = RoundedCornerShape(50),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = WalkLimeGreen,
-                        contentColor = WalkDarkGreenText
+                        containerColor = com.example.ui.theme.BtnHealthSolid,
+                        contentColor = PureWhite
                     )
                 ) {
                     Icon(

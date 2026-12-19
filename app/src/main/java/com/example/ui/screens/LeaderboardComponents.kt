@@ -1127,8 +1127,8 @@ internal fun BottomYourRankCard(
                     shape = RoundedCornerShape(14.dp),
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = LimeBright,
-                        contentColor = LimeDeepInk
+                        containerColor = com.example.ui.theme.BtnGoldSolid,
+                        contentColor = com.example.ui.theme.BtnGoldInk
                     ),
                     modifier = Modifier
                         .height(48.dp)
@@ -1280,27 +1280,18 @@ fun LeaderboardBottomNavBar(
     onRewardsClick: () -> Unit,
     onProfileClick: () -> Unit
 ) {
-    Surface(
-        color = PureWhite,
-        shadowElevation = 14.dp,
-        border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(horizontal = 6.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            LeaderboardNavTab("Home", Icons.Rounded.Home, false, onHomeClick, Modifier.weight(1f))
-            LeaderboardNavTab("Activity", Icons.AutoMirrored.Rounded.DirectionsWalk, false, onActivityClick, Modifier.weight(1f))
-            LeaderboardNavTab("Leaderboard", Icons.Rounded.EmojiEvents, true, {}, Modifier.weight(1f))
-            LeaderboardNavTab("Rewards", Icons.Rounded.CardGiftcard, false, onRewardsClick, Modifier.weight(1f))
-            LeaderboardNavTab("Profile", Icons.Rounded.AccountCircle, false, onProfileClick, Modifier.weight(1f))
+    val globalNav = com.example.ui.theme.LocalWalkGlobalNav.current
+    com.example.ui.components.WalkSurakshaPremiumBottomNavBar(
+        activeTab = com.example.ui.components.WalkBottomTab.HOME,
+        onNavigate = { dest ->
+            when (dest) {
+                com.example.data.AppDestination.WalkAndRun -> onHomeClick()
+                com.example.data.AppDestination.LiveGpsTracker -> onActivityClick()
+                com.example.data.AppDestination.Account -> onProfileClick()
+                else -> globalNav.onNavigate(dest)
+            }
         }
-    }
+    )
 }
 
 @Composable

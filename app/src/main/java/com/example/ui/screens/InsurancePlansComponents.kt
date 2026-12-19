@@ -802,8 +802,8 @@ fun TataAiaPlanCard(
                         onClick = onGetQuote,
                         shape = RoundedCornerShape(14.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = LimeBright,
-                            contentColor = LimeDeepInk
+                            containerColor = com.example.ui.theme.BtnInsuranceSolid,
+                            contentColor = PureWhite
                         ),
                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
                         modifier = Modifier
@@ -821,7 +821,7 @@ fun TataAiaPlanCard(
                             modifier = Modifier
                                 .size(20.dp)
                                 .clip(CircleShape)
-                                .background(ForestGreenDeep),
+                                .background(com.example.ui.theme.WalkGoldCoin),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
@@ -1125,63 +1125,10 @@ fun TataAiaAdvisorFooter(
 fun TataAiaBottomNavBar(
     onNavigate: (AppDestination) -> Unit
 ) {
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .navigationBarsPadding(),
-        color = PureWhite,
-        shadowElevation = 10.dp,
-        border = BorderStroke(1.dp, Color(0xFFE3ECE6))
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 6.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.SpaceAround,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            TataNavTab(
-                labelEn = "Walk",
-                labelTe = "వాక్",
-                selected = true,
-                icon = Icons.AutoMirrored.Rounded.DirectionsWalk,
-                testTag = "ins_nav_walk",
-                onClick = { onNavigate(AppDestination.WalkAndRun) }
-            )
-            TataNavTab(
-                labelEn = "Health",
-                labelTe = "హెల్త్",
-                selected = false,
-                icon = Icons.Outlined.FavoriteBorder,
-                testTag = "ins_nav_health",
-                onClick = { onNavigate(AppDestination.HealthTips) }
-            )
-            TataNavTab(
-                labelEn = "AI",
-                labelTe = "AI",
-                selected = false,
-                icon = Icons.Rounded.AutoAwesome,
-                testTag = "ins_nav_ai",
-                onClick = { onNavigate(AppDestination.VoiceControl) }
-            )
-            TataNavTab(
-                labelEn = "Safety",
-                labelTe = "సేఫ్టీ",
-                selected = false,
-                icon = Icons.Outlined.Shield,
-                testTag = "ins_nav_safety",
-                onClick = { onNavigate(AppDestination.FamilyGroup) }
-            )
-            TataNavTab(
-                labelEn = "Profile",
-                labelTe = "ప్రొఫైల్",
-                selected = false,
-                icon = Icons.Outlined.Person,
-                testTag = "ins_nav_profile",
-                onClick = { onNavigate(AppDestination.Account) }
-            )
-        }
-    }
+    com.example.ui.components.WalkSurakshaPremiumBottomNavBar(
+        activeTab = com.example.ui.components.WalkBottomTab.SHIELD,
+        onNavigate = onNavigate
+    )
 }
 
 @Composable

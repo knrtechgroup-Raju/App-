@@ -333,7 +333,7 @@ fun BreathingTrackerScreen(
             confirmButton = {
                 Button(
                     onClick = { showCompletionDialog = false },
-                    colors = ButtonDefaults.buttonColors(containerColor = LimeBright, contentColor = LimeDeepInk),
+                    colors = ButtonDefaults.buttonColors(containerColor = com.example.ui.theme.BtnSleepSolid, contentColor = PureWhite),
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.testTag("breathing_complete_ok_button")
                 ) {
@@ -367,7 +367,7 @@ fun BreathingTrackerScreen(
                         showStopConfirmDialog = false
                         finishSessionAndReward()
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = LimeBright, contentColor = LimeDeepInk)
+                    colors = ButtonDefaults.buttonColors(containerColor = com.example.ui.theme.BtnSleepSolid, contentColor = PureWhite)
                 ) {
                     Text("Finish (+20 Coins)", fontWeight = FontWeight.ExtraBold)
                 }
@@ -476,7 +476,7 @@ fun BreathingTrackerScreen(
             confirmButton = {
                 Button(
                     onClick = { showSettingsDialog = false },
-                    colors = ButtonDefaults.buttonColors(containerColor = LimeBright, contentColor = LimeDeepInk)
+                    colors = ButtonDefaults.buttonColors(containerColor = com.example.ui.theme.BtnSleepSolid, contentColor = PureWhite)
                 ) {
                     Text("Done", fontWeight = FontWeight.ExtraBold)
                 }
@@ -519,7 +519,7 @@ fun BreathingTrackerScreen(
             confirmButton = {
                 Button(
                     onClick = { showGuideDialog = false },
-                    colors = ButtonDefaults.buttonColors(containerColor = LimeBright, contentColor = LimeDeepInk)
+                    colors = ButtonDefaults.buttonColors(containerColor = com.example.ui.theme.BtnSleepSolid, contentColor = PureWhite)
                 ) {
                     Text("Got It", fontWeight = FontWeight.ExtraBold)
                 }
@@ -1602,68 +1602,19 @@ private fun BreathingBottomNavBar(
     onRewardsClick: () -> Unit,
     onProfileClick: () -> Unit
 ) {
-    val walkPalette = WalkTheme.colors
-    Surface(
-        color = walkPalette.navBarSurface,
-        shadowElevation = 12.dp,
-        border = BorderStroke(1.dp, walkPalette.cardBorder),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(horizontal = 6.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            BreathingNavTab(
-                icon = Icons.Rounded.Home,
-                label = "Home",
-                selected = false,
-                onClick = onHomeClick,
-                modifier = Modifier
-                    .weight(1f)
-                    .testTag("footer_home_button")
-            )
-            BreathingNavTab(
-                icon = Icons.AutoMirrored.Rounded.DirectionsWalk,
-                label = "Activity",
-                selected = false,
-                onClick = onActivityClick,
-                modifier = Modifier
-                    .weight(1f)
-                    .testTag("footer_activity_button")
-            )
-            BreathingNavTab(
-                icon = Icons.Rounded.Spa,
-                label = "Breathe",
-                selected = true,
-                onClick = onBreatheClick,
-                modifier = Modifier
-                    .weight(1f)
-                    .testTag("footer_breathe_button")
-            )
-            BreathingNavTab(
-                icon = Icons.Rounded.CardGiftcard,
-                label = "Rewards",
-                selected = false,
-                onClick = onRewardsClick,
-                modifier = Modifier
-                    .weight(1f)
-                    .testTag("footer_rewards_button")
-            )
-            BreathingNavTab(
-                icon = Icons.Rounded.Person,
-                label = "Profile",
-                selected = false,
-                onClick = onProfileClick,
-                modifier = Modifier
-                    .weight(1f)
-                    .testTag("footer_profile_button")
-            )
+    val globalNav = com.example.ui.theme.LocalWalkGlobalNav.current
+    com.example.ui.components.WalkSurakshaPremiumBottomNavBar(
+        activeTab = com.example.ui.components.WalkBottomTab.HOME,
+        onNavigate = { destination ->
+            when (destination) {
+                com.example.data.AppDestination.WalkAndRun -> onHomeClick()
+                com.example.data.AppDestination.LiveGpsTracker -> onActivityClick()
+                com.example.data.AppDestination.Reward -> onRewardsClick()
+                com.example.data.AppDestination.Account -> onProfileClick()
+                else -> globalNav.onNavigate(destination)
+            }
         }
-    }
+    )
 }
 
 @Composable

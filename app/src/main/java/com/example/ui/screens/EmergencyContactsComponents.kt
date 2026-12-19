@@ -1025,67 +1025,18 @@ internal fun EmergencyContactsBottomNavBar(
     onInsuranceClick: () -> Unit,
     onProfileClick: () -> Unit
 ) {
-    Surface(
-        color = PureWhite,
-        shadowElevation = 14.dp,
-        border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(horizontal = 6.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            EmergencyNavTab(
-                icon = Icons.Rounded.Home,
-                label = "Home",
-                selected = true,
-                onClick = onHomeClick,
-                modifier = Modifier
-                    .weight(1f)
-                    .testTag("footer_home_button")
-            )
-            EmergencyNavTab(
-                icon = Icons.AutoMirrored.Rounded.DirectionsWalk,
-                label = "Activity",
-                selected = false,
-                onClick = onActivityClick,
-                modifier = Modifier
-                    .weight(1f)
-                    .testTag("footer_activity_button")
-            )
-            EmergencyNavTab(
-                icon = Icons.Rounded.CardGiftcard,
-                label = "Rewards",
-                selected = false,
-                onClick = onRewardsClick,
-                modifier = Modifier
-                    .weight(1f)
-                    .testTag("footer_rewards_button")
-            )
-            EmergencyNavTab(
-                icon = Icons.Rounded.VerifiedUser,
-                label = "Insurance",
-                selected = false,
-                onClick = onInsuranceClick,
-                modifier = Modifier
-                    .weight(1f)
-                    .testTag("footer_insurance_button")
-            )
-            EmergencyNavTab(
-                icon = Icons.Rounded.Person,
-                label = "Profile",
-                selected = false,
-                onClick = onProfileClick,
-                modifier = Modifier
-                    .weight(1f)
-                    .testTag("footer_profile_button")
-            )
+    val globalNav = com.example.ui.theme.LocalWalkGlobalNav.current
+    com.example.ui.components.WalkSurakshaPremiumBottomNavBar(
+        activeTab = com.example.ui.components.WalkBottomTab.SHIELD,
+        onNavigate = { dest ->
+            when (dest) {
+                com.example.data.AppDestination.WalkAndRun -> onHomeClick()
+                com.example.data.AppDestination.LiveGpsTracker -> onActivityClick()
+                com.example.data.AppDestination.Account -> onProfileClick()
+                else -> globalNav.onNavigate(dest)
+            }
         }
-    }
+    )
 }
 
 @Composable

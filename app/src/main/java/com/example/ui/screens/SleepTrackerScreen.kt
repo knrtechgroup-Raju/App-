@@ -284,8 +284,8 @@ fun SleepTrackerScreen(
                         onLogSleep(draftHours, selectedSchedule)
                     },
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = LimeBright,
-                        contentColor = LimeDeepInk
+                        containerColor = com.example.ui.theme.BtnSleepSolid,
+                        contentColor = PureWhite
                     ),
                     shape = RoundedCornerShape(12.dp)
                 ) {

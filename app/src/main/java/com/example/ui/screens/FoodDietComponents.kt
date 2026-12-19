@@ -1553,67 +1553,10 @@ internal fun FoodDietBottomNavBar(
     activeDestination: AppDestination = AppDestination.FoodDiet,
     onNavigate: (AppDestination) -> Unit
 ) {
-    Surface(
-        color = PureWhite,
-        shadowElevation = 14.dp,
-        border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(horizontal = 6.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            FoodDietNavTab(
-                icon = Icons.Rounded.Home,
-                label = "Home",
-                selected = activeDestination == AppDestination.WalkAndRun,
-                onClick = { onNavigate(AppDestination.WalkAndRun) },
-                modifier = Modifier
-                    .weight(1f)
-                    .testTag("food_diet_nav_home")
-            )
-            FoodDietNavTab(
-                icon = Icons.AutoMirrored.Rounded.DirectionsWalk,
-                label = "Activity",
-                selected = activeDestination == AppDestination.LiveGpsTracker,
-                onClick = { onNavigate(AppDestination.LiveGpsTracker) },
-                modifier = Modifier
-                    .weight(1f)
-                    .testTag("food_diet_nav_activity")
-            )
-            FoodDietNavTab(
-                icon = Icons.Rounded.Restaurant,
-                label = "Food Diet",
-                selected = activeDestination == AppDestination.FoodDiet,
-                onClick = { onNavigate(AppDestination.FoodDiet) },
-                modifier = Modifier
-                    .weight(1f)
-                    .testTag("food_diet_nav_food_diet")
-            )
-            FoodDietNavTab(
-                icon = Icons.Rounded.CardGiftcard,
-                label = "Rewards",
-                selected = activeDestination == AppDestination.Reward,
-                onClick = { onNavigate(AppDestination.Reward) },
-                modifier = Modifier
-                    .weight(1f)
-                    .testTag("food_diet_nav_rewards")
-            )
-            FoodDietNavTab(
-                icon = Icons.Rounded.Person,
-                label = "Profile",
-                selected = activeDestination == AppDestination.Account,
-                onClick = { onNavigate(AppDestination.Account) },
-                modifier = Modifier
-                    .weight(1f)
-                    .testTag("food_diet_nav_profile")
-            )
-        }
-    }
+    com.example.ui.components.WalkSurakshaPremiumBottomNavBar(
+        activeTab = com.example.ui.components.walkBottomTabFor(activeDestination),
+        onNavigate = onNavigate
+    )
 }
 
 @Composable
@@ -1901,8 +1844,8 @@ internal fun SearchIndianFoodDialog(
                                     onClick = { onAddFood(food, selectedSlot, servings) },
                                     shape = RoundedCornerShape(12.dp),
                                     colors = ButtonDefaults.buttonColors(
-                                        containerColor = LimeBright,
-                                        contentColor = LimeDeepInk
+                                        containerColor = com.example.ui.theme.BtnEnergySolid,
+                                        contentColor = PureWhite
                                     ),
                                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                                     modifier = Modifier

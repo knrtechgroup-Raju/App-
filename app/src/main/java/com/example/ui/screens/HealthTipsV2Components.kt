@@ -1339,59 +1339,10 @@ private fun QuizChecklistIllustration(modifier: Modifier = Modifier) {
 fun HealthTipsV2BottomNavBar(
     onNavigate: (AppDestination) -> Unit
 ) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        color = HealthV2Colors.CardWhite,
-        shadowElevation = 10.dp
-    ) {
-        Column {
-            HorizontalDivider(color = HealthV2Colors.BorderMint)
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .padding(horizontal = 8.dp, vertical = 6.dp),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                BottomNavItemV2(
-                    label = "Walk",
-                    icon = Icons.Rounded.DirectionsWalk,
-                    selected = false,
-                    testTag = "health_v2_nav_walk",
-                    onClick = { onNavigate(AppDestination.WalkAndRun) }
-                )
-                BottomNavItemV2(
-                    label = "Health",
-                    icon = Icons.Rounded.Favorite,
-                    selected = true,
-                    testTag = "health_v2_nav_health",
-                    onClick = { }
-                )
-                BottomNavItemV2(
-                    label = "AI",
-                    icon = Icons.Rounded.Psychology,
-                    selected = false,
-                    testTag = "health_v2_nav_ai",
-                    onClick = { onNavigate(AppDestination.VoiceControl) }
-                )
-                BottomNavItemV2(
-                    label = "Safety",
-                    icon = Icons.Outlined.Shield,
-                    selected = false,
-                    testTag = "health_v2_nav_safety",
-                    onClick = { onNavigate(AppDestination.FamilyGroup) }
-                )
-                BottomNavItemV2(
-                    label = "Profile",
-                    icon = Icons.Outlined.Person,
-                    selected = false,
-                    testTag = "health_v2_nav_profile",
-                    onClick = { onNavigate(AppDestination.Account) }
-                )
-            }
-        }
-    }
+    com.example.ui.components.WalkSurakshaPremiumBottomNavBar(
+        activeTab = com.example.ui.components.WalkBottomTab.HOME,
+        onNavigate = onNavigate
+    )
 }
 
 @Composable
@@ -1552,8 +1503,8 @@ fun HealthTipV2DetailSheet(
                 Button(
                     onClick = onMarkRead,
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = if (isRead) HealthV2Colors.MintSoft else WalkLimeGreen,
-                        contentColor = WalkDarkGreenText
+                        containerColor = if (isRead) HealthV2Colors.MintSoft else com.example.ui.theme.BtnHealthSolid,
+                        contentColor = if (isRead) WalkDarkGreenText else PureWhite
                     ),
                     shape = RoundedCornerShape(50),
                     contentPadding = PaddingValues(vertical = 12.dp, horizontal = 12.dp),

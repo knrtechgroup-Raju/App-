@@ -952,8 +952,8 @@ fun KidsGuardSafetyAlertCard(
                     onClick = onViewDetails,
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = LimeBright,
-                        contentColor = LimeDeepInk
+                        containerColor = com.example.ui.theme.BtnSafetySolid,
+                        contentColor = PureWhite
                     ),
                     contentPadding = PaddingValues(horizontal = 8.dp),
                     modifier = Modifier
@@ -1425,8 +1425,8 @@ fun AlertDetailsContent(
                     onClick = onAllowAndContinue,
                     shape = RoundedCornerShape(14.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = LimeBright,
-                        contentColor = LimeDeepInk
+                        containerColor = com.example.ui.theme.BtnSafetySolid,
+                        contentColor = PureWhite
                     ),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -1551,67 +1551,10 @@ private fun MetadataRow(
 fun KidsGuardChatBottomNavBar(
     onNavigate: (AppDestination) -> Unit
 ) {
-    Surface(
-        color = PureWhite,
-        shadowElevation = 14.dp,
-        border = BorderStroke(1.dp, ForestGreenBorder.copy(alpha = 0.65f)),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(horizontal = 6.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            KidsGuardNavTab(
-                icon = Icons.Rounded.Home,
-                label = "Home",
-                selected = false,
-                onClick = { onNavigate(AppDestination.WalkAndRun) },
-                modifier = Modifier
-                    .weight(1f)
-                    .testTag("kids_nav_home")
-            )
-            KidsGuardNavTab(
-                icon = Icons.AutoMirrored.Rounded.DirectionsWalk,
-                label = "Activity",
-                selected = false,
-                onClick = { onNavigate(AppDestination.LiveGpsTracker) },
-                modifier = Modifier
-                    .weight(1f)
-                    .testTag("kids_nav_activity")
-            )
-            KidsGuardNavTab(
-                icon = Icons.Rounded.FamilyRestroom,
-                label = "Kids Guard",
-                selected = true,
-                onClick = { onNavigate(AppDestination.ParentalControl) },
-                modifier = Modifier
-                    .weight(1f)
-                    .testTag("kids_nav_kids_guard")
-            )
-            KidsGuardNavTab(
-                icon = Icons.Rounded.CardGiftcard,
-                label = "Rewards",
-                selected = false,
-                onClick = { onNavigate(AppDestination.Reward) },
-                modifier = Modifier
-                    .weight(1f)
-                    .testTag("kids_nav_rewards")
-            )
-            KidsGuardNavTab(
-                icon = Icons.Rounded.Person,
-                label = "Profile",
-                selected = false,
-                onClick = { onNavigate(AppDestination.Account) },
-                modifier = Modifier
-                    .weight(1f)
-                    .testTag("kids_nav_profile")
-            )
-        }
-    }
+    com.example.ui.components.WalkSurakshaPremiumBottomNavBar(
+        activeTab = com.example.ui.components.WalkBottomTab.SHIELD,
+        onNavigate = onNavigate
+    )
 }
 
 @Composable

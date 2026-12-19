@@ -1213,27 +1213,18 @@ fun SmartWatchActivityBottomNavBar(
     onInsuranceClick: () -> Unit,
     onProfileClick: () -> Unit
 ) {
-    Surface(
-        color = PureWhite,
-        shadowElevation = 14.dp,
-        border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(horizontal = 6.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            SmartWatchBottomNavItem("Home", Icons.Rounded.Home, active = false, onClick = onHomeClick, testTag = "watch_nav_home", modifier = Modifier.weight(1f))
-            SmartWatchBottomNavItem("Activity", Icons.AutoMirrored.Rounded.DirectionsRun, active = true, onClick = onActivityClick, testTag = "watch_nav_activity", modifier = Modifier.weight(1f))
-            SmartWatchBottomNavItem("Rewards", Icons.Rounded.CardGiftcard, active = false, onClick = onRewardsClick, testTag = "watch_nav_rewards", modifier = Modifier.weight(1f))
-            SmartWatchBottomNavItem("Insurance", Icons.Rounded.Shield, active = false, onClick = onInsuranceClick, testTag = "watch_nav_insurance", modifier = Modifier.weight(1f))
-            SmartWatchBottomNavItem("Profile", Icons.Rounded.AccountCircle, active = false, onClick = onProfileClick, testTag = "watch_nav_profile", modifier = Modifier.weight(1f))
+    val globalNav = com.example.ui.theme.LocalWalkGlobalNav.current
+    com.example.ui.components.WalkSurakshaPremiumBottomNavBar(
+        activeTab = com.example.ui.components.WalkBottomTab.WALK,
+        onNavigate = { dest ->
+            when (dest) {
+                com.example.data.AppDestination.WalkAndRun -> onHomeClick()
+                com.example.data.AppDestination.LiveGpsTracker -> onActivityClick()
+                com.example.data.AppDestination.Account -> onProfileClick()
+                else -> globalNav.onNavigate(dest)
+            }
         }
-    }
+    )
 }
 
 @Composable

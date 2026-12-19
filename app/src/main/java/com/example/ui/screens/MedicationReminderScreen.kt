@@ -351,8 +351,8 @@ fun MedicationReminderScreen(
                                                 showAlertsDialog = false
                                             },
                                             colors = ButtonDefaults.buttonColors(
-                                                containerColor = LimeBright,
-                                                contentColor = LimeDeepInk
+                                                containerColor = com.example.ui.theme.BtnHealthSolid,
+                                                contentColor = PureWhite
                                             )
                                         ) {
                                             Text("Take Now (+10 Coins)", fontWeight = FontWeight.Bold)
@@ -481,8 +481,8 @@ fun MedicationReminderScreen(
                             selectedMedicineForDetails = null
                         },
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = LimeBright,
-                            contentColor = LimeDeepInk
+                            containerColor = com.example.ui.theme.BtnHealthSolid,
+                            contentColor = PureWhite
                         )
                     ) {
                         Icon(Icons.Rounded.CheckCircle, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -709,8 +709,8 @@ private fun AddPrescribedMedicineDialog(
                 },
                 enabled = medName.isNotBlank(),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = LimeBright,
-                    contentColor = LimeDeepInk
+                    containerColor = com.example.ui.theme.BtnHealthSolid,
+                    contentColor = PureWhite
                 ),
                 modifier = Modifier.testTag("save_medicine_btn")
             ) {

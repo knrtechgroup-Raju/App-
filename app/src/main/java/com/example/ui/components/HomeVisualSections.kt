@@ -204,21 +204,20 @@ fun HomeForestHeroDashboard(
                 ) {
                     Surface(
                         onClick = onOpenDrawer,
-                        shape = CircleShape,
-                        color = PureWhite.copy(alpha = 0.14f),
-                        border = BorderStroke(1.dp, PureWhite.copy(alpha = 0.22f)),
+                        shape = RoundedCornerShape(14.dp),
+                        color = Color.Transparent,
                         modifier = Modifier
-                            .size(48.dp)
                             .testTag("hamburger_menu_button")
                     ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Image(
-                                painter = painterResource(id = R.drawable.app_logo),
-                                contentDescription = "WalkSuraksha Menu",
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier
-                                    .size(34.dp)
-                                    .clip(CircleShape)
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.padding(end = 6.dp)
+                        ) {
+                            WalkSurakshaShieldFootprintLeafLogo(modifier = Modifier.size(40.dp))
+                            WalkSurakshaBrandWordmark(
+                                subtitle = "వాక్ సురక్ష",
+                                fontSizeSp = 17f
                             )
                         }
                     }
@@ -1532,13 +1531,13 @@ fun TodaysHealthCardsRow(
                         onClick = onAddGlass,
                         shape = RoundedCornerShape(50),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = LimeAccent,
-                            contentColor = ForestGreenDeep
+                            containerColor = com.example.ui.theme.BtnWaterSolid,
+                            contentColor = PureWhite
                         ),
                         contentPadding = PaddingValues(horizontal = 10.dp),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(42.dp)
+                            .height(48.dp)
                             .testTag("home_water_add_glass_button")
                     ) {
                         Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(15.dp))
@@ -1639,13 +1638,13 @@ fun TodaysHealthCardsRow(
                         onClick = onOpenBpSugarScreen,
                         shape = RoundedCornerShape(50),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = LimeAccent,
-                            contentColor = ForestGreenDeep
+                            containerColor = RefCoralRed,
+                            contentColor = PureWhite
                         ),
                         contentPadding = PaddingValues(horizontal = 10.dp),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(42.dp)
+                            .height(48.dp)
                             .testTag("home_measure_heart_button")
                     ) {
                         Text(
@@ -1834,118 +1833,16 @@ fun HomeBottomNavigationBar(
     onInsuranceClick: () -> Unit = onFriendsClick,
     onProfileClick: () -> Unit = onProClick
 ) {
-    val walkPalette = WalkTheme.colors
-
-    Surface(
-        color = walkPalette.navBarSurface,
-        shadowElevation = 12.dp,
-        border = BorderStroke(1.dp, walkPalette.cardBorder),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(horizontal = 6.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            BottomBarNavTab(
-                icon = Icons.Rounded.Home,
-                label = "Home",
-                selected = activeDestination == AppDestination.WalkAndRun,
-                onClick = onHomeClick,
-                modifier = Modifier
-                    .weight(1f)
-                    .testTag("footer_home_button")
-            )
-
-            BottomBarNavTab(
-                icon = Icons.AutoMirrored.Rounded.DirectionsWalk,
-                label = "Activity",
-                selected = activeDestination == AppDestination.LiveGpsTracker ||
-                    activeDestination == AppDestination.Challenges,
-                onClick = onActivityClick,
-                modifier = Modifier
-                    .weight(1f)
-                    .testTag("footer_activity_button")
-            )
-
-            BottomBarNavTab(
-                icon = Icons.Rounded.CardGiftcard,
-                label = "Rewards",
-                selected = activeDestination == AppDestination.Reward ||
-                    activeDestination == AppDestination.ReferEarn ||
-                    activeDestination == AppDestination.Leaderboard,
-                onClick = onRewardsClick,
-                modifier = Modifier
-                    .weight(1f)
-                    .testTag("footer_rewards_button")
-            )
-
-            BottomBarNavTab(
-                icon = Icons.Rounded.VerifiedUser,
-                label = "Insurance",
-                selected = activeDestination == AppDestination.InsurancePlans,
-                onClick = onInsuranceClick,
-                modifier = Modifier
-                    .weight(1f)
-                    .testTag("footer_insurance_button")
-            )
-
-            BottomBarNavTab(
-                icon = Icons.Rounded.Person,
-                label = "Profile",
-                selected = activeDestination == AppDestination.Account ||
-                    activeDestination == AppDestination.Settings,
-                onClick = onProfileClick,
-                modifier = Modifier
-                    .weight(1f)
-                    .testTag("footer_profile_button")
-            )
+    val globalNav = com.example.ui.theme.LocalWalkGlobalNav.current
+    WalkSurakshaPremiumBottomNavBar(
+        activeTab = walkBottomTabFor(activeDestination),
+        onNavigate = { dest ->
+            when (dest) {
+                AppDestination.WalkAndRun -> onHomeClick()
+                AppDestination.LiveGpsTracker -> onActivityClick()
+                AppDestination.Account -> onProfileClick()
+                else -> globalNav.onNavigate(dest)
+            }
         }
-    }
-}
-
-@Composable
-private fun BottomBarNavTab(
-    icon: ImageVector,
-    label: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val activeInk = ForestGreenDeep
-    val inactiveGrey = Color(0xFF6B7280)
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(16.dp),
-        color = if (selected) LimeBright else Color.Transparent,
-        modifier = modifier.height(52.dp)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 2.dp),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = label,
-                tint = if (selected) activeInk else inactiveGrey,
-                modifier = Modifier.size(22.dp)
-            )
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelSmall.copy(
-                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
-                ),
-                color = if (selected) activeInk else inactiveGrey,
-                maxLines = 1,
-                softWrap = false,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-    }
+    )
 }

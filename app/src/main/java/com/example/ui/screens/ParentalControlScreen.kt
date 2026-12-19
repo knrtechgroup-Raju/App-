@@ -1137,76 +1137,21 @@ private fun ParentalBottomNavBar(
     onInsuranceClick: () -> Unit,
     onProfileClick: () -> Unit
 ) {
-    Surface(
-        color = PureWhite,
-        shadowElevation = 14.dp,
-        border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(horizontal = 4.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            ParentalBottomTab(
-                icon = Icons.Rounded.Home,
-                label = "Home",
-                selected = false,
-                onClick = onHomeClick,
-                modifier = Modifier
-                    .weight(1f)
-                    .testTag("footer_home_button")
-            )
-            ParentalBottomTab(
-                icon = Icons.AutoMirrored.Rounded.DirectionsWalk,
-                label = "Activity",
-                selected = false,
-                onClick = onActivityClick,
-                modifier = Modifier
-                    .weight(1f)
-                    .testTag("footer_activity_button")
-            )
-            ParentalBottomTab(
-                icon = Icons.Rounded.CardGiftcard,
-                label = "Rewards",
-                selected = false,
-                onClick = onRewardsClick,
-                modifier = Modifier
-                    .weight(1f)
-                    .testTag("footer_rewards_button")
-            )
-            ParentalBottomTab(
-                icon = Icons.Rounded.FamilyRestroom,
-                label = "Parental",
-                selected = true,
-                onClick = onParentalClick,
-                modifier = Modifier
-                    .weight(1f)
-                    .testTag("footer_parental_button")
-            )
-            ParentalBottomTab(
-                icon = Icons.Rounded.VerifiedUser,
-                label = "Insurance",
-                selected = false,
-                onClick = onInsuranceClick,
-                modifier = Modifier
-                    .weight(1f)
-                    .testTag("footer_insurance_button")
-            )
-            ParentalBottomTab(
-                icon = Icons.Rounded.Person,
-                label = "Profile",
-                selected = false,
-                onClick = onProfileClick,
-                modifier = Modifier
-                    .weight(1f)
-                    .testTag("footer_profile_button")
-            )
+    val globalNav = com.example.ui.theme.LocalWalkGlobalNav.current
+    com.example.ui.components.WalkSurakshaPremiumBottomNavBar(
+        activeTab = com.example.ui.components.WalkBottomTab.SHIELD,
+        onNavigate = { destination ->
+            when (destination) {
+                com.example.data.AppDestination.WalkAndRun -> onHomeClick()
+                com.example.data.AppDestination.LiveGpsTracker -> onActivityClick()
+                com.example.data.AppDestination.Reward -> onRewardsClick()
+                com.example.data.AppDestination.ParentalControl -> onParentalClick()
+                com.example.data.AppDestination.InsurancePlans -> onInsuranceClick()
+                com.example.data.AppDestination.Account -> onProfileClick()
+                else -> globalNav.onNavigate(destination)
+            }
         }
-    }
+    )
 }
 
 @Composable

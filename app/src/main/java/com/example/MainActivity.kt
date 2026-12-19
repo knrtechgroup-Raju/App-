@@ -94,6 +94,9 @@ import com.example.ui.screens.TsApEmergencyScreen
 import com.example.ui.screens.UpgradeScreen
 import com.example.ui.screens.WaterTrackerScreen
 import com.example.ui.screens.WhatsAppVoiceAgentSosScreen
+import com.example.data.VoiceCommandAction
+import com.example.data.VoiceCommandResult
+import com.example.ui.components.GlobalVoiceAssistantOverlay
 import com.example.ui.theme.LocalWalkGlobalNav
 import com.example.ui.theme.SurakshaGreenDark
 import com.example.ui.theme.WalkGlobalNavCallbacks
@@ -769,7 +772,31 @@ fun WalkSurakshaApp(
                         onOpenDrawer = openDrawer,
                         onBack = { viewModel.navigateHome() },
                         onSosClick = triggerFooterSos,
-                        onSetFeedback = { msgId, vote -> viewModel.setAiMessageFeedback(msgId, vote) }
+                        onSetFeedback = { msgId, vote -> viewModel.setAiMessageFeedback(msgId, vote) },
+                        onVoiceCommand = { result ->
+                            when (val act = result.action) {
+                                is VoiceCommandAction.Navigate -> viewModel.navigateTo(act.destination)
+                                is VoiceCommandAction.StartWalkGps -> {
+                                    viewModel.navigateTo(AppDestination.LiveGpsTracker)
+                                    runWithLocationPermission {
+                                        viewModel.startLiveGpsSession(GpsWalkMode.WALK)
+                                    }
+                                }
+                                is VoiceCommandAction.PauseWalkGps -> viewModel.pauseLiveGpsSession()
+                                is VoiceCommandAction.ResumeWalkGps -> viewModel.resumeLiveGpsSession()
+                                is VoiceCommandAction.StopWalkGps -> viewModel.stopLiveGpsSession()
+                                is VoiceCommandAction.LogWater -> viewModel.updateWaterGlasses(act.glasses)
+                                is VoiceCommandAction.AddSteps -> viewModel.addWalkSteps(act.steps)
+                                is VoiceCommandAction.TriggerSos -> viewModel.triggerThreeSecondSosAlert("Voice Assistant SOS")
+                                is VoiceCommandAction.ShareLiveLocation -> runWithLocationPermission {
+                                    viewModel.shareSafeLiveLocation()
+                                }
+                                is VoiceCommandAction.ReadDailyStatus -> { /* Spoken feedback already played */ }
+                                is VoiceCommandAction.SwitchLanguage -> viewModel.setLanguage(act.language)
+                                is VoiceCommandAction.GoBackHome -> viewModel.navigateHome()
+                                is VoiceCommandAction.AskGeminiAi -> viewModel.sendGeminiAgentMessage(act.prompt)
+                            }
+                        }
                     )
                 }
 
@@ -931,6 +958,45 @@ fun WalkSurakshaApp(
                 }
             }
                         }
+                        GlobalVoiceAssistantOverlay(
+                            visible = uiState.activeDestination != AppDestination.VoiceControl &&
+                                uiState.activeDestination != AppDestination.Closing,
+                            todaySteps = uiState.todaySteps,
+                            stepGoal = uiState.stepGoal,
+                            waterGlasses = uiState.waterGlasses,
+                            waterGoal = uiState.waterGoal,
+                            coins = uiState.coins,
+                            onSpeak = { text -> viewModel.speakAiAgentMessage(text) },
+                            onOpenFullAiScreen = { viewModel.navigateTo(AppDestination.VoiceControl) },
+                            onExecuteCommand = { result: VoiceCommandResult ->
+                                when (val act = result.action) {
+                                    is VoiceCommandAction.Navigate -> viewModel.navigateTo(act.destination)
+                                    is VoiceCommandAction.StartWalkGps -> {
+                                        viewModel.navigateTo(AppDestination.LiveGpsTracker)
+                                        runWithLocationPermission {
+                                            viewModel.startLiveGpsSession(GpsWalkMode.WALK)
+                                        }
+                                    }
+                                    is VoiceCommandAction.PauseWalkGps -> viewModel.pauseLiveGpsSession()
+                                    is VoiceCommandAction.ResumeWalkGps -> viewModel.resumeLiveGpsSession()
+                                    is VoiceCommandAction.StopWalkGps -> viewModel.stopLiveGpsSession()
+                                    is VoiceCommandAction.LogWater -> viewModel.updateWaterGlasses(act.glasses)
+                                    is VoiceCommandAction.AddSteps -> viewModel.addWalkSteps(act.steps)
+                                    is VoiceCommandAction.TriggerSos -> viewModel.triggerThreeSecondSosAlert("Voice Assistant SOS")
+                                    is VoiceCommandAction.ShareLiveLocation -> runWithLocationPermission {
+                                        viewModel.shareSafeLiveLocation()
+                                    }
+                                    is VoiceCommandAction.ReadDailyStatus -> { /* Spoken aloud already */ }
+                                    is VoiceCommandAction.SwitchLanguage -> viewModel.setLanguage(act.language)
+                                    is VoiceCommandAction.GoBackHome -> viewModel.navigateHome()
+                                    is VoiceCommandAction.AskGeminiAi -> {
+                                        viewModel.navigateTo(AppDestination.VoiceControl)
+                                        viewModel.sendGeminiAgentMessage(act.prompt)
+                                    }
+                                }
+                            },
+                            modifier = Modifier.align(androidx.compose.ui.Alignment.BottomEnd)
+                        )
                     }
                 }
             }

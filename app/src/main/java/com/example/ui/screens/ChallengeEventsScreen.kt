@@ -329,8 +329,8 @@ fun ChallengeEventsScreen(
                         onStartEventDayLiveTracking(eventDayCandidate)
                     },
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = LimeBright,
-                        contentColor = LimeDeepInk
+                        containerColor = com.example.ui.theme.BtnEnergySolid,
+                        contentColor = PureWhite
                     )
                 ) {
                     Icon(Icons.Rounded.Map, contentDescription = null, modifier = Modifier.size(16.dp))

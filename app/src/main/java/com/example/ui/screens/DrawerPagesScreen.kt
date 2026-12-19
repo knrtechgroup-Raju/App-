@@ -1408,8 +1408,8 @@ fun RewardScreen(
                                 },
                                 shape = RoundedCornerShape(50),
                                 colors = ButtonDefaults.buttonColors(
-                                    containerColor = WalkLimeGreen,
-                                    contentColor = WalkDarkGreenText
+                                    containerColor = com.example.ui.theme.BtnGoldSolid,
+                                    contentColor = com.example.ui.theme.BtnGoldInk
                                 ),
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -1808,8 +1808,8 @@ fun RewardScreen(
                                                     .testTag("redeem_btn_${voucher.id}"),
                                                 shape = RoundedCornerShape(50),
                                                 colors = ButtonDefaults.buttonColors(
-                                                    containerColor = WalkLimeGreen,
-                                                    contentColor = WalkDarkGreenText
+                                                    containerColor = com.example.ui.theme.BtnGoldSolid,
+                                                    contentColor = com.example.ui.theme.BtnGoldInk
                                                 )
                                             ) {
                                                 Icon(Icons.Rounded.CardGiftcard, contentDescription = null, modifier = Modifier.size(18.dp))

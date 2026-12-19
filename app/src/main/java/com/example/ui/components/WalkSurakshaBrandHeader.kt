@@ -24,8 +24,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.outlined.Notifications
-import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -36,20 +34,25 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
@@ -60,173 +63,178 @@ import com.example.ui.theme.LimeAccent
 import com.example.ui.theme.LimeBright
 import com.example.ui.theme.LimeDeepInk
 import com.example.ui.theme.LocalWalkGlobalNav
+import com.example.ui.theme.NotoSansTeluguFamily
+import com.example.ui.theme.PoppinsFontFamily
 import com.example.ui.theme.PureWhite
 import com.example.ui.theme.WalkBgTop
 import com.example.ui.theme.WalkGoldCoin
+import com.example.ui.theme.WalkLimeGreen
+import com.example.ui.theme.WalkPremiumIcons
 import com.example.ui.theme.WalkSubLightGreen
 import com.example.ui.theme.WalkTheme
 import com.example.ui.theme.bilingualText
 
 /**
- * Custom Canvas emblem: Dynamic walking man silhouette flanked by fresh green leaves,
- * matching the Walk & Suraksha - RevInsure brand header.
+ * Official Locked WalkSuraksha Brand Mark:
+ * Shield + Footprint + Fresh Sprouting Leaf with subtle lime aura glow.
  */
 @Composable
-fun WalkingManWithLeavesLogo(
+fun WalkSurakshaShieldFootprintLeafLogo(
     modifier: Modifier = Modifier
 ) {
     Canvas(modifier = modifier) {
         val w = size.width
         val h = size.height
 
-        // Soft lime aura glow behind walker
+        // Subtle luminous lime glow behind shield
         drawCircle(
             brush = Brush.radialGradient(
-                colors = listOf(LimeAccent.copy(alpha = 0.28f), Color.Transparent),
-                center = Offset(w * 0.5f, h * 0.48f),
-                radius = w * 0.52f
+                colors = listOf(WalkLimeGreen.copy(alpha = 0.28f), Color.Transparent),
+                center = Offset(w * 0.5f, h * 0.5f),
+                radius = w * 0.54f
             ),
-            center = Offset(w * 0.5f, h * 0.48f),
-            radius = w * 0.52f
+            center = Offset(w * 0.5f, h * 0.5f),
+            radius = w * 0.54f
         )
 
-        // Left curving green leaf
-        val leftLeaf = Path().apply {
-            moveTo(w * 0.34f, h * 0.72f)
-            cubicTo(w * 0.08f, h * 0.64f, w * 0.05f, h * 0.38f, w * 0.24f, h * 0.26f)
-            cubicTo(w * 0.36f, h * 0.36f, w * 0.38f, h * 0.56f, w * 0.34f, h * 0.72f)
+        // Shield body path
+        val shield = Path().apply {
+            moveTo(w * 0.50f, h * 0.08f)
+            lineTo(w * 0.85f, h * 0.22f)
+            cubicTo(w * 0.85f, h * 0.57f, w * 0.72f, h * 0.79f, w * 0.50f, h * 0.92f)
+            cubicTo(w * 0.28f, h * 0.79f, w * 0.15f, h * 0.57f, w * 0.15f, h * 0.22f)
             close()
         }
         drawPath(
-            path = leftLeaf,
-            brush = Brush.linearGradient(
-                colors = listOf(LimeAccent, LimeBright, EmeraldProgress),
-                start = Offset(w * 0.1f, h * 0.3f),
-                end = Offset(w * 0.36f, h * 0.72f)
+            path = shield,
+            brush = Brush.verticalGradient(
+                colors = listOf(Color(0xFF145E40), ForestGreenDeep)
             )
         )
-        drawLine(
-            color = ForestGreenDeep.copy(alpha = 0.55f),
-            start = Offset(w * 0.32f, h * 0.68f),
-            end = Offset(w * 0.21f, h * 0.34f),
-            strokeWidth = (w * 0.028f).coerceAtLeast(1.5f),
-            cap = StrokeCap.Round
+        drawPath(
+            path = shield,
+            brush = Brush.linearGradient(
+                colors = listOf(WalkLimeGreen, WalkGoldCoin.copy(alpha = 0.85f), EmeraldProgress),
+                start = Offset(w * 0.2f, h * 0.1f),
+                end = Offset(w * 0.85f, h * 0.88f)
+            ),
+            style = Stroke(width = (w * 0.055f).coerceAtLeast(1.8f))
         )
 
-        // Right curving green leaf
-        val rightLeaf = Path().apply {
-            moveTo(w * 0.66f, h * 0.72f)
-            cubicTo(w * 0.92f, h * 0.64f, w * 0.95f, h * 0.38f, w * 0.76f, h * 0.26f)
-            cubicTo(w * 0.64f, h * 0.36f, w * 0.62f, h * 0.56f, w * 0.66f, h * 0.72f)
+        // Sprouting Fresh Leaf curving out along right inner edge of shield
+        val leaf = Path().apply {
+            moveTo(w * 0.56f, h * 0.68f)
+            cubicTo(w * 0.78f, h * 0.60f, w * 0.81f, h * 0.36f, w * 0.65f, h * 0.24f)
+            cubicTo(w * 0.56f, h * 0.37f, w * 0.54f, h * 0.53f, w * 0.56f, h * 0.68f)
             close()
         }
         drawPath(
-            path = rightLeaf,
+            path = leaf,
             brush = Brush.linearGradient(
-                colors = listOf(LimeAccent, LimeBright, EmeraldProgress),
-                start = Offset(w * 0.9f, h * 0.3f),
-                end = Offset(w * 0.64f, h * 0.72f)
+                colors = listOf(LimeAccent, WalkLimeGreen, EmeraldProgress),
+                start = Offset(w * 0.68f, h * 0.24f),
+                end = Offset(w * 0.56f, h * 0.68f)
             )
         )
         drawLine(
-            color = ForestGreenDeep.copy(alpha = 0.55f),
-            start = Offset(w * 0.68f, h * 0.68f),
-            end = Offset(w * 0.79f, h * 0.34f),
-            strokeWidth = (w * 0.028f).coerceAtLeast(1.5f),
+            color = ForestGreenDeep.copy(alpha = 0.65f),
+            start = Offset(w * 0.58f, h * 0.63f),
+            end = Offset(w * 0.65f, h * 0.32f),
+            strokeWidth = (w * 0.025f).coerceAtLeast(1f),
             cap = StrokeCap.Round
         )
 
-        // Small bright sprout leaf below
-        val groundArc = Path().apply {
-            moveTo(w * 0.22f, h * 0.86f)
-            quadraticTo(w * 0.50f, h * 0.76f, w * 0.78f, h * 0.86f)
-        }
-        drawPath(
-            path = groundArc,
-            color = LimeAccent.copy(alpha = 0.85f),
-            style = Stroke(width = (w * 0.045f).coerceAtLeast(2f), cap = StrokeCap.Round)
-        )
-
-        // Walking Man Silhouette (Head + Torso + Striding Arms & Legs)
-        drawCircle(
-            color = PureWhite,
-            radius = w * 0.095f,
-            center = Offset(w * 0.54f, h * 0.22f)
-        )
-
-        drawLine(
-            color = PureWhite,
-            start = Offset(w * 0.52f, h * 0.33f),
-            end = Offset(w * 0.48f, h * 0.57f),
-            strokeWidth = (w * 0.095f).coerceAtLeast(4f),
-            cap = StrokeCap.Round
-        )
-
-        val forwardArm = Path().apply {
-            moveTo(w * 0.52f, h * 0.36f)
-            lineTo(w * 0.64f, h * 0.45f)
-            lineTo(w * 0.70f, h * 0.39f)
-        }
-        drawPath(
-            path = forwardArm,
-            color = PureWhite,
-            style = Stroke(
-                width = (w * 0.065f).coerceAtLeast(3f),
-                cap = StrokeCap.Round,
-                join = StrokeJoin.Round
+        // Stylized Walking Footprint inside shield (left/center)
+        rotate(degrees = -12f, pivot = Offset(w * 0.42f, h * 0.52f)) {
+            // Main sole
+            drawOval(
+                color = PureWhite,
+                topLeft = Offset(w * 0.32f, h * 0.38f),
+                size = Size(w * 0.16f, h * 0.22f)
             )
-        )
-
-        val backArm = Path().apply {
-            moveTo(w * 0.51f, h * 0.36f)
-            lineTo(w * 0.39f, h * 0.46f)
-            lineTo(w * 0.34f, h * 0.53f)
-        }
-        drawPath(
-            path = backArm,
-            color = LimeAccent,
-            style = Stroke(
-                width = (w * 0.062f).coerceAtLeast(3f),
-                cap = StrokeCap.Round,
-                join = StrokeJoin.Round
+            // Heel pad
+            drawOval(
+                color = PureWhite.copy(alpha = 0.94f),
+                topLeft = Offset(w * 0.34f, h * 0.62f),
+                size = Size(w * 0.12f, h * 0.13f)
             )
-        )
-
-        val frontLeg = Path().apply {
-            moveTo(w * 0.49f, h * 0.56f)
-            lineTo(w * 0.61f, h * 0.68f)
-            lineTo(w * 0.64f, h * 0.81f)
+            // 4 tiny toes
+            val toeR = w * 0.032f
+            drawCircle(PureWhite, radius = toeR * 1.15f, center = Offset(w * 0.46f, h * 0.33f))
+            drawCircle(PureWhite, radius = toeR * 0.96f, center = Offset(w * 0.405f, h * 0.315f))
+            drawCircle(PureWhite, radius = toeR * 0.85f, center = Offset(w * 0.355f, h * 0.33f))
+            drawCircle(PureWhite, radius = toeR * 0.72f, center = Offset(w * 0.312f, h * 0.365f))
         }
-        drawPath(
-            path = frontLeg,
-            color = PureWhite,
-            style = Stroke(
-                width = (w * 0.075f).coerceAtLeast(3.5f),
-                cap = StrokeCap.Round,
-                join = StrokeJoin.Round
-            )
-        )
+    }
+}
 
-        val backLeg = Path().apply {
-            moveTo(w * 0.48f, h * 0.56f)
-            lineTo(w * 0.39f, h * 0.70f)
-            lineTo(w * 0.32f, h * 0.80f)
-        }
-        drawPath(
-            path = backLeg,
-            color = LimeAccent,
-            style = Stroke(
-                width = (w * 0.072f).coerceAtLeast(3.5f),
-                cap = StrokeCap.Round,
-                join = StrokeJoin.Round
-            )
+/**
+ * Alias kept compatible across all existing screens — renders the locked
+ * Shield + Footprint + Leaf emblem everywhere in WalkSuraksha.
+ */
+@Composable
+fun WalkingManWithLeavesLogo(
+    modifier: Modifier = Modifier
+) {
+    WalkSurakshaShieldFootprintLeafLogo(modifier = modifier)
+}
+
+/**
+ * Brand Wordmark: "Walk" (White, Poppins Bold) + "Suraksha" (Lime #A8E063, Poppins Bold)
+ * with Telugu tagline "వాక్ సురక్ష" below.
+ */
+@Composable
+fun WalkSurakshaBrandWordmark(
+    subtitle: String = "వాక్ సురక్ష",
+    fontSizeSp: Float = 17f,
+    centered: Boolean = false
+) {
+    Column(
+        horizontalAlignment = if (centered) Alignment.CenterHorizontally else Alignment.Start
+    ) {
+        Text(
+            text = buildAnnotatedString {
+                withStyle(
+                    SpanStyle(
+                        color = PureWhite,
+                        fontFamily = PoppinsFontFamily,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                ) {
+                    append("Walk")
+                }
+                withStyle(
+                    SpanStyle(
+                        color = WalkLimeGreen,
+                        fontFamily = PoppinsFontFamily,
+                        fontWeight = FontWeight.ExtraBold
+                    )
+                ) {
+                    append("Suraksha")
+                }
+            },
+            fontSize = fontSizeSp.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Text(
+            text = bilingualText(subtitle),
+            style = MaterialTheme.typography.labelSmall.copy(
+                fontFamily = NotoSansTeluguFamily,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Medium
+            ),
+            color = WalkSubLightGreen,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = if (centered) TextAlign.Center else TextAlign.Start
         )
     }
 }
 
 /**
- * Top Brand Header with Walking Man + Leaves logo, "Walk & Suraksha RevInsure",
- * and tagline "Every Step. More Rewards. • Walk • Earn • Stay Healthy • Stay Protected".
+ * Top Brand Header with Shield+Footprint+Leaf logo, Walk(white)/Suraksha(lime),
+ * and Telugu tagline below.
  */
 @Composable
 fun WalkSurakshaBrandTopHeader(
@@ -247,50 +255,14 @@ fun WalkSurakshaBrandTopHeader(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                WalkingManWithLeavesLogo(modifier = Modifier.size(38.dp))
+                WalkSurakshaShieldFootprintLeafLogo(modifier = Modifier.size(40.dp))
                 Column(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(1.dp)
                 ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Text(
-                            text = "Walk & Suraksha",
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
-                            color = PureWhite,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Surface(
-                            shape = RoundedCornerShape(50),
-                            color = LimeAccent
-                        ) {
-                            Text(
-                                text = "RevInsure",
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontWeight = FontWeight.ExtraBold,
-                                    fontSize = 10.sp
-                                ),
-                                color = LimeDeepInk,
-                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
-                            )
-                        }
-                    }
-                    Text(
-                        text = "Every Step. More Rewards.",
-                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                        color = LimeAccent,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = "Walk • Earn • Stay Healthy • Stay Protected",
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                        color = PureWhite.copy(alpha = 0.85f),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                    WalkSurakshaBrandWordmark(
+                        subtitle = "నడవండి • ఆరోగ్యంగా ఉండండి • బహుమతులు పొందండి",
+                        fontSizeSp = 17f
                     )
                 }
             }
@@ -301,38 +273,16 @@ fun WalkSurakshaBrandTopHeader(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            WalkingManWithLeavesLogo(modifier = Modifier.size(86.dp))
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Text(
-                    text = "Walk & Suraksha",
-                    style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.ExtraBold),
-                    color = PureWhite
-                )
-                Surface(
-                    shape = RoundedCornerShape(50),
-                    color = LimeAccent
-                ) {
-                    Text(
-                        text = "RevInsure",
-                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.ExtraBold),
-                        color = LimeDeepInk,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp)
-                    )
-                }
-            }
-            Text(
-                text = "Every Step. More Rewards.",
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                color = LimeAccent,
-                textAlign = TextAlign.Center
+            WalkSurakshaShieldFootprintLeafLogo(modifier = Modifier.size(86.dp))
+            WalkSurakshaBrandWordmark(
+                subtitle = "వాక్ సురక్ష • నడవండి • సురక్షితంగా ఉండండి",
+                fontSizeSp = 28f,
+                centered = true
             )
             Text(
-                text = "Walk • Earn • Stay Healthy • Stay Protected",
+                text = "Walk • Stay Safe • Earn Rewards",
                 style = MaterialTheme.typography.labelSmall,
-                color = PureWhite.copy(alpha = 0.88f),
+                color = WalkSubLightGreen,
                 textAlign = TextAlign.Center
             )
         }
@@ -340,9 +290,9 @@ fun WalkSurakshaBrandTopHeader(
 }
 
 /**
- * Unified Dark Forest Green Top Header (#0A3D2A -> #0F5C3F) used across all screens:
- * Left: WalkSuraksha Logo (+ Back button & screen Title / #C8E6C9 Subtitle)
- * Right: Optional Coins / Trailing Actions + Bell + Profile Avatar
+ * Unified Dark Forest Green Top Header used across all WalkSuraksha screens:
+ * Left: Optional Back + WalkSuraksha Shield-Footprint-Leaf Logo + Screen Title / Telugu Subtitle
+ * Right: Optional Coins Pill (#D4AF37 Gold) + Gold Bell Icon + Profile Avatar
  */
 @Composable
 fun WalkForestTopBar(
@@ -400,24 +350,26 @@ fun WalkForestTopBar(
                         .minimumInteractiveComponentSize()
                         .size(40.dp)
                         .clip(CircleShape)
-                        .background(PureWhite.copy(alpha = 0.10f))
                         .clickable(onClick = logoAction),
                     contentAlignment = Alignment.Center
                 ) {
-                    WalkingManWithLeavesLogo(modifier = Modifier.size(32.dp))
+                    WalkSurakshaShieldFootprintLeafLogo(modifier = Modifier.size(38.dp))
                 }
 
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = bilingualText(title),
-                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
+                        style = MaterialTheme.typography.titleLarge.copy(
+                            fontFamily = PoppinsFontFamily,
+                            fontWeight = FontWeight.Bold
+                        ),
                         color = PureWhite,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = if (titleTestTag != null) Modifier.testTag(titleTestTag) else Modifier
                     )
                     Text(
-                        text = bilingualText(subtitle.ifBlank { "WalkSuraksha • ఆరోగ్యం & రక్షణ" }),
+                        text = bilingualText(subtitle.ifBlank { "వాక్ సురక్ష • ఆరోగ్యం & రక్షణ" }),
                         style = MaterialTheme.typography.labelSmall,
                         color = WalkSubLightGreen,
                         maxLines = 1,
@@ -434,7 +386,7 @@ fun WalkForestTopBar(
                     Surface(
                         shape = RoundedCornerShape(50),
                         color = PureWhite.copy(alpha = 0.15f),
-                        border = BorderStroke(1.dp, WalkGoldCoin.copy(alpha = 0.70f)),
+                        border = BorderStroke(1.dp, WalkGoldCoin.copy(alpha = 0.78f)),
                         modifier = Modifier.height(34.dp)
                     ) {
                         Row(
@@ -470,10 +422,10 @@ fun WalkForestTopBar(
                     Box(contentAlignment = Alignment.Center) {
                         IconButton(onClick = globalNav.onOpenNotifications) {
                             Icon(
-                                imageVector = Icons.Outlined.Notifications,
+                                imageVector = WalkPremiumIcons.Bell,
                                 contentDescription = "Notifications",
-                                tint = PureWhite,
-                                modifier = Modifier.size(22.dp)
+                                tint = WalkGoldCoin,
+                                modifier = Modifier.size(23.dp)
                             )
                         }
                         Box(
@@ -502,7 +454,7 @@ fun WalkForestTopBar(
                         modifier = Modifier
                             .size(34.dp)
                             .clip(CircleShape)
-                            .border(1.6.dp, walkPalette.limeBright.copy(alpha = 0.9f), CircleShape)
+                            .border(1.8.dp, walkPalette.goldAccent, CircleShape)
                     )
                 }
             }
@@ -516,7 +468,7 @@ fun WalkForestTopBar(
 
 @Composable
 fun WalkSurakshaUnifiedBrandTopHeader(
-    subtitle: String = "నడవండి • ఆరోగ్యం • రక్షణ",
+    subtitle: String = "వాక్ సురక్ష • ఆరోగ్యం & రక్షణ",
     hasAlerts: Boolean = true,
     onLogoOrMenuClick: () -> Unit,
     onBack: (() -> Unit)? = null,
@@ -564,22 +516,8 @@ fun WalkSurakshaUnifiedBrandTopHeader(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                WalkingManWithLeavesLogo(modifier = Modifier.size(38.dp))
-                Column {
-                    Text(
-                        text = "WalkSuraksha",
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
-                        color = PureWhite,
-                        maxLines = 1
-                    )
-                    Text(
-                        text = bilingualText(subtitle),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = WalkSubLightGreen,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
+                WalkSurakshaShieldFootprintLeafLogo(modifier = Modifier.size(40.dp))
+                WalkSurakshaBrandWordmark(subtitle = subtitle, fontSizeSp = 18f)
             }
         }
 
@@ -590,9 +528,9 @@ fun WalkSurakshaUnifiedBrandTopHeader(
             Box(contentAlignment = Alignment.Center) {
                 IconButton(onClick = onBellClick) {
                     Icon(
-                        imageVector = Icons.Outlined.Notifications,
+                        imageVector = WalkPremiumIcons.Bell,
                         contentDescription = "Notifications",
-                        tint = PureWhite,
+                        tint = WalkGoldCoin,
                         modifier = Modifier.size(24.dp)
                     )
                 }
@@ -623,7 +561,7 @@ fun WalkSurakshaUnifiedBrandTopHeader(
                     modifier = Modifier
                         .size(38.dp)
                         .clip(CircleShape)
-                        .border(2.dp, LimeBright, CircleShape)
+                        .border(2.dp, WalkGoldCoin, CircleShape)
                 )
             }
         }
@@ -631,7 +569,7 @@ fun WalkSurakshaUnifiedBrandTopHeader(
 }
 
 /**
- * Signature Lime Green gradient CTA Pill Button (#C6F16D -> #A8E063) with dark forest ink.
+ * Locked Primary Lime CTA Button (#A8E063, Rounded 16dp, Height 52dp, soft lime glow shadow).
  */
 @Composable
 fun LimeGradientPillButton(
@@ -643,13 +581,19 @@ fun LimeGradientPillButton(
     leadingContent: (@Composable () -> Unit)? = null,
     trailingContent: (@Composable () -> Unit)? = null
 ) {
-    val shape = RoundedCornerShape(50)
+    val shape = RoundedCornerShape(16.dp)
     val baseModifier = if (testTagName != null) modifier.testTag(testTagName) else modifier
     Surface(
         shape = shape,
-        shadowElevation = if (enabled) 4.dp else 0.dp,
+        shadowElevation = if (enabled) 6.dp else 0.dp,
         modifier = baseModifier
             .height(52.dp)
+            .shadow(
+                elevation = if (enabled) 8.dp else 0.dp,
+                shape = shape,
+                spotColor = WalkLimeGreen.copy(alpha = 0.55f),
+                ambientColor = WalkLimeGreen.copy(alpha = 0.25f)
+            )
             .clip(shape)
             .background(
                 brush = if (enabled) {
@@ -678,8 +622,11 @@ fun LimeGradientPillButton(
                 Spacer(modifier = Modifier.width(6.dp))
             }
             Text(
-                text = text,
-                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.ExtraBold),
+                text = bilingualText(text),
+                style = MaterialTheme.typography.labelLarge.copy(
+                    fontFamily = PoppinsFontFamily,
+                    fontWeight = FontWeight.Bold
+                ),
                 color = LimeDeepInk,
                 maxLines = 1,
                 softWrap = false
@@ -691,4 +638,3 @@ fun LimeGradientPillButton(
         }
     }
 }
-

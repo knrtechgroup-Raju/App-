@@ -826,68 +826,18 @@ internal fun BmiBottomNavBar(
     onRewardsClick: () -> Unit,
     onProfileClick: () -> Unit
 ) {
-    val walkPalette = WalkTheme.colors
-    Surface(
-        color = walkPalette.navBarSurface,
-        shadowElevation = 14.dp,
-        border = BorderStroke(1.dp, walkPalette.cardBorder),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(horizontal = 6.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            BmiNavTab(
-                icon = Icons.Rounded.Home,
-                label = "Home",
-                selected = false,
-                onClick = onHomeClick,
-                modifier = Modifier
-                    .weight(1f)
-                    .testTag("footer_home_button")
-            )
-            BmiNavTab(
-                icon = Icons.AutoMirrored.Rounded.DirectionsWalk,
-                label = "Activity",
-                selected = false,
-                onClick = onActivityClick,
-                modifier = Modifier
-                    .weight(1f)
-                    .testTag("footer_activity_button")
-            )
-            BmiNavTab(
-                icon = Icons.Rounded.Calculate,
-                label = "Tools",
-                selected = true,
-                onClick = onToolsClick,
-                modifier = Modifier
-                    .weight(1f)
-                    .testTag("footer_tools_button")
-            )
-            BmiNavTab(
-                icon = Icons.Rounded.CardGiftcard,
-                label = "Rewards",
-                selected = false,
-                onClick = onRewardsClick,
-                modifier = Modifier
-                    .weight(1f)
-                    .testTag("footer_rewards_button")
-            )
-            BmiNavTab(
-                icon = Icons.Rounded.Person,
-                label = "Profile",
-                selected = false,
-                onClick = onProfileClick,
-                modifier = Modifier
-                    .weight(1f)
-                    .testTag("footer_profile_button")
-            )
+    val globalNav = com.example.ui.theme.LocalWalkGlobalNav.current
+    com.example.ui.components.WalkSurakshaPremiumBottomNavBar(
+        activeTab = com.example.ui.components.WalkBottomTab.HOME,
+        onNavigate = { dest ->
+            when (dest) {
+                AppDestination.WalkAndRun -> onHomeClick()
+                AppDestination.LiveGpsTracker -> onActivityClick()
+                AppDestination.Account -> onProfileClick()
+                else -> globalNav.onNavigate(dest)
+            }
         }
-    }
+    )
 }
 
 @Composable

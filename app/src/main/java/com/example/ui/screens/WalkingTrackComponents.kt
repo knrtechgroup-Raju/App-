@@ -1973,51 +1973,18 @@ fun WalkingTrackBottomNavBar(
     onInsuranceClick: () -> Unit,
     onProfileClick: () -> Unit
 ) {
-    Surface(
-        color = PureWhite,
-        shadowElevation = 10.dp,
-        border = BorderStroke(1.dp, Color(0xFFE4ECE7))
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(horizontal = 8.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            WalkingNavTab(
-                label = "Home",
-                icon = Icons.Rounded.Home,
-                selected = false,
-                onClick = onHomeClick
-            )
-            WalkingNavTab(
-                label = "Activity",
-                icon = Icons.AutoMirrored.Rounded.DirectionsWalk,
-                selected = true,
-                onClick = onActivityClick
-            )
-            WalkingNavTab(
-                label = "Rewards",
-                icon = Icons.Rounded.CardGiftcard,
-                selected = false,
-                onClick = onRewardsClick
-            )
-            WalkingNavTab(
-                label = "Insurance",
-                icon = Icons.Rounded.Shield,
-                selected = false,
-                onClick = onInsuranceClick
-            )
-            WalkingNavTab(
-                label = "Profile",
-                icon = Icons.Rounded.AccountCircle,
-                selected = false,
-                onClick = onProfileClick
-            )
+    val globalNav = com.example.ui.theme.LocalWalkGlobalNav.current
+    com.example.ui.components.WalkSurakshaPremiumBottomNavBar(
+        activeTab = com.example.ui.components.WalkBottomTab.WALK,
+        onNavigate = { dest ->
+            when (dest) {
+                com.example.data.AppDestination.WalkAndRun -> onHomeClick()
+                com.example.data.AppDestination.LiveGpsTracker -> onActivityClick()
+                com.example.data.AppDestination.Account -> onProfileClick()
+                else -> globalNav.onNavigate(dest)
+            }
         }
-    }
+    )
 }
 
 @Composable

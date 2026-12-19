@@ -274,7 +274,7 @@ fun PairDeviceQrDialog(
                     onConfirmPairing()
                     onDismiss()
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = LimeBright, contentColor = LimeDeepInk),
+                colors = ButtonDefaults.buttonColors(containerColor = com.example.ui.theme.BtnSafetySolid, contentColor = PureWhite),
                 shape = RoundedCornerShape(12.dp)
             ) {
                 Text("Verify Paired", fontWeight = FontWeight.ExtraBold)
@@ -503,7 +503,7 @@ fun PlayStoreAppsControlDialog(
 
                     Button(
                         onClick = onDismiss,
-                        colors = ButtonDefaults.buttonColors(containerColor = LimeBright, contentColor = LimeDeepInk),
+                        colors = ButtonDefaults.buttonColors(containerColor = com.example.ui.theme.BtnSafetySolid, contentColor = PureWhite),
                         shape = RoundedCornerShape(14.dp),
                         modifier = Modifier
                             .fillMaxWidth()
@@ -850,7 +850,7 @@ fun WebsiteControlDialog(
                                 newSiteInput = ""
                             }
                         },
-                        colors = ButtonDefaults.buttonColors(containerColor = LimeBright, contentColor = LimeDeepInk),
+                        colors = ButtonDefaults.buttonColors(containerColor = com.example.ui.theme.BtnSafetySolid, contentColor = PureWhite),
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.height(52.dp)
                     ) {
@@ -941,7 +941,7 @@ fun WebsiteControlDialog(
         confirmButton = {
             Button(
                 onClick = onDismiss,
-                colors = ButtonDefaults.buttonColors(containerColor = LimeBright, contentColor = LimeDeepInk)
+                colors = ButtonDefaults.buttonColors(containerColor = com.example.ui.theme.BtnSafetySolid, contentColor = PureWhite)
             ) {
                 Text("Done", fontWeight = FontWeight.ExtraBold)
             }
@@ -1326,7 +1326,7 @@ fun MessageSafetyAlertDialog(
         confirmButton = {
             Button(
                 onClick = onDismiss,
-                colors = ButtonDefaults.buttonColors(containerColor = LimeBright, contentColor = LimeDeepInk)
+                colors = ButtonDefaults.buttonColors(containerColor = com.example.ui.theme.BtnSafetySolid, contentColor = PureWhite)
             ) {
                 Text("Done", fontWeight = FontWeight.ExtraBold)
             }
@@ -1455,7 +1455,7 @@ fun CallScammerBlockDialog(
                                 labelInput = ""
                             }
                         },
-                        colors = ButtonDefaults.buttonColors(containerColor = LimeBright, contentColor = LimeDeepInk),
+                        colors = ButtonDefaults.buttonColors(containerColor = com.example.ui.theme.BtnSafetySolid, contentColor = PureWhite),
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.height(52.dp)
                     ) {
@@ -1509,7 +1509,7 @@ fun CallScammerBlockDialog(
         confirmButton = {
             Button(
                 onClick = onDismiss,
-                colors = ButtonDefaults.buttonColors(containerColor = LimeBright, contentColor = LimeDeepInk)
+                colors = ButtonDefaults.buttonColors(containerColor = com.example.ui.theme.BtnSafetySolid, contentColor = PureWhite)
             ) {
                 Text("Done", fontWeight = FontWeight.ExtraBold)
             }
@@ -1579,7 +1579,7 @@ fun AddSafeZoneDialog(
                         onDismiss()
                     }
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = LimeBright, contentColor = LimeDeepInk)
+                colors = ButtonDefaults.buttonColors(containerColor = com.example.ui.theme.BtnSafetySolid, contentColor = PureWhite)
             ) {
                 Text("Save Zone", fontWeight = FontWeight.ExtraBold)
             }
@@ -1733,7 +1733,7 @@ fun KidsGuardSettingsDialog(
         confirmButton = {
             Button(
                 onClick = onDismiss,
-                colors = ButtonDefaults.buttonColors(containerColor = LimeBright, contentColor = LimeDeepInk)
+                colors = ButtonDefaults.buttonColors(containerColor = com.example.ui.theme.BtnSafetySolid, contentColor = PureWhite)
             ) {
                 Text("Done", fontWeight = FontWeight.ExtraBold)
             }

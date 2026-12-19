@@ -1675,89 +1675,19 @@ fun AiAgentV2BottomNavBar(
     onInsuranceClick: () -> Unit,
     onProfileClick: () -> Unit
 ) {
-    Surface(
-        color = PureWhite,
-        shadowElevation = 10.dp,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(top = 6.dp, bottom = 6.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.Bottom,
-                horizontalArrangement = Arrangement.SpaceEvenly
-            ) {
-                BottomV2NavItem(
-                    label = "Home",
-                    icon = Icons.Outlined.Home,
-                    selected = false,
-                    testTagName = "ai_v2_nav_home",
-                    onClick = onHomeClick,
-                    modifier = Modifier.weight(1f)
-                )
-                BottomV2NavItem(
-                    label = "Activity",
-                    icon = Icons.AutoMirrored.Rounded.DirectionsRun,
-                    selected = false,
-                    testTagName = "ai_v2_nav_activity",
-                    onClick = onActivityClick,
-                    modifier = Modifier.weight(1f)
-                )
-                // Center Elevated AI Agent Active Button
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier
-                        .weight(1f)
-                        .minimumInteractiveComponentSize()
-                        .clickable(onClick = onAiAgentClick)
-                        .testTag("ai_v2_nav_ai_agent")
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .offset(y = (-8).dp)
-                            .size(48.dp)
-                            .shadow(elevation = 8.dp, shape = CircleShape, spotColor = WalkLimeGreen)
-                            .clip(CircleShape)
-                            .background(WalkLimeGreen)
-                            .border(2.5.dp, PureWhite, CircleShape),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        GeminiFourPointStarCanvas(color = WalkDarkGreenText, size = 22.dp)
-                    }
-                    Text(
-                        text = "AI Agent",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = FontWeight.ExtraBold,
-                            fontSize = 11.sp
-                        ),
-                        color = WalkDarkGreenText,
-                        maxLines = 1,
-                        modifier = Modifier.offset(y = (-4).dp)
-                    )
-                }
-                BottomV2NavItem(
-                    label = "Insurance",
-                    icon = Icons.Outlined.Shield,
-                    selected = false,
-                    testTagName = "ai_v2_nav_insurance",
-                    onClick = onInsuranceClick,
-                    modifier = Modifier.weight(1f)
-                )
-                BottomV2NavItem(
-                    label = "Profile",
-                    icon = Icons.Outlined.PersonOutline,
-                    selected = false,
-                    testTagName = "ai_v2_nav_profile",
-                    onClick = onProfileClick,
-                    modifier = Modifier.weight(1f)
-                )
+    val globalNav = com.example.ui.theme.LocalWalkGlobalNav.current
+    com.example.ui.components.WalkSurakshaPremiumBottomNavBar(
+        activeTab = com.example.ui.components.WalkBottomTab.AI,
+        onNavigate = { dest ->
+            when (dest) {
+                AppDestination.WalkAndRun -> onHomeClick()
+                AppDestination.LiveGpsTracker -> onActivityClick()
+                AppDestination.VoiceControl -> onAiAgentClick()
+                AppDestination.Account -> onProfileClick()
+                else -> globalNav.onNavigate(dest)
             }
         }
-    }
+    )
 }
 
 @Composable
